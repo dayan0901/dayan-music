@@ -34,10 +34,13 @@ fetch(`https://api.github.com/repos/${project}/releases/latest`)
   .then((release) => {
     const app = release.assets.find((asset) => asset.name.endsWith('.apk'));
     if (!app) return;
+    // From a title such as "Dayan 5.5", or else a file such as Dayan-5.5.0.apk.
+    const find = (text) => text?.match(/\d+(\.\d+)+/)?.[0].replace(/^(\d+\.\d+)\.0$/, '$1');
+    const version = find(release.name) ?? find(app.name) ?? '';
     const size = Math.round(app.size / 1e6);
     for (const button of document.querySelectorAll('[data-download]')) {
       button.href = app.browser_download_url;
-      button.textContent = `Download ${release.name || 'Dayan'}`;
+      button.textContent = `Download Dayan ${version}`.trim();
     }
     document.querySelector('[data-facts]').textContent =
       `Free, ${size} MB, for Android 7 or newer`;
