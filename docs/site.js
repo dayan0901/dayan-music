@@ -1,0 +1,45 @@
+const project = 'dayan0901/dayan-music';
+const root = document.documentElement;
+const screen_ = document.getElementById('screen');
+const pictures = {dayan: 'player'};
+
+function wear(look) {
+  const name = look[0].toUpperCase() + look.slice(1);
+  root.dataset.look = look;
+  screen_.src = `images/${pictures[look] ?? look}.webp`;
+  screen_.alt = `The Dayan player in the look ${name}`;
+  document.querySelector('meta[name=theme-color]').content =
+    getComputedStyle(root).getPropertyValue('--flood').trim();
+}
+
+for (const input of document.querySelectorAll('input[name=look]')) {
+  input.addEventListener('change', async () => {
+    const picture = new Image();
+    picture.src = `images/${pictures[input.value] ?? input.value}.webp`;
+    await picture.decode().catch(() => {});
+    const box = input.getBoundingClientRect();
+    root.style.setProperty('--x', `${box.left + box.width / 2}px`);
+    root.style.setProperty('--y', `${box.top + box.height / 2}px`);
+    if (document.startViewTransition) document.startViewTransition(() => wear(input.value));
+    else wear(input.value);
+  });
+}
+// A browser may remember the choice when the page is loaded again.
+wear(document.querySelector('input[name=look]:checked').value);
+
+// The buttons always offer the newest release. Without an answer they lead to
+// the release page instead.
+fetch(`https://api.github.com/repos/${project}/releases/latest`)
+  .then((response) => (response.ok ? response.json() : Promise.reject()))
+  .then((release) => {
+    const app = release.assets.find((asset) => asset.name.endsWith('.apk'));
+    if (!app) return;
+    const size = Math.round(app.size / 1e6);
+    for (const button of document.querySelectorAll('[data-download]')) {
+      button.href = app.browser_download_url;
+      button.textContent = `Download ${release.name || 'Dayan'}`;
+    }
+    document.querySelector('[data-facts]').textContent =
+      `Free, ${size} MB, for Android 7 or newer`;
+  })
+  .catch(() => {});

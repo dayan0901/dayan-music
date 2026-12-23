@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <b><a href="https://github.com/dayan0901/dayan-music/releases/latest">Download</a></b> ·
+  <b><a href="https://dayan0901.github.io/dayan-music/">Website and download</a></b> ·
   <a href="#features">Features</a> ·
   <a href="docs/ARCHITECTURE.md">How it works</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
