@@ -1,0 +1,17 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes: {label: "What happened?", description: "What did you do, what did you expect, and what happened instead?"}
+    validations: {required: true}
+  - type: input
+    attributes: {label: Phone and Android version, placeholder: "Samsung A54, Android 16"}
+    validations: {required: true}
+  - type: input
+    attributes: {label: App version, description: "Settings, About & contact", placeholder: "10.13.1"}
+    validations: {required: true}
+  - type: dropdown
+    attributes: {label: "Where does it happen?", options: [Wi-Fi and mobile data, Only Wi-Fi, Only mobile data, Without internet]}
+  - type: textarea
+    attributes: {label: Screenshots}

@@ -33,7 +33,10 @@ import 'package:musify/models/radio_model.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/playlists_manager.dart';
+import 'package:musify/services/recent_searches.dart';
 import 'package:musify/services/router_service.dart';
+import 'package:musify/services/speech_service.dart';
+import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/artist_bar.dart';
@@ -52,6 +55,8 @@ final ValueNotifier<List> searchHistoryNotifier = ValueNotifier<List>(
 );
 
 void reloadSearchHistoryFromStorage() {
+  reloadRecentSearchSongs();
+  reloadTasteFeedback();
   searchHistoryNotifier.value = Hive.box('user')
       .get('searchHistory', defaultValue: []);
 }
@@ -215,7 +220,10 @@ class _SearchPageState extends State<SearchPage> {
 
     final songsFuture = _guard<List<dynamic>>('songs', () async {
       final songs = await fetchSongsList(query);
-      if (songs.isNotEmpty) return songs;
+      if (songs.isNotEmpty) {
+        unawaited(prepareSongs(songs));
+        return songs;
+      }
 
       final artists = await artistsFuture;
       if (artists.isEmpty) return const [];
@@ -363,6 +371,7 @@ class _SearchPageState extends State<SearchPage> {
 
         return Column(
           children: [
+            if (isHistory) _buildRecentSongs(),
             for (var i = 0; i < items.length; i++)
               CustomBar(
                 items[i],
@@ -377,6 +386,41 @@ class _SearchPageState extends State<SearchPage> {
         );
       },
     );
+  }
+
+  /// Songs opened from earlier searches, ready to play again.
+  Widget _buildRecentSongs() {
+    return ValueListenableBuilder<List<Map>>(
+      valueListenable: recentSearchSongs,
+      builder: (context, songs, _) {
+        if (songs.isEmpty) return const SizedBox.shrink();
+        return Column(
+          children: [
+            SectionTitle(
+              context.l10n!.recentSearches,
+              Theme.of(context).colorScheme.primary,
+              icon: FluentIcons.history_24_filled,
+            ),
+            for (final (index, song) in songs.indexed)
+              SongBar(
+                song,
+                true,
+                key: ValueKey('recent_search_${song['ytid']}'),
+                borderRadius: getItemBorderRadius(index, songs.length),
+                onPlay: () => _playSong(song),
+                onClear: () => removeRecentSearchSong(song),
+              ),
+            const SizedBox(height: 16),
+          ],
+        );
+      },
+    );
+  }
+
+  void _playSong(Map song, {String? query}) {
+    addRecentSearchSong(song);
+    unawaited(audioHandler.playNow(song));
+    if (query != null) announceRequestedSong(song, query: query);
   }
 
   Widget _buildResults(BuildContext context, Color primaryColor) {
@@ -419,6 +463,7 @@ class _SearchPageState extends State<SearchPage> {
             key: listItemKey('search_song', index, song),
             showMusicDuration: true,
             borderRadius: borderRadius,
+            onPlay: () => _playSong(song as Map, query: _activeQuery),
           ),
         ),
         ..._section<dynamic>(

@@ -36,13 +36,40 @@ final playNextSongAutomatically = ValueNotifier<bool>(
   Hive.box('settings').get('playNextSongAutomatically', defaultValue: true),
 );
 
-final useSystemColor = ValueNotifier<bool>(
-  Hive.box('settings').get('useSystemColor', defaultValue: true),
+/// Cuts silent parts out of songs. Android only.
+final skipSilence = ValueNotifier<bool>(
+  Hive.box('settings').get('skipSilence', defaultValue: false),
 );
 
-final usePureBlackColor = ValueNotifier<bool>(
-  Hive.box('settings').get('usePureBlackColor', defaultValue: false),
+/// Evens out loud and quiet songs. Android only.
+final volumeLevelling = ValueNotifier<bool>(
+  Hive.box('settings').get('volumeLevelling', defaultValue: false),
 );
+
+/// Fades each song out at its end and the next one in.
+final smoothFade = ValueNotifier<bool>(
+  Hive.box('settings').get('smoothFade', defaultValue: false),
+);
+
+/// Downloads liked songs by itself on Wi-Fi.
+final autoDownloadLiked = ValueNotifier<bool>(
+  Hive.box('settings').get('autoDownloadLiked', defaultValue: false),
+);
+
+/// When songs are announced by voice.
+enum SpokenAnnouncements { off, requests, everySong, dj }
+
+final spokenAnnouncements = ValueNotifier<SpokenAnnouncements>(
+  _readSpokenAnnouncements(),
+);
+
+SpokenAnnouncements _readSpokenAnnouncements() {
+  final name = Hive.box('settings').get('spokenAnnouncements');
+  return SpokenAnnouncements.values.firstWhere(
+    (value) => value.name == name,
+    orElse: () => SpokenAnnouncements.requests,
+  );
+}
 
 final offlineMode = ValueNotifier<bool>(
   Hive.box('settings').get('offlineMode', defaultValue: false),
@@ -57,7 +84,7 @@ final sponsorBlockSupport = ValueNotifier<bool>(
 );
 
 final externalRecommendations = ValueNotifier<bool>(
-  Hive.box('settings').get('externalRecommendations', defaultValue: false),
+  Hive.box('settings').get('externalRecommendations', defaultValue: true),
 );
 
 final useProxy = ValueNotifier<bool>(
@@ -65,7 +92,7 @@ final useProxy = ValueNotifier<bool>(
 );
 
 final audioQualitySetting = ValueNotifier<String>(
-  Hive.box('settings').get('audioQuality', defaultValue: 'high'),
+  Hive.box('settings').get('audioQuality', defaultValue: 'auto'),
 );
 
 final showAudioQualityBadge = ValueNotifier<bool>(
@@ -74,6 +101,21 @@ final showAudioQualityBadge = ValueNotifier<bool>(
 
 final syncedLyricsEnabled = ValueNotifier<bool>(
   Hive.box('settings').get('syncedLyricsEnabled', defaultValue: true),
+);
+
+/// The range the player supports. External controls such as MPRIS may use all
+/// of it, while the in-app slider offers a narrower one.
+const minPlaybackSpeed = 0.25;
+const maxPlaybackSpeed = 3.0;
+
+/// Clamps to the supported range. Anything unreadable means normal speed.
+double normalizePlaybackSpeed(dynamic value) {
+  if (value is! num || !value.isFinite) return 1;
+  return value.clamp(minPlaybackSpeed, maxPlaybackSpeed).toDouble();
+}
+
+final playbackSpeed = ValueNotifier<double>(
+  normalizePlaybackSpeed(Hive.box('settings').get('playbackSpeed')),
 );
 
 List<double> _readEqualizerGains() {
@@ -97,18 +139,11 @@ Locale languageSetting = getLocaleFromLanguageCode(
   Hive.box('settings').get('languageCode', defaultValue: 'en') as String,
 );
 
-int themeModeSetting =
-    Hive.box('settings').get('themeIndex', defaultValue: 0) as int;
-
 String playlistSortSetting = Hive.box('settings')
     .get('playlistSortType', defaultValue: PlaylistSortType.default_.name);
 
 String offlineSortSetting = Hive.box('settings')
     .get('offlineSortType', defaultValue: OfflineSortType.default_.name);
-
-Color primaryColorSetting = Color(
-  Hive.box('settings').get('accentColor', defaultValue: 0xff91cef4),
-);
 
 final shuffleNotifier = ValueNotifier<bool>(
   Hive.box('settings').get('shuffleEnabled', defaultValue: false),
@@ -153,11 +188,6 @@ void reloadSettingsFromStorage() {
     'playNextSongAutomatically',
     defaultValue: false,
   );
-  useSystemColor.value = settings.get('useSystemColor', defaultValue: true);
-  usePureBlackColor.value = settings.get(
-    'usePureBlackColor',
-    defaultValue: false,
-  );
   offlineMode.value = settings.get('offlineMode', defaultValue: false);
   wrappedEnabled.value = settings.get('wrappedEnabled', defaultValue: true);
   sponsorBlockSupport.value = settings.get(
@@ -166,12 +196,12 @@ void reloadSettingsFromStorage() {
   );
   externalRecommendations.value = settings.get(
     'externalRecommendations',
-    defaultValue: false,
+    defaultValue: true,
   );
   useProxy.value = settings.get('useProxy', defaultValue: false);
   audioQualitySetting.value = settings.get(
     'audioQuality',
-    defaultValue: 'high',
+    defaultValue: 'auto',
   );
   showAudioQualityBadge.value = settings.get(
     'showAudioQualityBadge',
@@ -185,10 +215,16 @@ void reloadSettingsFromStorage() {
     'equalizerEnabled',
     defaultValue: false,
   );
+  skipSilence.value = settings.get('skipSilence', defaultValue: false);
+  volumeLevelling.value = settings.get('volumeLevelling', defaultValue: false);
+  smoothFade.value = settings.get('smoothFade', defaultValue: false);
+  autoDownloadLiked.value = settings.get(
+    'autoDownloadLiked',
+    defaultValue: false,
+  );
+  spokenAnnouncements.value = _readSpokenAnnouncements();
   equalizerBandGains.value = _readEqualizerGains();
-
-  final restoredThemeIndex = settings.get('themeIndex', defaultValue: 0);
-  if (restoredThemeIndex is int) themeModeSetting = restoredThemeIndex;
+  playbackSpeed.value = normalizePlaybackSpeed(settings.get('playbackSpeed'));
 
   final restoredLanguageCode = settings.get('languageCode', defaultValue: 'en');
   if (restoredLanguageCode is String) {
@@ -209,14 +245,6 @@ void reloadSettingsFromStorage() {
   );
   if (restoredOfflineSort is String) {
     offlineSortSetting = restoredOfflineSort;
-  }
-
-  final restoredAccentColor = settings.get(
-    'accentColor',
-    defaultValue: 0xff91cef4,
-  );
-  if (restoredAccentColor is int) {
-    primaryColorSetting = Color(restoredAccentColor);
   }
 
   shuffleNotifier.value = settings.get('shuffleEnabled', defaultValue: false);

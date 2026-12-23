@@ -23,7 +23,6 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:audio_service/audio_service.dart';
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -33,9 +32,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/screens/local_sync_page.dart';
+import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/audio_service.dart';
+import 'package:musify/services/auto_download_service.dart';
+import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/desktop_media_artwork.dart';
+import 'package:musify/services/friends/friends_app.dart';
+import 'package:musify/services/home_widget_service.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:musify/services/linux_media_controls.dart';
 import 'package:musify/services/listening_stats_service.dart';
@@ -45,14 +49,18 @@ import 'package:musify/services/playlist_sharing.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/speech_service.dart';
 import 'package:musify/services/update_manager.dart';
 import 'package:musify/services/windows_media_controls.dart';
+import 'package:musify/services/youtube/engine_repair.dart';
+import 'package:musify/services/youtube/song_engine.dart';
 import 'package:musify/theme/app_themes.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/playlist_utils.dart';
 import 'package:musify/utilities/sharing_intent.dart';
+import 'package:musify/widgets/startup_animation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
@@ -65,7 +73,9 @@ StreamSubscription<Uri?>? appLinksSubscription;
 final logger = Logger();
 final appLinks = AppLinks();
 
-bool isFdroidBuild = false;
+/// Marks builds that must not use the GitHub self-updater. Always true here:
+/// upstream updates would not contain this fork's features.
+bool isFdroidBuild = true;
 bool isUpdateChecked = false;
 
 class Musify extends StatefulWidget {
@@ -73,16 +83,10 @@ class Musify extends StatefulWidget {
 
   static Future<void> updateAppState(
     BuildContext context, {
-    ThemeMode? newThemeMode,
     Locale? newLocale,
-    Color? newAccentColor,
-    bool? useSystemColor,
   }) async {
     context.findAncestorStateOfType<_MusifyState>()!.changeSettings(
-      newThemeMode: newThemeMode,
       newLocale: newLocale,
-      newAccentColor: newAccentColor,
-      systemColorStatus: useSystemColor,
     );
   }
 
@@ -91,34 +95,13 @@ class Musify extends StatefulWidget {
 }
 
 class _MusifyState extends State<Musify> with WidgetsBindingObserver {
-  void changeSettings({
-    ThemeMode? newThemeMode,
-    Locale? newLocale,
-    Color? newAccentColor,
-    bool? systemColorStatus,
-  }) {
+  void changeSettings({Locale? newLocale}) {
     setState(() {
-      if (newThemeMode != null) {
-        themeMode = newThemeMode;
-        brightness = getBrightnessFromThemeMode(newThemeMode);
-      }
-      if (newLocale != null) {
-        languageSetting = newLocale;
-      }
-      if (newAccentColor != null) {
-        if (systemColorStatus != null &&
-            useSystemColor.value != systemColorStatus) {
-          useSystemColor.value = systemColorStatus;
-          addOrUpdateData<bool>(
-            'settings',
-            'useSystemColor',
-            systemColorStatus,
-          );
-        }
-        primaryColorSetting = newAccentColor;
-      }
+      if (newLocale != null) languageSetting = newLocale;
     });
   }
+
+  void _onAppearanceChanged() => setState(() {});
 
   @override
   void initState() {
@@ -130,16 +113,29 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
 
-    final platformDispatcher = PlatformDispatcher.instance;
-
-    // This callback is called every time the brightness changes.
-    platformDispatcher.onPlatformBrightnessChanged = () {
-      if (themeMode == ThemeMode.system) {
-        setState(() {
-          brightness = platformDispatcher.platformBrightness;
-        });
-      }
-    };
+    appSkin.addListener(_onAppearanceChanged);
+    activePalette.addListener(_onAppearanceChanged);
+    startAlbumColors();
+    if (isAndroidPlatform) startHomeWidgetUpdates();
+    startAutoDownloads();
+    startSongAnnouncements();
+    startFriends();
+    unawaited(
+      engineRepair.start().then((_) {
+        if (offlineMode.value) return;
+        unawaited(songEngine.warmUp());
+        unawaited(engineRepair.checkRegularly());
+      }),
+    );
+    audioHandler.loadProblems.listen((title) {
+      final context = NavigationManager().context;
+      showToast(
+        context,
+        lastStreamRefused
+            ? context.l10n!.songRefused(title)
+            : context.l10n!.slowConnection(title),
+      );
+    });
 
     offlineMode.addListener(_onOfflineModeChanged);
     LocalSyncService.instance.incomingPairingRequest.addListener(
@@ -170,9 +166,9 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     try {
       LicenseRegistry.addLicense(() async* {
         final license = await rootBundle.loadString(
-          'assets/licenses/paytone.txt',
+          'assets/licenses/outfit.txt',
         );
-        yield LicenseEntryWithLineBreaks(['paytoneOne'], license);
+        yield LicenseEntryWithLineBreaks(['Outfit'], license);
       });
     } catch (e, stackTrace) {
       logger.log(
@@ -182,7 +178,7 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       );
     }
 
-    if (!isFdroidBuild) {
+    if (!isFdroidBuild && hasOwnUpdateServer) {
       if (shouldWeCheckUpdates.value == true) {
         if (!isUpdateChecked && kReleaseMode) {
           SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -212,7 +208,11 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(engineRepair.checkRegularly());
       unawaited(LocalSyncService.instance.syncOnResume());
+      onFriendsVisibilityChange(isVisible: true);
+    } else if (state == AppLifecycleState.paused) {
+      onFriendsVisibilityChange(isVisible: false);
     }
     super.didChangeAppLifecycleState(state);
     // Persist listening stats when the app leaves the foreground. This is the
@@ -233,7 +233,8 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     offlineMode.removeListener(_onOfflineModeChanged);
-    PlatformDispatcher.instance.onPlatformBrightnessChanged = null;
+    appSkin.removeListener(_onAppearanceChanged);
+    activePalette.removeListener(_onAppearanceChanged);
 
     LocalSyncService.instance.incomingPairingRequest.removeListener(
       showIncomingPairingDialog,
@@ -254,43 +255,36 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = brightness == Brightness.dark;
-    final iconBrightness = isDark ? Brightness.light : Brightness.dark;
+    const iconBrightness = Brightness.light;
+    final theme = getAppTheme(
+      activePalette.value.toColorScheme(),
+      appSkin.value,
+    );
 
-    return DynamicColorBuilder(
-      builder: (lightColorScheme, darkColorScheme) {
-        final selectedScheme = isDark ? darkColorScheme : lightColorScheme;
-
-        final colorScheme = ColorScheme.fromSeed(
-          seedColor: useSystemColor.value && selectedScheme != null
-              ? selectedScheme.primary
-              : primaryColorSetting,
-          brightness: brightness,
-        );
-
-        return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: SystemUiOverlayStyle(
-            statusBarColor: Colors.transparent,
-            systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarContrastEnforced: true,
-            statusBarBrightness: iconBrightness,
-            statusBarIconBrightness: iconBrightness,
-            systemNavigationBarIconBrightness: iconBrightness,
-          ),
-          child: MaterialApp.router(
-            themeMode: themeMode,
-            darkTheme: getAppTheme(colorScheme),
-            theme: getAppTheme(colorScheme),
-            localizationsDelegates: [
-              AppLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            supportedLocales: appSupportedLocales,
-            locale: languageSetting,
-            routerConfig: NavigationManager.router,
-          ),
-        );
-      },
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarContrastEnforced: true,
+        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: iconBrightness,
+        systemNavigationBarIconBrightness: iconBrightness,
+      ),
+      child: MaterialApp.router(
+        themeMode: ThemeMode.dark,
+        darkTheme: theme,
+        theme: theme,
+        themeAnimationDuration: const Duration(milliseconds: 450),
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: appSupportedLocales,
+        locale: languageSetting,
+        routerConfig: NavigationManager.router,
+        builder: (context, child) =>
+            StartupAnimation(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }
@@ -336,8 +330,8 @@ Future<void> initialisation() async {
       audioHandler = await AudioService.init(
         builder: MusifyAudioHandler.new,
         config: const AudioServiceConfig(
-          androidNotificationChannelId: 'com.gokadzev.musify',
-          androidNotificationChannelName: 'Musify',
+          androidNotificationChannelId: 'app.lehar.music',
+          androidNotificationChannelName: 'Dayan',
           androidNotificationIcon: 'drawable/ic_launcher_foreground',
           androidShowNotificationBadge: true,
           androidStopForegroundOnPause: false,
@@ -377,10 +371,6 @@ Future<void> initialisation() async {
       );
     } on PlatformException {
       logger.log('Failed to get initial uri');
-    }
-
-    if (isFdroidBuild && !offlineMode.value) {
-      unawaited(fetchAnnouncementOnly());
     }
   } catch (e, stackTrace) {
     logger.log('Initialization Error', error: e, stackTrace: stackTrace);

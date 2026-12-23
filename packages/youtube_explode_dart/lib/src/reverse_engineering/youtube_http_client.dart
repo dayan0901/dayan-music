@@ -17,6 +17,9 @@ class YoutubeHttpClient extends http.BaseClient {
   final http.Client _httpClient;
   static final _logger = Logger('YoutubeExplode.HttpClient');
 
+  /// Dayan: replaced by an online repair.
+  static String webClientVersion = '2.20260708.00.00';
+
   // Flag to interrupt receiving stream.
   bool _closed = false;
 
@@ -314,13 +317,13 @@ class YoutubeHttpClient extends http.BaseClient {
     );
 
     final body = {
-      'context': const {
+      'context': {
         'client': {
           'browserName': 'Chrome',
           'browserVersion': '149.0.7827.232',
           'clientFormFactor': 'UNKNOWN_FORM_FACTOR',
           'clientName': "WEB",
-          'clientVersion': "2.20260708.00.00",
+          'clientVersion': webClientVersion,
         },
       },
       ...data,

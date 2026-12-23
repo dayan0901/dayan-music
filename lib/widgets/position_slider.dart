@@ -63,12 +63,12 @@ class _PositionSliderState extends State<PositionSlider> {
         }
 
         final maxDuration = _positionData.duration.inSeconds > 0
-            ? _positionData.duration.inSeconds.toDouble()
+            ? _positionData.duration.inMilliseconds / 1000
             : 1.0;
 
         final currentValue = _isDragging
             ? _dragValue
-            : _positionData.position.inSeconds.toDouble();
+            : _positionData.position.inMilliseconds / 1000;
 
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -98,21 +98,24 @@ class _PositionSliderState extends State<PositionSlider> {
     );
   }
 
-  static const _textStyle = TextStyle(fontSize: 15);
-
   Widget _buildPositionRow(BuildContext context, PositionData positionData) {
     final positionText = formatDuration(
       _isDragging ? _dragValue.toInt() : positionData.position.inSeconds,
     );
     final durationText = formatDuration(positionData.duration.inSeconds);
 
+    final textStyle = TextStyle(
+      fontSize: 13,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(positionText, style: _textStyle),
-          Text(durationText, style: _textStyle),
+          Text(positionText, style: textStyle),
+          Text(durationText, style: textStyle),
         ],
       ),
     );

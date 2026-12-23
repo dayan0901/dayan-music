@@ -117,10 +117,12 @@ void main() {
         isTrue,
       );
       expect(variants.length, 3); // duplicates are removed
+      // Without a dash the uploader's split may still be the wrong way round,
+      // so the swapped pair is tried last.
       expect(
         buildSearchVariants(const TrackInfo(title: 'Song', artist: 'Artist'))
-            .length,
-        1,
+            .map((v) => (v.artist, v.title)),
+        [('Artist', 'Song'), ('Song', 'Artist')],
       );
     });
   });

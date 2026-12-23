@@ -48,7 +48,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.gokadzev.musify"
+        applicationId = "app.lehar.music"
         minSdk = 24
         targetSdk = 36
         versionCode = flutter.versionCode

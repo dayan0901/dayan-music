@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/version.dart';
 import 'package:musify/screens/about_page.dart';
+import 'package:musify/screens/appearance_page.dart';
 import 'package:musify/screens/artist_page.dart';
 import 'package:musify/screens/bottom_navigation_page.dart';
 import 'package:musify/screens/equalizer_page.dart';
@@ -270,7 +271,7 @@ class NavigationManager {
                 path: 'license',
                 pageBuilder: (context, state) => _pushPage(
                   child: const LicensePage(
-                    applicationName: 'Musify',
+                    applicationName: 'Dayan',
                     applicationVersion: appVersion,
                   ),
                   state: state,
@@ -280,6 +281,11 @@ class NavigationManager {
                 path: 'about',
                 pageBuilder: (context, state) =>
                     _pushPage(child: const AboutPage(), state: state),
+              ),
+              GoRoute(
+                path: 'appearance',
+                pageBuilder: (context, state) =>
+                    _pushPage(child: const AppearancePage(), state: state),
               ),
               GoRoute(
                 path: 'equalizer',

@@ -97,6 +97,8 @@ void main() {
         offlineMode.value = true;
         playNextSongAutomatically.value = false;
         repeatNotifier.value = AudioServiceRepeatMode.none;
+        // The chosen speed is remembered, so start every test from normal.
+        playbackSpeed.value = 1;
         handler = MusifyAudioHandler();
         await handler.setVolume(0);
         errors = [];

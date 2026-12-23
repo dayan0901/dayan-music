@@ -27,6 +27,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/screens/playlist_editor_page.dart';
 import 'package:musify/services/artist_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -40,7 +41,7 @@ import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/playlist_utils.dart';
 import 'package:musify/utilities/song_filtering.dart';
 import 'package:musify/utilities/sort_utils.dart';
-import 'package:musify/widgets/edit_playlist_dialog.dart';
+import 'package:musify/widgets/friends/send_to_friend.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/playlist_hero_artwork.dart';
 import 'package:musify/widgets/playlist_page/add_to_playlist_button.dart';
@@ -366,9 +367,23 @@ class _PlaylistPageState extends State<PlaylistPage> {
                 PlaylistAddToPlaylistButton(
                   resolvePlaylist: () async => _playlist,
                 ),
-                if (!isUserCreated) _buildSyncButton(),
+                if (!isUserCreated && _playlist['source'] != 'smart')
+                  _buildSyncButton(),
               ],
               if (songsLength > 0) _buildDownloadButton(),
+              if (songsLength > 0 && !widget.isArtist && !offlineMode.value)
+                IconButton.filledTonal(
+                  icon: const Icon(FluentIcons.send_24_regular),
+                  iconSize: 24,
+                  tooltip: context.l10n!.sendToFriend,
+                  onPressed: () => sendPlaylistToFriend(
+                    context,
+                    _playlistTitle,
+                    List<Map>.from(
+                      (_playlist['list'] as List).whereType<Map>(),
+                    ),
+                  ),
+                ),
               if (isUserCreated) ...[_buildShareButton(), _buildEditButton()],
             ],
           ),
@@ -449,81 +464,95 @@ class _PlaylistPageState extends State<PlaylistPage> {
     return IconButton.filledTonal(
       icon: const Icon(FluentIcons.edit_24_filled),
       iconSize: 24,
-      onPressed: () async {
-        final result = await showDialog<Map?>(
-          context: context,
-          builder: (context) => EditPlaylistDialog(playlistData: _playlist),
-        );
-
-        if (result != null) {
-          final resolvedPlaylistYtid =
-              _playlist['ytid']?.toString() ?? widget.playlistId;
-          if (resolvedPlaylistYtid == null ||
-              resolvedPlaylistYtid.isEmpty ||
-              resolvedPlaylistYtid == 'null') {
-            showToast(context, context.l10n!.error);
-            return;
-          }
-
-          final updatedPlaylist = {
-            ..._playlist,
-            ...result,
-            'ytid': resolvedPlaylistYtid,
-            'source': _playlist['source'] ?? result['source'],
-            'list': result['list'] ?? _playlist['list'],
-          };
-
-          // Search root list first, then inside folders.
-          final rootIndex = userCustomPlaylists.value.indexWhere(
-            (p) => p['ytid'] == resolvedPlaylistYtid,
-          );
-
-          if (rootIndex != -1) {
-            final updatedPlaylists = List<Map>.from(userCustomPlaylists.value);
-            updatedPlaylists[rootIndex] = updatedPlaylist;
-            userCustomPlaylists.value = updatedPlaylists;
-            unawaited(
-              addOrUpdateData<List>(
-                'user',
-                'customPlaylists',
-                userCustomPlaylists.value,
-              ),
-            );
-          } else {
-            // Playlist lives inside a folder - update it there.
-            final updatedFolders = List<Map>.from(userPlaylistFolders.value);
-            for (final folder in updatedFolders) {
-              final folderPlaylists = List<Map>.from(
-                folder['playlists'] as List? ?? [],
-              );
-              final fi = folderPlaylists.indexWhere(
-                (p) => p['ytid'] == resolvedPlaylistYtid,
-              );
-              if (fi != -1) {
-                folderPlaylists[fi] = updatedPlaylist;
-                folder['playlists'] = folderPlaylists;
-                break;
-              }
-            }
-            userPlaylistFolders.value = updatedFolders;
-            unawaited(
-              addOrUpdateData<List>(
-                'user',
-                'playlistFolders',
-                userPlaylistFolders.value,
-              ),
-            );
-          }
-
-          // Update offline playlist if it exists
-          unawaited(syncOfflinePlaylistMetadata(updatedPlaylist));
-
-          setState(() => _adoptPlaylist(updatedPlaylist));
-          showToast(context, context.l10n!.playlistUpdated);
-        }
-      },
+      onPressed: _openEditor,
       tooltip: context.l10n!.editPlaylist,
     );
+  }
+
+  Future<void> _openEditor() async {
+    final id = _resolvedPlaylistId;
+    if (id == null || id.isEmpty || id == 'null') {
+      showToast(context, context.l10n!.error);
+      return;
+    }
+
+    final result = await Navigator.of(context).push<Map>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => PlaylistEditorPage(
+          // Always edits the stored order, never the sorted view.
+          playlist: {..._playlist, 'list': _originalPlaylistList},
+        ),
+      ),
+    );
+    if (result == null || !mounted) return;
+
+    _storeEditedPlaylist({
+      ..._playlist,
+      ...result,
+      'ytid': id,
+      'source': _playlist['source'] ?? result['source'],
+    });
+  }
+
+  void _storeEditedPlaylist(Map<dynamic, dynamic> updatedPlaylist) {
+    final resolvedPlaylistYtid = updatedPlaylist['ytid'];
+
+    // Search root list first, then inside folders.
+    final rootIndex = userCustomPlaylists.value.indexWhere(
+      (p) => p['ytid'] == resolvedPlaylistYtid,
+    );
+
+    if (rootIndex != -1) {
+      final updatedPlaylists = List<Map>.from(userCustomPlaylists.value);
+      updatedPlaylists[rootIndex] = updatedPlaylist;
+      userCustomPlaylists.value = updatedPlaylists;
+      unawaited(
+        addOrUpdateData<List>(
+          'user',
+          'customPlaylists',
+          userCustomPlaylists.value,
+        ),
+      );
+    } else {
+      // Playlist lives inside a folder - update it there.
+      final updatedFolders = List<Map>.from(userPlaylistFolders.value);
+      for (final folder in updatedFolders) {
+        final folderPlaylists = List<Map>.from(
+          folder['playlists'] as List? ?? [],
+        );
+        final fi = folderPlaylists.indexWhere(
+          (p) => p['ytid'] == resolvedPlaylistYtid,
+        );
+        if (fi != -1) {
+          folderPlaylists[fi] = updatedPlaylist;
+          folder['playlists'] = folderPlaylists;
+          break;
+        }
+      }
+      userPlaylistFolders.value = updatedFolders;
+      unawaited(
+        addOrUpdateData<List>(
+          'user',
+          'playlistFolders',
+          userPlaylistFolders.value,
+        ),
+      );
+    }
+
+    // Update offline playlist if it exists
+    unawaited(syncOfflinePlaylistMetadata(updatedPlaylist));
+
+    setState(() {
+      // Shows the order the user just arranged.
+      _sortType = PlaylistSortType.default_;
+      playlistSortSetting = _sortType.name;
+      _adoptPlaylist(updatedPlaylist);
+    });
+    unawaited(
+      addOrUpdateData<String>('settings', 'playlistSortType', _sortType.name),
+    );
+    showToast(context, context.l10n!.playlistUpdated);
   }
 
   Widget _buildDownloadButton() {

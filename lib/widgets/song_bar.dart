@@ -22,9 +22,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
@@ -37,10 +39,12 @@ import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
 import 'package:musify/utilities/playlist_dialogs.dart';
+import 'package:musify/widgets/friends/send_to_friend.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
 import 'package:musify/widgets/overflow_menu_button.dart';
 import 'package:musify/widgets/popup_menu_item.dart';
 import 'package:musify/widgets/rename_song_dialog.dart';
+import 'package:musify/widgets/skins/playing_builder.dart';
 
 List<PopupMenuEntry<String>> _buildSongMenuItems({
   required BuildContext context,
@@ -290,6 +294,14 @@ Future<void> _toggleSongOfflineStatus(
   }
 }
 
+String? _idOf(MediaItem? item) => item?.extras?['ytid']?.toString();
+
+/// Shared by all rows, so each does not filter the player's events itself.
+final Stream<String?> _currentSongId = audioHandler.mediaItem
+    .map(_idOf)
+    .distinct()
+    .asBroadcastStream();
+
 class SongBar extends StatefulWidget {
   const SongBar(
     this.song,
@@ -309,6 +321,8 @@ class SongBar extends StatefulWidget {
     this.playCount,
     this.barPadding,
     this.onAdd,
+    this.onClear,
+    this.onNotForMe,
     super.key,
   });
 
@@ -334,6 +348,12 @@ class SongBar extends StatefulWidget {
 
   /// Replaces the trailing overflow menu with an add button when set.
   final VoidCallback? onAdd;
+
+  /// Shows a button that takes the song off the list it is shown in.
+  final VoidCallback? onClear;
+
+  /// Adds a menu entry to turn down a recommended song.
+  final VoidCallback? onNotForMe;
 
   @override
   State<SongBar> createState() => _SongBarState();
@@ -433,7 +453,7 @@ class _SongBarState extends State<SongBar> {
         ? _listeningCountLabel()
         : widget.playCount;
 
-    return Material(
+    final bar = Material(
       color: widget.backgroundColor ?? colorScheme.surfaceContainerLow,
       borderRadius: widget.borderRadius,
       clipBehavior: Clip.antiAlias,
@@ -468,14 +488,29 @@ class _SongBarState extends State<SongBar> {
               const SizedBox(width: 14),
 
               Expanded(
-                child: _SongInfo(
-                  title: _songTitle,
-                  artist: _songArtist,
-                  plays: plays,
-                  colorScheme: colorScheme,
+                child: StreamBuilder<String?>(
+                  stream: _currentSongId,
+                  initialData: _idOf(audioHandler.mediaItem.value),
+                  builder: (context, snapshot) => _SongInfo(
+                    title: _songTitle,
+                    artist: _songArtist,
+                    plays: plays,
+                    colorScheme: colorScheme,
+                    isCurrent: _ytid.isNotEmpty && snapshot.data == _ytid,
+                  ),
                 ),
               ),
 
+              if (widget.onClear != null)
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    FluentIcons.dismiss_20_regular,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  tooltip: context.l10n!.remove,
+                  onPressed: widget.onClear,
+                ),
               if (widget.onAdd != null)
                 IconButton(
                   padding: EdgeInsets.zero,
@@ -488,25 +523,132 @@ class _SongBarState extends State<SongBar> {
                 )
               else
                 OverflowMenuButton<String>(
-                  onSelected: (value) => _handleSongMenuAction(
-                    context: context,
-                    value: value,
-                    song: widget.song,
-                    ytid: _ytid,
-                    songLikeStatus: _songLikeStatus,
-                    songOfflineStatus: _songOfflineStatus,
-                    songDownloadStatus: _songDownloadStatus,
-                    onRemove: widget.onRemove,
-                    onRename: () => _handleRenameSong(context),
-                  ),
-                  itemBuilder: (context) =>
-                      _buildMenuItems(context, colorScheme),
+                  onSelected: (value) {
+                    if (value == 'send_to_friend') {
+                      unawaited(sendSongToFriend(context, widget.song as Map));
+                      return;
+                    }
+                    if (value == 'not_for_me') {
+                      widget.onNotForMe?.call();
+                      return;
+                    }
+                    unawaited(
+                      _handleSongMenuAction(
+                        context: context,
+                        value: value,
+                        song: widget.song,
+                        ytid: _ytid,
+                        songLikeStatus: _songLikeStatus,
+                        songOfflineStatus: _songOfflineStatus,
+                        songDownloadStatus: _songDownloadStatus,
+                        onRemove: widget.onRemove,
+                        onRename: () => _handleRenameSong(context),
+                      ),
+                    );
+                  },
+                  itemBuilder: (context) => [
+                    ..._buildMenuItems(context, colorScheme),
+                    if (!offlineMode.value)
+                      buildPopupMenuItem<String>(
+                        value: 'send_to_friend',
+                        icon: FluentIcons.send_24_regular,
+                        label: context.l10n!.sendToFriend,
+                        colorScheme: colorScheme,
+                      ),
+                    if (widget.onNotForMe != null)
+                      buildPopupMenuItem<String>(
+                        value: 'not_for_me',
+                        icon: FluentIcons.thumb_dislike_24_regular,
+                        label: context.l10n!.notForMe,
+                        colorScheme: colorScheme,
+                      ),
+                  ],
                 ),
             ],
           ),
         ),
       ),
     );
+
+    if (!widget.showQueueActions || widget.song is! Map || _ytid.isEmpty) {
+      return bar;
+    }
+
+    return Dismissible(
+      key: ValueKey('queue_swipe_$_ytid'),
+      // Swiping the other way removes songs from the user's own lists.
+      direction: widget.onRemove == null
+          ? DismissDirection.startToEnd
+          : DismissDirection.horizontal,
+      dismissThresholds: const {
+        DismissDirection.startToEnd: 0.25,
+        DismissDirection.endToStart: 0.35,
+      },
+      confirmDismiss: _handleSwipeToQueue,
+      background: _buildSwipeBackground(context, colorScheme),
+      secondaryBackground: widget.onRemove == null
+          ? null
+          : Container(
+              padding: const EdgeInsetsDirectional.only(end: 24),
+              alignment: AlignmentDirectional.centerEnd,
+              decoration: BoxDecoration(
+                color: colorScheme.errorContainer,
+                borderRadius: widget.borderRadius,
+              ),
+              child: Icon(
+                FluentIcons.delete_24_regular,
+                color: colorScheme.onErrorContainer,
+              ),
+            ),
+      child: bar,
+    );
+  }
+
+  Widget _buildSwipeBackground(BuildContext context, ColorScheme colorScheme) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer,
+        borderRadius: widget.borderRadius,
+      ),
+      padding: const EdgeInsetsDirectional.only(start: 20),
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            FluentIcons.text_bullet_list_add_24_regular,
+            color: colorScheme.onPrimaryContainer,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            context.l10n!.addToQueue,
+            style: TextStyle(
+              color: colorScheme.onPrimaryContainer,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Queues or removes the song. Returns false because the list itself updates
+  /// the rows.
+  Future<bool> _handleSwipeToQueue(DismissDirection direction) async {
+    unawaited(HapticFeedback.mediumImpact());
+    if (direction == DismissDirection.endToStart) {
+      widget.onRemove?.call();
+      return false;
+    }
+    final title = _songTitle;
+    unawaited(audioHandler.queueAfterCurrent(widget.song as Map));
+    showToast(
+      context,
+      context.l10n!.queuedSong(title),
+      duration: const Duration(seconds: 1, milliseconds: 500),
+      icon: FluentIcons.text_bullet_list_add_24_regular,
+    );
+    return false;
   }
 
   String? _listeningCountLabel() {
@@ -666,26 +808,46 @@ class _SongInfo extends StatelessWidget {
     required this.artist,
     this.plays,
     required this.colorScheme,
+    this.isCurrent = false,
   });
 
   final String title;
   final String artist;
   final String? plays;
   final ColorScheme colorScheme;
+  final bool isCurrent;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          title,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontWeight: FontWeight.w600,
-            fontSize: 15,
-            color: colorScheme.onSurface,
-          ),
+        Row(
+          children: [
+            if (isCurrent) ...[
+              PlayingBuilder(
+                builder: (context, isPlaying) => MusicBars(
+                  color: colorScheme.primary,
+                  size: const Size(14, 13),
+                  isActive: isPlaying,
+                ),
+              ),
+              const SizedBox(width: 7),
+            ],
+            Flexible(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                  color: isCurrent
+                      ? colorScheme.primary
+                      : colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ],
         ),
         const SizedBox(height: 2),
         Row(

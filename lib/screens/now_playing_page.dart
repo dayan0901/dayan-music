@@ -23,11 +23,15 @@ import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/widgets/dayan_logo.dart';
 import 'package:musify/widgets/flip_card.dart';
 import 'package:musify/widgets/now_playing/bottom_actions_row.dart';
 import 'package:musify/widgets/now_playing/now_playing_artwork.dart';
 import 'package:musify/widgets/now_playing/now_playing_controls.dart';
+import 'package:musify/widgets/now_playing/playback_speed_button.dart';
+import 'package:musify/widgets/now_playing/song_lyrics.dart';
 import 'package:musify/widgets/queue_list_view.dart';
+import 'package:musify/widgets/skins/skin_background.dart';
 
 class NowPlayingPage extends StatefulWidget {
   const NowPlayingPage({super.key});
@@ -55,58 +59,74 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
 
     return Scaffold(
       backgroundColor: colorScheme.surface,
-      body: SafeArea(
-        child: StreamBuilder<MediaItem?>(
-          stream: audioHandler.mediaItem,
-          builder: (context, snapshot) {
-            if (snapshot.data == null || !snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final metadata = snapshot.data!;
-            return Column(
-              children: [
-                _buildAppBar(context, colorScheme),
-                Expanded(
-                  child: isLargeScreen
-                      ? _DesktopLayout(
-                          metadata: metadata,
-                          size: size,
-                          adjustedIconSize: baseIconSize,
-                          adjustedMiniIconSize: miniIconSize,
-                          lyricsController: _lyricsController,
-                        )
-                      : _MobileLayout(
-                          metadata: metadata,
-                          size: size,
-                          adjustedIconSize: baseIconSize,
-                          adjustedMiniIconSize: miniIconSize,
-                          isLargeScreen: isLargeScreen,
-                          lyricsController: _lyricsController,
-                        ),
-                ),
-              ],
-            );
-          },
+      body: SkinBackground(
+        child: SafeArea(
+          child: StreamBuilder<MediaItem?>(
+            stream: audioHandler.mediaItem,
+            // The cover can only grow into a player that is there at once.
+            initialData: audioHandler.mediaItem.value,
+            builder: (context, snapshot) {
+              if (snapshot.data == null || !snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final metadata = snapshot.data!;
+              return Column(
+                children: [
+                  _buildAppBar(
+                    context,
+                    colorScheme,
+                    isLive: metadata.extras?['isLive'] == true,
+                  ),
+                  Expanded(
+                    child: isLargeScreen
+                        ? _DesktopLayout(
+                            metadata: metadata,
+                            size: size,
+                            adjustedIconSize: baseIconSize,
+                            adjustedMiniIconSize: miniIconSize,
+                            lyricsController: _lyricsController,
+                          )
+                        : _MobileLayout(
+                            metadata: metadata,
+                            size: size,
+                            adjustedIconSize: baseIconSize,
+                            adjustedMiniIconSize: miniIconSize,
+                            isLargeScreen: isLargeScreen,
+                            lyricsController: _lyricsController,
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildAppBar(BuildContext context, ColorScheme colorScheme) {
+  Widget _buildAppBar(
+    BuildContext context,
+    ColorScheme colorScheme, {
+    required bool isLive,
+  }) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Row(
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          IconButton(
-            iconSize: 26,
-            icon: const Icon(FluentIcons.chevron_down_24_regular),
-            style: IconButton.styleFrom(
-              backgroundColor: colorScheme.surfaceContainerHighest,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
+          const DayanWordmark(),
+          Row(
+            children: [
+              IconButton(
+                iconSize: 26,
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                icon: const Icon(FluentIcons.chevron_down_24_regular),
+                color: colorScheme.onSurface,
+                onPressed: () => Navigator.pop(context),
               ),
-            ),
-            onPressed: () => Navigator.pop(context),
+              const Spacer(),
+              if (!isLive) const PlaybackSpeedButton(),
+            ],
           ),
         ],
       ),
@@ -205,40 +225,45 @@ class _MobileLayout extends StatelessWidget {
   Widget _buildPortraitLayout(BuildContext context) {
     final isLive = metadata.extras?['isLive'] ?? false;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        children: [
-          const SizedBox(height: 8),
-          Expanded(
-            flex: 5,
-            child: Center(
-              child: NowPlayingArtwork(
-                size: size,
-                metadata: metadata,
-                lyricsController: lyricsController,
-              ),
-            ),
-          ),
-          if (!isLive)
+    return _PlayerWithLyrics(
+      metadata: metadata,
+      player: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Column(
+          children: [
+            const SizedBox(height: 8),
             Expanded(
-              flex: 4,
-              child: NowPlayingControls(
-                size: size,
-                audioId: metadata.extras?['ytid'],
-                adjustedIconSize: adjustedIconSize,
-                adjustedMiniIconSize: adjustedMiniIconSize,
-                metadata: metadata,
+              flex: 5,
+              child: Center(
+                child: NowPlayingArtwork(
+                  size: size,
+                  metadata: metadata,
+                  lyricsController: lyricsController,
+                  flipsToLyrics: false,
+                ),
               ),
             ),
-          BottomActionsRow(
-            metadata: metadata,
-            iconSize: adjustedMiniIconSize,
-            isLargeScreen: isLargeScreen,
-            lyricsController: lyricsController,
-          ),
-          const SizedBox(height: 16),
-        ],
+            if (!isLive)
+              Expanded(
+                flex: 4,
+                child: NowPlayingControls(
+                  size: size,
+                  audioId: metadata.extras?['ytid'],
+                  adjustedIconSize: adjustedIconSize,
+                  adjustedMiniIconSize: adjustedMiniIconSize,
+                  metadata: metadata,
+                ),
+              ),
+            BottomActionsRow(
+              metadata: metadata,
+              iconSize: adjustedMiniIconSize,
+              isLargeScreen: isLargeScreen,
+              lyricsController: lyricsController,
+              showLyricsButton: false,
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }
@@ -287,6 +312,118 @@ class _MobileLayout extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The player with its lyrics below. The page only scrolls when the song has
+/// lyrics; the top of the card then peeks out to show there is more.
+/// Pulling down closes the player.
+class _PlayerWithLyrics extends StatefulWidget {
+  const _PlayerWithLyrics({required this.metadata, required this.player});
+
+  final MediaItem metadata;
+  final Widget player;
+
+  @override
+  State<_PlayerWithLyrics> createState() => _PlayerWithLyricsState();
+}
+
+class _PlayerWithLyricsState extends State<_PlayerWithLyrics> {
+  static const _pullToClose = 90.0;
+  static const _closeVelocity = 400.0;
+
+  final _scrollController = ScrollController();
+  bool _isClosing = false;
+
+  @override
+  void didUpdateWidget(_PlayerWithLyrics oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // The next song starts at the top again.
+    if (oldWidget.metadata.id != widget.metadata.id &&
+        _scrollController.hasClients &&
+        _scrollController.offset > 0) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _close() {
+    if (_isClosing) return;
+    _isClosing = true;
+    Navigator.of(context).pop();
+  }
+
+  bool _onScroll(ScrollNotification notification) {
+    // A null dragDetails means the finger was lifted.
+    if (notification is ScrollUpdateNotification &&
+        notification.depth == 0 &&
+        notification.dragDetails == null &&
+        notification.metrics.pixels < -_pullToClose) {
+      _close();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SongLyricsBuilder(
+      metadata: widget.metadata,
+      builder: (context, lyrics, _) => LayoutBuilder(
+        builder: (context, constraints) {
+          final height = constraints.maxHeight;
+          final hasLyrics = lyrics != null;
+
+          final content = NotificationListener<ScrollNotification>(
+            onNotification: _onScroll,
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: hasLyrics
+                  ? const BouncingScrollPhysics()
+                  : const NeverScrollableScrollPhysics(),
+              child: Column(
+                children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 350),
+                    curve: Curves.easeOutCubic,
+                    height: hasLyrics
+                        ? height - LyricsCard.headerHeight - 4
+                        : height,
+                    child: widget.player,
+                  ),
+                  if (hasLyrics)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                      child: LyricsCard(
+                        lyrics: lyrics,
+                        height: (height * 0.62).clamp(260.0, 460.0),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          );
+
+          // Always the same widgets, as rebuilding the player when its lyrics
+          // arrive would interrupt the animation of the cover.
+          return GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onVerticalDragEnd: hasLyrics
+                ? null
+                : (details) {
+                    if ((details.primaryVelocity ?? 0) > _closeVelocity) {
+                      _close();
+                    }
+                  },
+            child: content,
+          );
+        },
       ),
     );
   }

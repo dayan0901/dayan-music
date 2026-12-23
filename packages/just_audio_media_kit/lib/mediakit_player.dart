@@ -2,6 +2,8 @@ library just_audio_media_kit;
 
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:logging/logging.dart';
@@ -158,6 +160,13 @@ class MediaKitPlayer extends AudioPlayerPlatform {
           _errorCode = kErrorCode;
           _errorMessage = error;
           _updatePlaybackEvent();
+          // Dayan: tell the app at once, instead of letting it wait.
+          final loading = _loadCompleter;
+          if (loading != null && !loading.isCompleted) {
+            loading.completeError(
+              PlatformException(code: '$kErrorCode', message: error),
+            );
+          }
         }
         _logger.severe('ERROR OCCURRED: $error');
       }),

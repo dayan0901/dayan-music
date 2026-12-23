@@ -25,13 +25,17 @@ import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
+import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/lyrics/lyrics_models.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/theme/skins.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/widgets/flip_card.dart';
+import 'package:musify/widgets/now_playing/cover_hero.dart';
 import 'package:musify/widgets/now_playing/synced_lyrics_view.dart';
-import 'package:musify/widgets/song_artwork.dart';
+import 'package:musify/widgets/skins/skin_artwork.dart';
+import 'package:musify/widgets/swipe_to_skip.dart';
 
 class NowPlayingArtwork extends StatelessWidget {
   const NowPlayingArtwork({
@@ -39,10 +43,14 @@ class NowPlayingArtwork extends StatelessWidget {
     required this.size,
     required this.metadata,
     required this.lyricsController,
+    this.flipsToLyrics = true,
   });
   final Size size;
   final MediaItem metadata;
   final FlipCardController lyricsController;
+
+  /// Off where the lyrics are shown elsewhere on the page.
+  final bool flipsToLyrics;
 
   @override
   Widget build(BuildContext context) {
@@ -63,58 +71,59 @@ class NowPlayingArtwork extends StatelessWidget {
 
     const borderRadius = 24.0;
 
-    return FlipCard(
-      rotateSide: RotateSide.right,
-      onTapFlipping:
-          !offlineMode.value && !(metadata.extras?['isLive'] ?? false),
-      controller: lyricsController,
-      frontWidget: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.shadow.withValues(alpha: 0.15),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-              spreadRadius: 2,
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(borderRadius),
-              child: SongArtworkWidget(
-                metadata: metadata,
-                size: imageSize,
-                errorWidgetIconSize: size.width / 8,
-                borderRadius: borderRadius,
+    return SwipeToSkip(
+      enabled: metadata.extras?['isLive'] != true,
+      child: FlipCard(
+        rotateSide: RotateSide.right,
+        onTapFlipping:
+            flipsToLyrics &&
+            !offlineMode.value &&
+            !(metadata.extras?['isLive'] ?? false),
+        controller: lyricsController,
+        frontWidget: ValueListenableBuilder<AppSkin>(
+          valueListenable: appSkin,
+          builder: (context, skin, _) => Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // The minimal look has text in its artwork, which must not scale.
+              if (skin == AppSkin.minimal)
+                SkinArtwork(skin: skin, metadata: metadata, size: imageSize)
+              else
+                CoverHero(
+                  isLarge: true,
+                  child: SkinArtwork(
+                    skin: skin,
+                    metadata: metadata,
+                    size: imageSize,
+                  ),
+                ),
+              Positioned(
+                right: 10,
+                bottom: 10,
+                child: _AudioQualityBadge(metadata: metadata),
               ),
-            ),
-            Positioned(
-              right: 10,
-              bottom: 10,
-              child: _AudioQualityBadge(metadata: metadata),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-      backWidget: Container(
-        width: imageSize,
-        height: imageSize,
-        decoration: BoxDecoration(
-          color: colorScheme.secondaryContainer,
-          borderRadius: BorderRadius.circular(borderRadius),
-          boxShadow: [
-            BoxShadow(
-              color: colorScheme.shadow.withValues(alpha: 0.15),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-              spreadRadius: 2,
-            ),
-          ],
+        backWidget: Container(
+          width: imageSize,
+          height: imageSize,
+          decoration: BoxDecoration(
+            color: colorScheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(borderRadius),
+            boxShadow: [
+              BoxShadow(
+                color: colorScheme.shadow.withValues(alpha: 0.15),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: flipsToLyrics
+              ? _LyricsView(metadata: metadata)
+              : const SizedBox.shrink(),
         ),
-        child: _LyricsView(metadata: metadata),
       ),
     );
   }

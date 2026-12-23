@@ -27,9 +27,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
+import 'package:musify/widgets/friends/listen_banner.dart';
 import 'package:musify/widgets/mini_player.dart';
 
 class BottomNavigationPage extends StatefulWidget {
@@ -102,38 +104,50 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
                               _onTabTapped(index, items),
                         ),
                       Expanded(
-                        child: StreamBuilder<bool>(
-                          initialData: audioHandler.mediaItem.value != null,
-                          stream: _miniPlayerVisibilityStream,
-                          builder: (context, snapshot) {
-                            final mediaQuery = MediaQuery.of(context);
-                            final isMiniPlayerVisible = snapshot.data ?? false;
-                            final bottomPadding = !isMiniPlayerVisible
-                                ? mediaQuery.padding.bottom
-                                : mediaQuery.padding.bottom +
-                                      miniPlayerTotalHeight;
+                        child: ListenableBuilder(
+                          listenable: listenTogether,
+                          builder: (context, _) => StreamBuilder<bool>(
+                            initialData: audioHandler.mediaItem.value != null,
+                            stream: _miniPlayerVisibilityStream,
+                            builder: (context, snapshot) {
+                              final mediaQuery = MediaQuery.of(context);
+                              final bannerHeight =
+                                  listenTogether.session == null
+                                  ? 0.0
+                                  : ListenBanner.height + 8;
+                              final isMiniPlayerVisible =
+                                  snapshot.data ?? false;
+                              final bottomPadding = !isMiniPlayerVisible
+                                  ? mediaQuery.padding.bottom + bannerHeight
+                                  : mediaQuery.padding.bottom +
+                                        miniPlayerTotalHeight +
+                                        bannerHeight;
 
-                            return Stack(
-                              alignment: Alignment.bottomCenter,
-                              children: [
-                                MediaQuery(
-                                  data: mediaQuery.copyWith(
-                                    padding: mediaQuery.padding.copyWith(
-                                      bottom: bottomPadding,
+                              return Stack(
+                                alignment: Alignment.bottomCenter,
+                                children: [
+                                  MediaQuery(
+                                    data: mediaQuery.copyWith(
+                                      padding: mediaQuery.padding.copyWith(
+                                        bottom: bottomPadding,
+                                      ),
+                                    ),
+                                    child: widget.child,
+                                  ),
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 8,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [ListenBanner(), MiniPlayer()],
                                     ),
                                   ),
-                                  child: widget.child,
-                                ),
-                                const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 8,
-                                  ),
-                                  child: MiniPlayer(),
-                                ),
-                              ],
-                            );
-                          },
+                                ],
+                              );
+                            },
+                          ),
                         ),
                       ),
                     ],

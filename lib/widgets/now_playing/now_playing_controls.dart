@@ -28,11 +28,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/theme/skins.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/now_playing/marquee_text_widget.dart';
+import 'package:musify/widgets/now_playing/song_like_button.dart';
 import 'package:musify/widgets/playback_icon_button.dart';
 import 'package:musify/widgets/position_slider.dart';
 
@@ -84,42 +87,59 @@ class NowPlayingControls extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (!isCompact) const Spacer(),
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isDesktop ? 16 : 24,
-                vertical: spacing,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onLongPress: () => _copyNowPlayingSong(context, metadata),
-                    child: MarqueeTextWidget(
-                      text: metadata.title,
-                      fontColor: colorScheme.secondary,
-                      fontSize: titleFontSize * fontScale,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: spacing),
-                  if (metadata.artist != null)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: canOpenArtist
-                          ? () => _openArtistPage(context, metadata)
-                          : null,
-                      onLongPress: () => _copyNowPlayingSong(context, metadata),
-                      child: MarqueeTextWidget(
-                        text: metadata.artist!,
-                        fontColor: colorScheme.onSurfaceVariant,
-                        fontSize: artistFontSize * fontScale,
-                        fontWeight: FontWeight.w500,
+            // The minimal look shows the title as part of its artwork.
+            if (appSkin.value != AppSkin.minimal)
+              Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: isDesktop ? 16 : 24,
+                  vertical: spacing,
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onLongPress: () =>
+                                _copyNowPlayingSong(context, metadata),
+                            child: MarqueeTextWidget(
+                              text: metadata.title,
+                              fontColor: colorScheme.secondary,
+                              fontSize:
+                                  titleFontSize *
+                                  fontScale *
+                                  appSkin.value.headingScale,
+                              fontWeight: FontWeight.bold,
+                              fontFamily: appSkin.value.headingFont,
+                            ),
+                          ),
+                          SizedBox(height: spacing),
+                          if (metadata.artist != null)
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: canOpenArtist
+                                  ? () => _openArtistPage(context, metadata)
+                                  : null,
+                              onLongPress: () =>
+                                  _copyNowPlayingSong(context, metadata),
+                              child: MarqueeTextWidget(
+                                text: metadata.artist!,
+                                fontColor: colorScheme.onSurfaceVariant,
+                                fontSize: artistFontSize * fontScale,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                ],
+                    const SizedBox(width: 8),
+                    SongLikeButton(metadata: metadata),
+                  ],
+                ),
               ),
-            ),
             if (!isCompact) const Spacer(),
             ConstrainedBox(
               constraints: BoxConstraints(
@@ -329,16 +349,14 @@ class PlayerControlButtons extends StatelessWidget {
             value
                 ? FluentIcons.arrow_shuffle_24_filled
                 : FluentIcons.arrow_shuffle_off_24_regular,
-            color: value ? colorScheme.onPrimary : colorScheme.onSurfaceVariant,
+            color: value ? colorScheme.primary : colorScheme.onSurfaceVariant,
           ),
           tooltip: context.l10n!.shuffle,
           iconSize: size,
           constraints: buttonConstraints,
           padding: buttonPadding,
           style: IconButton.styleFrom(
-            backgroundColor: value
-                ? colorScheme.primary
-                : colorScheme.surfaceContainerHighest,
+            backgroundColor: Colors.transparent,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
@@ -379,7 +397,7 @@ class PlayerControlButtons extends StatelessWidget {
                     ? FluentIcons.arrow_repeat_all_24_filled
                     : FluentIcons.arrow_repeat_all_off_24_regular,
                 color: isActive
-                    ? colorScheme.onPrimary
+                    ? colorScheme.primary
                     : colorScheme.onSurfaceVariant,
               ),
               tooltip: context.l10n!.repeat,
@@ -387,9 +405,7 @@ class PlayerControlButtons extends StatelessWidget {
               constraints: buttonConstraints,
               padding: buttonPadding,
               style: IconButton.styleFrom(
-                backgroundColor: isActive
-                    ? colorScheme.primary
-                    : colorScheme.surfaceContainerHighest,
+                backgroundColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -449,7 +465,7 @@ class _PlaybackControlsRow extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _PlaybackControlButton(
-                    icon: FluentIcons.previous_24_regular,
+                    icon: FluentIcons.previous_24_filled,
                     isEnabled:
                         audioHandler.hasPrevious ||
                         repeatMode != AudioServiceRepeatMode.none,
@@ -470,7 +486,7 @@ class _PlaybackControlsRow extends StatelessWidget {
                   ),
                   SizedBox(width: buttonSpacing),
                   _PlaybackControlButton(
-                    icon: FluentIcons.next_24_regular,
+                    icon: FluentIcons.next_24_filled,
                     isEnabled:
                         audioHandler.hasNext ||
                         repeatMode == AudioServiceRepeatMode.one,
@@ -528,11 +544,11 @@ class _PlaybackControlButton extends StatelessWidget {
       ),
       tooltip: tooltip,
       constraints: buttonConstraints,
-      iconSize: controlIconSize * 0.65,
+      iconSize: controlIconSize * 0.85,
       onPressed: isEnabled ? onPressed : null,
       style: IconButton.styleFrom(
-        backgroundColor: colorScheme.surfaceContainerHighest,
-        disabledBackgroundColor: colorScheme.surfaceContainerHighest,
+        backgroundColor: Colors.transparent,
+        disabledBackgroundColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         padding: buttonPadding,
         minimumSize: Size(minButtonSize, minButtonSize),

@@ -27,8 +27,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/screens/now_playing_page.dart';
+import 'package:musify/services/appearance_service.dart';
+import 'package:musify/theme/skins.dart';
 import 'package:musify/widgets/marquee.dart';
+import 'package:musify/widgets/now_playing/cover_hero.dart';
+import 'package:musify/widgets/skins/skin_artwork.dart';
 import 'package:musify/widgets/song_artwork.dart';
+import 'package:musify/widgets/swipe_to_skip.dart';
 import 'package:rxdart/rxdart.dart';
 
 typedef _PlayerSnapshot = ({PlaybackState playback, List<MediaItem> queue});
@@ -48,9 +53,7 @@ class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
   static const double playerHeight = 72;
-  static const double _borderRadius = 20;
   static const double _artworkSize = 52;
-  static const double _artworkRadius = 14;
 
   @override
   Widget build(BuildContext context) {
@@ -111,13 +114,14 @@ class _MiniPlayerBodyState extends State<_MiniPlayerBody> {
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => const NowPlayingPage(),
-        reverseTransitionDuration: const Duration(milliseconds: 250),
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
         transitionsBuilder: (_, animation, _, child) => SlideTransition(
           position: animation.drive(
             Tween(
               begin: const Offset(0, 1),
               end: Offset.zero,
-            ).chain(CurveTween(curve: Curves.easeInOut)),
+            ).chain(CurveTween(curve: Curves.easeOutCubic)),
           ),
           child: child,
         ),
@@ -127,6 +131,26 @@ class _MiniPlayerBodyState extends State<_MiniPlayerBody> {
 
   void _onVerticalDragEnd(DragEndDetails details) {
     if ((details.primaryVelocity ?? 0) < _swipeUpVelocity) _openNowPlaying();
+  }
+
+  BoxDecoration _decoration(ColorScheme colors) {
+    final skin = appSkin.value;
+    // Songs scroll underneath, so see-through looks get a solid base here.
+    if (skin == AppSkin.minimal) {
+      return BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      );
+    }
+    final decoration = skin.surface(colors, radius: skin.miniPlayerRadius);
+    // A gradient would hide the colour set below, and is opaque already.
+    if (decoration.gradient != null) return decoration;
+    return decoration.copyWith(
+      color: Color.alphaBlend(
+        decoration.color ?? Colors.transparent,
+        colors.surface.withValues(alpha: 0.94),
+      ),
+    );
   }
 
   @override
@@ -148,36 +172,42 @@ class _MiniPlayerBodyState extends State<_MiniPlayerBody> {
         child: Container(
           height: MiniPlayer.playerHeight,
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(MiniPlayer._borderRadius),
-            boxShadow: [
-              BoxShadow(
-                color: colorScheme.shadow.withValues(alpha: 0.08),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
-              ),
-            ],
-          ),
+          decoration: _decoration(colorScheme),
           clipBehavior: Clip.antiAlias,
           child: Row(
             children: [
-              _Artwork(metadata: metadata),
               Expanded(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  switchInCurve: Curves.easeIn,
-                  switchOutCurve: Curves.easeOut,
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.centerLeft,
-                    children: [...previous, if (current != null) current],
-                  ),
-                  transitionBuilder: (child, animation) =>
-                      FadeTransition(opacity: animation, child: child),
-                  child: _Metadata(
-                    key: ValueKey(metadata.id),
-                    title: metadata.title,
-                    artist: metadata.artist,
+                child: ClipRect(
+                  child: SwipeToSkip(
+                    child: Row(
+                      children: [
+                        _Artwork(metadata: metadata),
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 300),
+                            switchInCurve: Curves.easeIn,
+                            switchOutCurve: Curves.easeOut,
+                            layoutBuilder: (current, previous) => Stack(
+                              alignment: Alignment.centerLeft,
+                              children: [
+                                ...previous,
+                                if (current != null) current,
+                              ],
+                            ),
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: child,
+                                ),
+                            child: _Metadata(
+                              key: ValueKey(metadata.id),
+                              title: metadata.title,
+                              artist: metadata.artist,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -203,30 +233,28 @@ class _Artwork extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 12),
-      child: Hero(
-        tag: 'now_playing_artwork',
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(MiniPlayer._artworkRadius),
-            boxShadow: [
-              BoxShadow(
-                color: Theme.of(context).colorScheme.shadow
-                    .withValues(alpha: 0.1),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
+      child: CoverHero(
+        isLarge: false,
+        child: appSkin.value == AppSkin.vinyl
+            ? VinylRecord(
+                size: MiniPlayer._artworkSize,
+                showArm: false,
+                label: _cover(MiniPlayer._artworkSize * 0.5, 0),
+              )
+            : _cover(
+                MiniPlayer._artworkSize,
+                appSkin.value.tileRadius.clamp(0, 14),
               ),
-            ],
-          ),
-          child: SongArtworkWidget(
-            metadata: metadata,
-            size: MiniPlayer._artworkSize,
-            errorWidgetIconSize: 24,
-            borderRadius: MiniPlayer._artworkRadius,
-          ),
-        ),
       ),
     );
   }
+
+  Widget _cover(double size, double radius) => SongArtworkWidget(
+    metadata: metadata,
+    size: size,
+    errorWidgetIconSize: size * 0.45,
+    borderRadius: radius,
+  );
 }
 
 class _Metadata extends StatelessWidget {

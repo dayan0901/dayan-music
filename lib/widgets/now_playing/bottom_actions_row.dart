@@ -40,11 +40,13 @@ class BottomActionsRow extends StatefulWidget {
     required this.iconSize,
     required this.isLargeScreen,
     required this.lyricsController,
+    this.showLyricsButton = true,
   });
   final MediaItem metadata;
   final double iconSize;
   final bool isLargeScreen;
   final dynamic lyricsController;
+  final bool showLyricsButton;
 
   @override
   State<BottomActionsRow> createState() => _BottomActionsRowState();
@@ -194,7 +196,7 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
               tooltip: l10n.queue,
             ),
           if (!offlineMode.value) ...[
-            if (!isRadioStation)
+            if (!isRadioStation && widget.showLyricsButton)
               _buildSimpleActionButton(
                 context: context,
                 icon: FluentIcons.text_quote_24_regular,
@@ -203,51 +205,49 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
                 onPressed: widget.lyricsController.flipcard,
                 tooltip: l10n.lyrics,
               ),
-            _buildActionButton(
-              context: context,
-              icon: FluentIcons.heart_24_regular,
-              activeIcon: FluentIcons.heart_24_filled,
-              colorScheme: colorScheme,
-              size: responsiveIconSize,
-              statusNotifier: _songLikeStatus,
-              activeColor: colorScheme.primary,
-              onPressed: () async {
-                final id = audioId;
-                if (id == null) return;
+            // Songs have their heart next to the title.
+            if (isRadioStation)
+              _buildActionButton(
+                context: context,
+                icon: FluentIcons.heart_24_regular,
+                activeIcon: FluentIcons.heart_24_filled,
+                colorScheme: colorScheme,
+                size: responsiveIconSize,
+                statusNotifier: _songLikeStatus,
+                activeColor: colorScheme.primary,
+                onPressed: () async {
+                  final id = audioId;
+                  if (id == null) return;
 
-                final originalValue = _songLikeStatus.value;
-                _songLikeStatus.value = !originalValue;
+                  final originalValue = _songLikeStatus.value;
+                  _songLikeStatus.value = !originalValue;
 
-                try {
-                  if (isRadioStation) {
-                    if (originalValue) {
-                      await removeRadioStationFromLiked(id);
+                  try {
+                    if (isRadioStation) {
+                      if (originalValue) {
+                        await removeRadioStationFromLiked(id);
+                      } else {
+                        await addRadioStationToLiked(id);
+                      }
                     } else {
-                      await addRadioStationToLiked(id);
+                      await updateSongLikeStatus(
+                        audioId,
+                        !originalValue,
+                        songData: mediaItemToMap(widget.metadata),
+                      );
                     }
-                  } else {
-                    await updateSongLikeStatus(
-                      audioId,
-                      !originalValue,
-                      songData: mediaItemToMap(widget.metadata),
-                    );
+                  } catch (e) {
+                    _songLikeStatus.value = originalValue; // revert on failure
+                    logger.log('Error toggling like status', error: e);
                   }
-                } catch (e) {
-                  _songLikeStatus.value = originalValue; // revert on failure
-                  logger.log('Error toggling like status', error: e);
-                }
-              },
-              tooltip: l10n.likedSongs,
-            ),
+                },
+                tooltip: l10n.likedSongs,
+              ),
           ],
         ];
 
-        return Container(
+        return Padding(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: colorScheme.surfaceContainerHigh,
-            borderRadius: BorderRadius.circular(20),
-          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: actions,

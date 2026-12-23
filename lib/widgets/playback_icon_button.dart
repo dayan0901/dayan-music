@@ -24,6 +24,9 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/services/appearance_service.dart';
+import 'package:musify/theme/skins.dart';
+import 'package:musify/widgets/skins/nimi_decor.dart';
 
 Widget buildPlaybackIconButton(
   double iconSize,
@@ -42,6 +45,12 @@ Widget buildPlaybackIconButton(
       final processingState = playbackState?.processingState;
       final isPlaying = playbackState?.playing ?? false;
 
+      // Looks without a filled button need an icon that shows on its own.
+      final foreground = switch (appSkin.value) {
+        AppSkin.neon || AppSkin.minimal => backgroundColor,
+        _ => iconColor,
+      };
+
       Widget iconWidget;
       VoidCallback? onPressed;
       String? semanticLabel;
@@ -53,7 +62,7 @@ Widget buildPlaybackIconButton(
           height: iconSize,
           child: CircularProgressIndicator(
             strokeWidth: 2.5,
-            valueColor: AlwaysStoppedAnimation<Color>(iconColor),
+            valueColor: AlwaysStoppedAnimation<Color>(foreground),
           ),
         );
         onPressed = null;
@@ -61,33 +70,55 @@ Widget buildPlaybackIconButton(
       } else if (processingState == AudioProcessingState.completed) {
         iconWidget = Icon(
           FluentIcons.arrow_counterclockwise_24_regular,
-          color: iconColor,
+          color: foreground,
           size: iconSize,
         );
         onPressed = () => audioHandler.playAgain();
         semanticLabel = context.l10n!.replay;
       } else {
         iconWidget = Icon(
-          isPlaying
-              ? FluentIcons.pause_24_regular
-              : FluentIcons.play_24_regular,
-          color: iconColor,
+          isPlaying ? FluentIcons.pause_24_filled : FluentIcons.play_24_filled,
+          color: foreground,
           size: iconSize,
         );
         onPressed = isPlaying ? audioHandler.pause : audioHandler.play;
         semanticLabel = isPlaying ? context.l10n!.pause : context.l10n!.play;
       }
 
+      final skin = appSkin.value;
+      final isKey = skin == AppSkin.cassette;
+
       return RawMaterialButton(
         elevation: 0,
         onPressed: onPressed,
-        fillColor: backgroundColor,
+        fillColor: switch (skin) {
+          AppSkin.neon => backgroundColor.withValues(alpha: 0.12),
+          AppSkin.minimal => Colors.transparent,
+          _ => backgroundColor,
+        },
         splashColor: Colors.transparent,
-        padding: padding ?? EdgeInsets.all(iconSize * 0.35),
-        shape: const CircleBorder(),
+        // The key is too low for the padding of a round button.
+        padding: isKey || skin == AppSkin.nimi
+            ? EdgeInsets.zero
+            : padding ?? EdgeInsets.all(iconSize * 0.35),
+        shape: skin == AppSkin.nimi
+            ? const HeartBorder()
+            : isKey
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
+            : CircleBorder(
+                side: skin == AppSkin.neon
+                    ? BorderSide(color: backgroundColor, width: 2.5)
+                    : BorderSide.none,
+              ),
         constraints: BoxConstraints.tightFor(
-          width: iconSize * 2,
-          height: iconSize * 2,
+          width: iconSize * (isKey || skin == AppSkin.nimi ? 2.5 : 2),
+          height:
+              iconSize *
+              (isKey
+                  ? 1.7
+                  : skin == AppSkin.nimi
+                  ? 2.25
+                  : 2),
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,
         child: Semantics(label: semanticLabel, button: true, child: iconWidget),

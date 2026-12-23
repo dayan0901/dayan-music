@@ -164,6 +164,8 @@ List<TrackInfo> buildSearchVariants(TrackInfo track, {int maxVariants = 4}) {
     add(right, left);
   } else {
     add(artist, title);
+    // "Song - Artist" uploads are split the wrong way round by the player.
+    add(cleanArtist(track.title), cleanTitle(track.artist));
   }
 
   return result.take(maxVariants).toList();
