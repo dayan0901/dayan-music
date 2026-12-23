@@ -1,0 +1,99 @@
+/*
+ *     Copyright (C) 2026 Valeri Gokadze
+ *
+ *     Musify is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Musify is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ *
+ *     For more information about Musify, including how to contribute,
+ *     please visit: https://github.com/gokadzev/Musify
+ */
+
+import 'package:flutter/services.dart';
+import 'package:musify/utilities/platform_utils.dart';
+
+/// Android features without a plugin: speech in and out, volume levelling,
+/// network type and the home screen widget. All of them use what the phone
+/// already has, so none needs a paid service.
+class NativeBridge {
+  const NativeBridge._();
+
+  static const _channel = MethodChannel('dayan/native');
+
+  /// Listens with the phone's own recogniser dialog. Returns the text, or null
+  /// when nothing was said.
+  ///
+  /// Throws a [PlatformException] or [MissingPluginException] when the device
+  /// has no speech recogniser.
+  static Future<String?> listen({String? languageTag, String? prompt}) async {
+    final text = await _channel.invokeMethod<String>('listen', {
+      'language': languageTag,
+      'prompt': prompt,
+    });
+    final trimmed = text?.trim() ?? '';
+    return trimmed.isEmpty ? null : trimmed;
+  }
+
+  /// Speaks [text] and completes when it is finished. Returns false when the
+  /// phone could not speak it.
+  static Future<bool> speak(String text, {required String languageTag}) async {
+    if (!isAndroidPlatform) return false;
+    return await _channel.invokeMethod<bool>('speak', {
+          'text': text,
+          'language': languageTag,
+        }) ??
+        false;
+  }
+
+  static Future<void> setVolumeLevelling(
+    int sessionId, {
+    required bool enabled,
+  }) => _channel.invokeMethod<void>('setVolumeLevelling', {
+    'sessionId': sessionId,
+    'enabled': enabled,
+  });
+
+  /// Whether the phone is on Wi-Fi or another connection without a data limit.
+  static Future<bool> isUnmeteredNetwork() async =>
+      await _channel.invokeMethod<bool>('isUnmetered') ?? false;
+
+  /// Android's estimate of the download speed, or null without a network.
+  static Future<int?> downlinkKbps() async {
+    try {
+      return await _channel.invokeMethod<int>('downlinkKbps');
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  static Future<void> updateWidget({
+    required String title,
+    required String artist,
+    required bool isPlaying,
+    String? coverPath,
+  }) => _channel.invokeMethod<void>('updateWidget', {
+    'title': title,
+    'artist': artist,
+    'isPlaying': isPlaying,
+    'coverPath': coverPath,
+  });
+
+  /// Receives the names of widget buttons: `toggle`, `next` and `previous`.
+  static void onWidgetAction(void Function(String action) handler) {
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'widgetAction') handler(call.arguments as String);
+    });
+  }
+}

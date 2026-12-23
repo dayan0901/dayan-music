@@ -19,25 +19,39 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:async';
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/screens/friends/friends_page.dart';
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/friends/friends_service.dart';
+import 'package:musify/services/home_cache.dart';
+import 'package:musify/services/home_recommendations.dart';
 import 'package:musify/services/listening_stats_service.dart';
+import 'package:musify/services/mood_mixes.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/utilities/listening_stats_utils.dart';
-import 'package:musify/widgets/announcement_box.dart';
+import 'package:musify/widgets/artist_shelf.dart';
+import 'package:musify/widgets/home/assistant_bar.dart';
+import 'package:musify/widgets/home/jolly_greeting.dart';
+import 'package:musify/widgets/home/mood_row.dart';
+import 'package:musify/widgets/home/quick_access_grid.dart';
 import 'package:musify/widgets/listening_recap_card.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/playlist_cube.dart';
 import 'package:musify/widgets/recommended_songs_section.dart';
 import 'package:musify/widgets/section_header.dart';
+import 'package:musify/widgets/skeleton.dart';
+import 'package:musify/widgets/skins/skin_background.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -49,6 +63,12 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late final Future<List> _suggestedPlaylistsFuture;
   late Future<List> _recommendedSongsFuture;
+  late Future<List<Map<String, dynamic>>> _artistsFuture;
+  late Future<SongShelfData?> _becauseYouPlayedFuture;
+  late Future<SongShelfData?> _moreFromArtistFuture;
+  late Future<SongShelfData?> _basedOnPlaylistFuture;
+  late Future<List<DailyMix>> _dailyMixesFuture;
+  Timer? _prepareTimer;
 
   @override
   void initState() {
@@ -56,66 +76,267 @@ class _HomePageState extends State<HomePage> {
     _suggestedPlaylistsFuture = getPlaylists(
       playlistsNum: recommendedCubesNumber,
     );
-    _recommendedSongsFuture = getRecommendedSongs();
-    externalRecommendations.addListener(_refreshRecommendedSongs);
+    _loadRecommendations();
+    externalRecommendations.addListener(_refreshRecommendations);
+    _prepareTimer = Timer(
+      const Duration(seconds: 5),
+      () => unawaited(_prepareLikelySongs()),
+    );
   }
 
   @override
   void dispose() {
-    externalRecommendations.removeListener(_refreshRecommendedSongs);
+    _prepareTimer?.cancel();
+    externalRecommendations.removeListener(_refreshRecommendations);
     super.dispose();
   }
 
-  void _refreshRecommendedSongs() {
+  void _loadRecommendations({bool refresh = false}) {
+    List<Map<String, dynamic>>? readList(dynamic stored) {
+      if (stored is! List) return null;
+      final items = tasteFeedback.value
+          .visible(stored.whereType<Map>())
+          .map(Map<String, dynamic>.from)
+          .toList();
+      return items.isEmpty ? null : items;
+    }
+
+    Future<List<Map<String, dynamic>>> list(
+      String key,
+      Future<List<Map<String, dynamic>>> Function() load,
+    ) async =>
+        await loadWithHomeCache<List<Map<String, dynamic>>>(
+          key,
+          refresh: refresh,
+          load: () async {
+            final items = await load();
+            return items.isEmpty ? null : items;
+          },
+          encode: (items) => items,
+          decode: readList,
+        ) ??
+        const [];
+
+    // Rows built from the listening history ask YouTube for related songs,
+    // which is what the "external recommendations" setting controls.
+    Future<SongShelfData?> shelf(
+      String key,
+      Future<SongShelfData?> Function() load,
+    ) => externalRecommendations.value
+        ? loadWithHomeCache<SongShelfData>(
+            key,
+            refresh: refresh,
+            load: load,
+            encode: (shelf) => shelf.toStorage(),
+            decode: SongShelfData.fromStorage,
+          )
+        : Future.value();
+
+    final recommended = list(
+      'recommended',
+      () async => (await getRecommendedSongs())
+          .whereType<Map>()
+          .map(Map<String, dynamic>.from)
+          .toList(),
+    );
+    _recommendedSongsFuture = recommended;
+    _artistsFuture = list('artists', () => loadArtistsForYou(recommended));
+    _becauseYouPlayedFuture = shelf('because', loadBecauseYouPlayed);
+    _basedOnPlaylistFuture = shelf('playlist', loadBasedOnPlaylist);
+    _moreFromArtistFuture = shelf('artist', loadMoreFromFavouriteArtist);
+    _dailyMixesFuture = externalRecommendations.value
+        ? _loadDailyMixes()
+        : Future.value(const []);
+  }
+
+  Future<List<DailyMix>> _loadDailyMixes() async {
+    try {
+      return await loadDailyMixes();
+    } catch (e, stackTrace) {
+      logger.log('Daily mixes failed', error: e, stackTrace: stackTrace);
+      return const [];
+    }
+  }
+
+  /// Looks up the songs the user is most likely to tap, so they start faster.
+  Future<void> _prepareLikelySongs() async {
+    if (offlineMode.value || audioHandler.audioPlayer.playing) return;
+    for (final song in userRecentlyPlayed.value.whereType<Map>().take(3)) {
+      final id = song['ytid']?.toString() ?? '';
+      if (id.isEmpty || isSongAlreadyOffline(id)) continue;
+      await fetchSongStreamUrl(id, false);
+      if (!mounted || audioHandler.audioPlayer.playing) return;
+    }
+  }
+
+  void _refreshRecommendations() {
     if (!mounted) return;
-    setState(() {
-      _recommendedSongsFuture = getRecommendedSongs();
-    });
+    setState(() => _loadRecommendations(refresh: true));
+  }
+
+  Future<void> _onPullToRefresh() async {
+    _refreshRecommendations();
+    await Future.wait([
+      _recommendedSongsFuture,
+      _artistsFuture,
+      _becauseYouPlayedFuture,
+      _moreFromArtistFuture,
+      _basedOnPlaylistFuture,
+      _dailyMixesFuture,
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
     final playlistHeight = MediaQuery.sizeOf(context).height * 0.25 / 1.1;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Musify.')),
-      body: SingleChildScrollView(
-        padding: commonSingleChildScrollViewPadding,
-        child: Column(
-          children: [
-            ValueListenableBuilder<String?>(
-              valueListenable: announcementURL,
-              builder: (_, _url, __) {
-                if (_url == null) return const SizedBox.shrink();
-                final isSponsorshipAnnouncement = isSponsorshipAnnouncementUrl(
-                  _url,
-                );
-                final _message = isSponsorshipAnnouncement
-                    ? context.l10n!.sponsorProject
-                    : context.l10n!.newAnnouncement;
-                final _icon = isSponsorshipAnnouncement
-                    ? FluentIcons.heart_24_filled
-                    : FluentIcons.megaphone_24_filled;
-
-                return AnnouncementBox(
-                  message: _message,
-                  url: _url,
-                  icon: _icon,
-                  onDismiss: () async {
-                    announcementURL.value = null;
-                  },
-                );
-              },
+    return SkinBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          titleSpacing: 16,
+          centerTitle: false,
+          title: const JollyGreeting(),
+          actions: [
+            ListenableBuilder(
+              listenable: friendsService,
+              builder: (context, _) => IconButton(
+                tooltip: context.l10n!.friends,
+                icon: Badge(
+                  isLabelVisible: friendsService.unread > 0,
+                  label: Text('${friendsService.unread}'),
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  textColor: Theme.of(context).colorScheme.onPrimary,
+                  child: const Icon(FluentIcons.people_24_regular),
+                ),
+                onPressed: () => openFriends(context),
+              ),
             ),
-            _buildSuggestedPlaylists(playlistHeight),
-            _buildSuggestedPlaylists(playlistHeight, showOnlyLiked: true),
-            _buildCurrentMonthRecapSection(),
-            _buildRecommendedSongsSection(),
-            const MiniPlayerBottomSpace(),
+            const SizedBox(width: 8),
           ],
+        ),
+        body: RefreshIndicator(
+          onRefresh: _onPullToRefresh,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: commonSingleChildScrollViewPadding,
+            child: Column(
+              children: [
+                const SizedBox(height: 4),
+                const AssistantBar(),
+                const SizedBox(height: 16),
+                FutureBuilder<List>(
+                  future: _suggestedPlaylistsFuture,
+                  builder: (_, snapshot) =>
+                      QuickAccessGrid(suggestions: snapshot.data ?? const []),
+                ),
+                const SizedBox(height: 12),
+                const MoodRow(),
+                _buildJumpBackIn(),
+                FutureBuilder<List<DailyMix>>(
+                  future: _dailyMixesFuture,
+                  builder: (_, snapshot) => _isWaiting(snapshot)
+                      ? const ShelfSkeleton()
+                      : DailyMixShelf(mixes: snapshot.data ?? const []),
+                ),
+                _buildSongShelf(
+                  _becauseYouPlayedFuture,
+                  icon: FluentIcons.sparkle_24_filled,
+                  title: context.l10n!.becauseYouPlayed,
+                ),
+                _buildSongShelf(
+                  _basedOnPlaylistFuture,
+                  icon: FluentIcons.text_bullet_list_24_filled,
+                  title: context.l10n!.basedOnPlaylist,
+                ),
+                _buildArtists(),
+                _buildSongShelf(
+                  _moreFromArtistFuture,
+                  icon: FluentIcons.person_24_filled,
+                  title: context.l10n!.moreFromArtist,
+                ),
+                _buildSuggestedPlaylists(playlistHeight),
+                _buildSuggestedPlaylists(playlistHeight, showOnlyLiked: true),
+                _buildCurrentMonthRecapSection(),
+                _buildRecommendedSongsSection(),
+                const MiniPlayerBottomSpace(),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
+
+  Widget _buildJumpBackIn() {
+    return ValueListenableBuilder<List>(
+      valueListenable: userRecentlyPlayed,
+      builder: (context, recent, _) => ArtistShelf(
+        title: context.l10n!.jumpBackIn,
+        icon: FluentIcons.history_24_filled,
+        items: recent
+            .whereType<Map>()
+            .take(12)
+            .map(Map<String, dynamic>.from)
+            .toList(),
+        subtitleOf: _artistOf,
+        onTap: audioHandler.playNow,
+      ),
+    );
+  }
+
+  Widget _buildSongShelf(
+    Future<SongShelfData?> future, {
+    required IconData icon,
+    required String Function(String basedOn) title,
+  }) {
+    return FutureBuilder<SongShelfData?>(
+      future: future,
+      builder: (context, snapshot) {
+        if (_isWaiting(snapshot)) return const ShelfSkeleton();
+        final shelf = snapshot.data;
+        if (shelf == null) return const SizedBox.shrink();
+        final sectionTitle = title(shelf.basedOn);
+        return ArtistShelf(
+          title: sectionTitle,
+          icon: icon,
+          items: shelf.songs,
+          subtitleOf: _artistOf,
+          onTap: (song) => audioHandler.playPlaylistSong(
+            playlist: {'title': sectionTitle, 'list': shelf.songs},
+            songIndex: shelf.songs.indexOf(song),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildArtists() {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _artistsFuture,
+      builder: (context, snapshot) => _isWaiting(snapshot)
+          ? const ShelfSkeleton(circular: true)
+          : ArtistShelf(
+              title: context.l10n!.artistsForYou,
+              icon: FluentIcons.people_24_filled,
+              items: snapshot.data ?? const [],
+              circular: true,
+              cubeIcon: FluentIcons.person_24_filled,
+              onTap: (artist) => context.push(
+                '/home/artist/${Uri.encodeComponent(artist['ytid'].toString())}',
+                extra: artist,
+              ),
+            ),
+    );
+  }
+
+  /// Whether to show a placeholder. A new user has nothing to wait for.
+  bool _isWaiting(AsyncSnapshot<Object?> snapshot) =>
+      snapshot.connectionState == ConnectionState.waiting &&
+      userRecentlyPlayed.value.isNotEmpty;
+
+  String _artistOf(Map<String, dynamic> song) =>
+      song['artist']?.toString() ?? '';
 
   Widget _buildSuggestedPlaylists(
     double playlistHeight, {

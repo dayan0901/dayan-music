@@ -1,0 +1,125 @@
+/*
+ *     Copyright (C) 2026 Valeri Gokadze
+ *
+ *     Musify is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Musify is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ *
+ *     For more information about Musify, including how to contribute,
+ *     please visit: https://github.com/gokadzev/Musify
+ */
+
+import 'dart:async';
+
+import 'package:just_audio/just_audio.dart';
+import 'package:musify/main.dart';
+import 'package:musify/services/friends/friend_models.dart';
+import 'package:musify/services/friends/friends_service.dart';
+import 'package:musify/services/friends/listen_together.dart';
+import 'package:musify/services/router_service.dart';
+import 'package:musify/utilities/flutter_toast.dart';
+import 'package:musify/utilities/mediaitem.dart';
+import 'package:rxdart/rxdart.dart';
+
+/// Connects listening together with the player of the app.
+final listenTogether = ListenTogether(
+  friends: friendsService,
+  player: _AppPlayer(),
+);
+
+class _AppPlayer implements SharedPlayer {
+  @override
+  Map? get song {
+    final item = audioHandler.mediaItem.value;
+    if (item == null ||
+        audioHandler.isLoadingSong ||
+        item.extras?['isLive'] == true) {
+      return null;
+    }
+    return mediaItemToMap(item);
+  }
+
+  @override
+  Duration get position => audioHandler.audioPlayer.position;
+
+  @override
+  bool get isPlaying => audioHandler.audioPlayer.playing;
+
+  @override
+  Stream<void> get changes => MergeStream<void>([
+    audioHandler.mediaItem.map((item) => item?.id).distinct(),
+    audioHandler.playbackState
+        .map((state) => (state.playing, state.processingState))
+        .distinct(),
+    audioHandler.audioPlayer.positionDiscontinuityStream.where(
+      (event) => event.reason == PositionDiscontinuityReason.seek,
+    ),
+  ]);
+
+  @override
+  Future<void> play(Map song) => audioHandler.addPlaylistToQueue(
+    [song],
+    replace: true,
+    startIndex: 0,
+    shuffle: false,
+  );
+
+  @override
+  Future<void> resume() => audioHandler.play();
+
+  @override
+  Future<void> pause() => audioHandler.pause();
+
+  @override
+  Future<void> seek(Duration position) => audioHandler.seek(position);
+}
+
+bool _isStarted = false;
+Timer? _backgroundTimer;
+
+/// Called once when the app starts.
+void startFriends() {
+  if (_isStarted) return;
+  _isStarted = true;
+  listenTogether.addListener(() {
+    unawaited(
+      audioHandler.setSharedSession(
+        isActive: listenTogether.isActive,
+        isFollowing: listenTogether.session?.role == ListenRole.guest,
+      ),
+    );
+  });
+  friendsService.arrivals.listen((arrival) {
+    final (friend, message) = arrival;
+    final text = switch (message.kind) {
+      MessageKind.text => message.text,
+      MessageKind.song => '🎵 ${message.songs.firstOrNull?['title'] ?? ''}',
+      MessageKind.playlist => '🎶 ${message.text}',
+    };
+    showToast(NavigationManager().context, '${friend.name}: $text');
+  });
+  unawaited(friendsService.start());
+}
+
+/// Friends stay connected while the app is visible, and in the background only
+/// while listening together, which saves battery and data.
+void onFriendsVisibilityChange({required bool isVisible}) {
+  _backgroundTimer?.cancel();
+  if (isVisible) {
+    unawaited(friendsService.start());
+    return;
+  }
+  _backgroundTimer = Timer(const Duration(seconds: 45), () {
+    if (listenTogether.session == null) unawaited(friendsService.stop());
+  });
+}

@@ -26,11 +26,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/smart_playlists.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -50,6 +52,27 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> {
+  void _openSmartPlaylist(SmartPlaylist playlist, String title, IconData icon) {
+    final songs = loadSmartPlaylist(playlist);
+    if (songs.isEmpty) {
+      showToast(context, context.l10n!.smartPlaylistEmpty);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PlaylistPage(
+          cubeIcon: icon,
+          playlistData: {
+            'ytid': 'smart-${playlist.name}',
+            'title': title,
+            'source': 'smart',
+            'list': songs,
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Show offline mode message if there is no content
@@ -256,6 +279,34 @@ class _LibraryPageState extends State<LibraryPage> {
                   cubeIcon: FluentIcons.heart_24_regular,
                   showBuildActions: false,
                 ),
+                for (final (playlist, title, icon) in [
+                  (
+                    SmartPlaylist.onRepeat,
+                    context.l10n!.onRepeat,
+                    FluentIcons.arrow_repeat_all_24_regular,
+                  ),
+                  (
+                    SmartPlaylist.mostPlayed,
+                    context.l10n!.mostPlayed,
+                    FluentIcons.data_trending_24_regular,
+                  ),
+                  (
+                    SmartPlaylist.topPicks,
+                    context.l10n!.topPicks,
+                    FluentIcons.sparkle_24_regular,
+                  ),
+                  (
+                    SmartPlaylist.forgottenFavourites,
+                    context.l10n!.forgottenFavourites,
+                    FluentIcons.clock_24_regular,
+                  ),
+                ])
+                  PlaylistBar(
+                    title,
+                    onPressed: () => _openSmartPlaylist(playlist, title, icon),
+                    cubeIcon: icon,
+                    showBuildActions: false,
+                  ),
                 PlaylistBar(
                   context.l10n!.offlineSongs,
                   onPressed: () =>

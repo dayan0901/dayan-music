@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_empty">Play something in Dayan</string>
+    <string name="widget_previous">Previous song</string>
+    <string name="widget_toggle">Play or pause</string>
+    <string name="widget_next">Next song</string>
+</resources>

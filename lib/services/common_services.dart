@@ -27,14 +27,18 @@ import 'dart:math';
 import 'package:flutter/widgets.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:http/http.dart' as http;
-import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
+import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/lyrics_manager.dart';
+import 'package:musify/services/network_quality.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/taste_feedback.dart';
+import 'package:musify/services/taste_profile.dart';
+import 'package:musify/services/youtube/song_engine.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/formatter.dart';
 import 'package:musify/utilities/map_utils.dart';
@@ -102,33 +106,71 @@ void reloadSongLibraryStateFromStorage() {
 
 // Timeouts and durations used across manifest fetching and cache validation.
 const Duration _manifestTimeout = Duration(seconds: 30);
-const Duration _cacheValidationDuration = Duration(hours: 1);
+const Duration _cacheValidationDuration = Duration(hours: 4);
+const Duration _urlExpiryMargin = Duration(minutes: 20);
 
-/// Fetches a stream manifest for a song, honoring proxy settings.
-Future<StreamManifest?> _fetchStreamManifest(String songId) async {
+/// Finds the audio of a song, through a proxy when the user asked for one.
+Future<List<AudioOnlyStreamInfo>> _findAudioStreams(
+  String songId,
+  Map? song,
+) async {
   if (useProxy.value) {
-    return ProxyManager().getSongManifest(songId).timeout(_manifestTimeout);
-  }
-
-  try {
-    return await getManifestWithFallback(
-      ytClient,
-      songId,
-      timeout: _manifestTimeout,
-    );
-  } on Exception catch (error, stackTrace) {
-    logger.log(
-      'Direct stream lookup failed for $songId; trying proxy fallback',
-      error: error,
-      stackTrace: stackTrace,
-    );
     final manifest = await ProxyManager()
-        .getSongManifestViaProxy(songId)
+        .getSongManifest(songId)
         .timeout(_manifestTimeout);
-    if (manifest != null) return manifest;
+    return manifest?.audioOnly.toList() ?? const [];
+  }
+  try {
+    return (await songEngine.lookUp(songId)).streams;
+  } on SongUnavailableException catch (error, stackTrace) {
+    // A refusal is about this phone, not about this upload.
+    if (error.isTemporary) rethrow;
+    logger.log('Looking for another upload', error: error);
+    for (final id in await _findOtherUploads(songId, song)) {
+      try {
+        return (await songEngine.lookUp(id)).streams;
+      } on SongUnavailableException {
+        continue;
+      }
+    }
     Error.throwWithStackTrace(error, stackTrace);
   }
 }
+
+/// Other uploads of the same recording, for when one can not be played.
+Future<List<String>> _findOtherUploads(String songId, Map? song) async {
+  final title = song?['title']?.toString() ?? '';
+  final length = song?['duration'];
+  // Without a length a cover could be played instead of the song.
+  if (title.isEmpty || length is! int || length <= 0) return const [];
+
+  String plain(String text) => text.toLowerCase().replaceAll(
+    RegExp(r'[^\p{L}\p{N}]', unicode: true),
+    '',
+  );
+  final wanted = plain(title);
+  if (wanted.isEmpty) return const [];
+  final results = await ytClient.search
+      .search('${song?['artist'] ?? ''} $title')
+      .timeout(const Duration(seconds: 8));
+  return [
+    for (final video in results)
+      if (video.id.value != songId &&
+          !video.isLive &&
+          ((video.duration?.inSeconds ?? 0) - length).abs() <= 4 &&
+          plain(video.title).contains(wanted))
+        video.id.value,
+  ].take(2).toList();
+}
+
+/// A recommendation in the form the rest of the app uses.
+Map<String, dynamic> relatedSongLayout(RelatedSong song) => songLayoutFrom(
+  id: song.id,
+  videoTitle: song.title,
+  author: song.artist,
+  artistId: song.artistId,
+  duration: song.duration,
+);
 
 /// Returns a cached song URL if present and still valid.
 Future<String?> _getCachedSongUrl(
@@ -146,36 +188,37 @@ Future<String?> _getCachedSongUrl(
     return null;
   }
 
-  final cacheBox = await Hive.openBox('cache');
-  final cacheDate = cacheBox.get('${cacheKey}_date') as DateTime?;
-  final now = DateTime.now();
-  final isOld =
-      cacheDate != null && now.difference(cacheDate) > _cacheValidationDuration;
-
-  if (!isOld) {
-    return cachedUrl;
-  }
-
-  if (await _validateCachedUrl(songId, cachedUrl)) {
-    return cachedUrl;
-  }
+  if (!isStreamUrlExpired(cachedUrl)) return cachedUrl;
 
   await deleteData('cache', cacheKey);
   await deleteData('cache', '${cacheKey}_date');
   return null;
 }
 
-/// Checks if a cached URL still responds successfully.
-Future<bool> _validateCachedUrl(String songId, String cachedUrl) async {
-  try {
-    final response = await http.head(
-      Uri.parse(cachedUrl),
-      headers: streamPlaybackHeaders(songId),
-    );
-    return response.statusCode >= 200 && response.statusCode < 300;
-  } catch (_) {
-    return false;
-  }
+/// Whether the `expire` time YouTube put in a stream address is near.
+///
+/// Reading it is instant. Asking YouTube would delay every song, and a dead
+/// address is noticed and replaced when playing anyway.
+bool isStreamUrlExpired(String url) {
+  final expire = int.tryParse(
+    Uri.tryParse(url)?.queryParameters['expire'] ?? '',
+  );
+  if (expire == null) return false;
+  final expiresAt = DateTime.fromMillisecondsSinceEpoch(expire * 1000);
+  return DateTime.now().isAfter(expiresAt.subtract(_urlExpiryMargin));
+}
+
+/// Looks up the first [count] of [songs], so a tapped one starts at once.
+Future<void> prepareSongs(Iterable<dynamic> songs, {int count = 3}) async {
+  if (offlineMode.value || useProxy.value) return;
+  await Future.wait([
+    for (final song in songs.whereType<Map>().take(count))
+      if (song['ytid'] case final String id
+          when id.isNotEmpty &&
+              song['isLive'] != true &&
+              !isSongAlreadyOffline(id))
+        fetchSongStreamUrl(id, false),
+  ]);
 }
 
 Future<List> fetchSongsList(String searchQuery) async {
@@ -196,7 +239,9 @@ Future<List> fetchSongsList(String searchQuery) async {
 Future<List> getRecommendedSongs() async {
   try {
     if (externalRecommendations.value && userRecentlyPlayed.value.isNotEmpty) {
-      return await _getRecommendationsFromRecentlyPlayed();
+      final songs = await _getRecommendationsFromTaste();
+      if (songs.isNotEmpty) return songs;
+      return await _getRecommendationsFromMixedSources();
     } else {
       return await _getRecommendationsFromMixedSources();
     }
@@ -210,14 +255,37 @@ Future<List> getRecommendedSongs() async {
   }
 }
 
-Future<List> _getRecommendationsFromRecentlyPlayed() async {
-  final latest = userRecentlyPlayed.value.take(20).toList();
-  final picks = latest.asMap().entries.toList()..shuffle();
-  final seeds = (picks.take(5).toList()..sort((a, b) => a.key.compareTo(b.key)))
-      .map((entry) => entry.value)
-      .toList();
+/// Everything the app knows about the user's taste, best liked first.
+List<Weighted<Map>> loadSongTaste() {
+  final months = wrappedEnabled.value
+      ? listeningStatsService.availableMonthKeys.take(3)
+      : const <String>[];
+  final feedback = tasteFeedback.value;
+  final taste = buildSongTaste(
+    recent: userRecentlyPlayed.value.take(40).toList(),
+    liked: userLikedSongsList.value,
+    inPlaylists: [
+      for (final playlist in getUserCustomPlaylists())
+        if (playlist['list'] case final List songs) ...songs,
+    ],
+    listened: [
+      for (final month in months) ...listeningStatsService.monthTopSongs(month),
+    ],
+  );
+  return [
+    for (final (:value, :weight) in taste)
+      if (!feedback.isHidden(value))
+        (value: value, weight: weight * feedback.weightOf(value)),
+  ]..sort((a, b) => b.weight.compareTo(a.weight));
+}
 
-  return _getRecommendationsFromSeedSongs(seeds);
+Future<List> _getRecommendationsFromTaste() async {
+  final seeds = pickWeighted(loadSongTaste(), 6);
+  final justPlayed = {
+    for (final song in userRecentlyPlayed.value.take(20)) song['ytid'],
+  };
+  final songs = await _getRecommendationsFromSeedSongs(seeds);
+  return songs.where((song) => !justPlayed.contains(song['ytid'])).toList();
 }
 
 /// Expands seed songs into related videos and ranks them for home and playlist recommendations.
@@ -237,13 +305,12 @@ Future<List> _getRecommendationsFromSeedSongs(List seedSongs) async {
     final songData = entry.value;
     try {
       await () async {
-        final song = await ytClient.videos.get(songData['ytid']);
-        final related = await ytClient.videos.getRelatedVideos(song) ?? [];
+        final related = await songEngine.related(songData['ytid'].toString());
         var rank = 0;
         for (final video in related) {
           if (rank >= 8) break;
-          if (!_looksLikeSingleSong(video)) continue;
-          final s = returnSongLayout(0, video);
+          if (!_hasSongLength(video.duration)) continue;
+          final s = relatedSongLayout(video);
           final id = s['ytid']?.toString();
           if (id == null || seedIds.contains(id)) continue;
           final positionWeight = 1.0 - (rank / 8);
@@ -266,8 +333,54 @@ Future<List> _getRecommendationsFromSeedSongs(List seedSongs) async {
 
   final sorted = scores.entries.toList()
     ..sort((a, b) => b.value.compareTo(a.value));
-  return sorted.take(15).map((e) => songMap[e.key]!).toList();
+  final feedback = tasteFeedback.value;
+  if (sorted.isEmpty) {
+    return feedback.visible(
+      await _searchByArtists(seeds, excludedIds: seedIds),
+    );
+  }
+  return feedback.visible(sorted.map((e) => songMap[e.key]!)).take(15).toList();
 }
+
+/// Used when YouTube offers no related songs: more from the seeds' artists.
+Future<List> _searchByArtists(
+  List<Map> seeds, {
+  required Set<String> excludedIds,
+}) async {
+  final artists = {
+    for (final song in seeds) song['artist']?.toString().trim() ?? '',
+  }..remove('');
+  final results = await Future.wait(
+    artists.take(3).map((artist) async {
+      try {
+        final videos = await ytClient.search
+            .search('$artist songs')
+            .timeout(const Duration(seconds: 10));
+        return videos
+            .where(_looksLikeSingleSong)
+            .map((video) => returnSongLayout(0, video))
+            .where((song) => !excludedIds.contains(song['ytid']))
+            .take(8)
+            .toList();
+      } catch (e, stackTrace) {
+        logger.log('Artist search failed', error: e, stackTrace: stackTrace);
+        return const <Map<String, dynamic>>[];
+      }
+    }),
+  );
+  // Takes turns, so no single artist fills the list.
+  final songs = <String, Map>{};
+  for (var i = 0; i < 8; i++) {
+    for (final result in results) {
+      if (i < result.length) songs[result[i]['ytid'].toString()] = result[i];
+    }
+  }
+  return songs.values.take(15).toList();
+}
+
+/// Songs related to one [song], best match first.
+Future<List> getSongsRelatedTo(Map song) =>
+    _getRecommendationsFromSeedSongs([song]);
 
 /// Number of playlist tracks used to seed recommendations while keeping network cost bounded.
 const _playlistRecommendationSeedCount = 5;
@@ -662,9 +775,10 @@ Future<List<Map<String, int>>> getSkipSegments(String id) async {
   }
 }
 
-bool _looksLikeSingleSong(Video video) {
-  if (video.isLive) return false;
-  final duration = video.duration;
+bool _looksLikeSingleSong(Video video) =>
+    !video.isLive && _hasSongLength(video.duration);
+
+bool _hasSongLength(Duration? duration) {
   // Unknown length: keep it, rather than drop every candidate.
   if (duration == null) return true;
   return duration >= _autoPickMinDuration && duration <= _autoPickMaxDuration;
@@ -676,12 +790,9 @@ Future<Map<String, dynamic>?> getSimilarSong(
   Set<String> excludedYtIds = const {},
 }) async {
   try {
-    final song = await ytClient.videos.get(songYtId);
-    final relatedSongs = await ytClient.videos.getRelatedVideos(song) ?? [];
-
-    for (final video in relatedSongs) {
-      if (!_looksLikeSingleSong(video)) continue;
-      final candidate = returnSongLayout(0, video);
+    for (final video in await songEngine.related(songYtId)) {
+      if (!_hasSongLength(video.duration)) continue;
+      final candidate = relatedSongLayout(video);
       if (!excludedYtIds.contains(candidate['ytid']?.toString())) {
         return candidate;
       }
@@ -706,7 +817,7 @@ _selectedAudioStreams = {};
 const _maxSelectedAudioStreams = 50;
 
 String _selectedAudioStreamKey(String songId) =>
-    '${songId}_${audioQualitySetting.value}';
+    '${songId}_${effectiveAudioQuality()}';
 
 /// Returns the stream resolved earlier for a song, unless it is old enough
 /// that its URL may have expired.
@@ -738,13 +849,40 @@ void _cacheSelectedAudioStream(String songId, AudioOnlyStreamInfo stream) {
 /// it again. Used when a cached URL turns out to be dead.
 Future<void> invalidateSongStreamCache(String songId) async {
   _selectedAudioStreams.remove(_selectedAudioStreamKey(songId));
-  final cacheKey = 'song_${songId}_${audioQualitySetting.value}_url';
+  final cacheKey = 'song_${songId}_${effectiveAudioQuality()}_url';
   await deleteData('cache', cacheKey);
   await deleteData('cache', '${cacheKey}_date');
 }
 
 /// Fetches the best available audio stream for a song.
-Future<AudioOnlyStreamInfo?> fetchBestAudioStream(String? songId) async {
+/// Whether the last stream lookup failed because of the connection, rather
+/// than because the song is not available.
+bool lastStreamFailedOnNetwork = false;
+
+/// Whether it took too long, so a smaller stream may help.
+bool lastStreamTimedOut = false;
+
+/// Whether YouTube itself declined, for now.
+bool lastStreamRefused = false;
+
+void resetStreamFailure() {
+  lastStreamFailedOnNetwork = false;
+  lastStreamTimedOut = false;
+  lastStreamRefused = false;
+}
+
+bool isNetworkError(Object error) =>
+    error is TimeoutException ||
+    error is SocketException ||
+    error is HandshakeException ||
+    // Refused for now, not for good.
+    (error is SongUnavailableException && error.isTemporary) ||
+    error is http.ClientException;
+
+Future<AudioOnlyStreamInfo?> fetchBestAudioStream(
+  String? songId, {
+  Map? song,
+}) async {
   try {
     if (songId == null || songId.isEmpty) {
       logger.log('fetchBestAudioStream: songId is null or empty');
@@ -754,9 +892,9 @@ Future<AudioOnlyStreamInfo?> fetchBestAudioStream(String? songId) async {
     final cachedStream = _getSelectedAudioStream(songId);
     if (cachedStream != null) return cachedStream;
 
-    final manifest = await _fetchStreamManifest(songId);
-    final audioStream = manifest?.audioOnly;
-    if (audioStream == null || audioStream.isEmpty) {
+    await networkQuality.refresh();
+    final audioStream = await _findAudioStreams(songId, song);
+    if (audioStream.isEmpty) {
       logger.log('fetchBestAudioStream: no audio streams for $songId');
       return null;
     }
@@ -772,9 +910,13 @@ Future<AudioOnlyStreamInfo?> fetchBestAudioStream(String? songId) async {
     _cacheSelectedAudioStream(songId, selectedStream);
     return selectedStream;
   } on TimeoutException catch (_) {
+    lastStreamFailedOnNetwork = true;
+    lastStreamTimedOut = true;
     logger.log('fetchBestAudioStream request timed out for $songId');
     return null;
   } catch (e, stackTrace) {
+    lastStreamFailedOnNetwork = isNetworkError(e);
+    lastStreamRefused = e is SongUnavailableException && e.isTemporary;
     logger.log(
       'Error while fetching best audio stream',
       error: e,
@@ -785,20 +927,22 @@ Future<AudioOnlyStreamInfo?> fetchBestAudioStream(String? songId) async {
 }
 
 /// Resolves a playable stream URL for a song (cached when possible).
-Future<String?> fetchSongStreamUrl(String songId, bool isLive) async {
+Future<String?> fetchSongStreamUrl(
+  String songId,
+  bool isLive, {
+  Map? song,
+}) async {
   try {
     if (songId.isEmpty) {
       logger.log('fetchSongStreamUrl: songId is empty');
       return null;
     }
     if (isLive) {
-      final streamInfo = await ytClient.videos.streamsClient
-          .getHttpLiveStreamUrl(VideoId(songId));
-      return streamInfo;
+      return (await songEngine.lookUp(songId)).hlsUrl;
     }
 
-    const _cacheDuration = Duration(hours: 3);
-    final cacheKey = 'song_${songId}_${audioQualitySetting.value}_url';
+    const _cacheDuration = Duration(hours: 5);
+    final cacheKey = 'song_${songId}_${effectiveAudioQuality()}_url';
 
     // Try to get from cache
     final cachedUrl = await _getCachedSongUrl(songId, cacheKey, _cacheDuration);
@@ -807,7 +951,7 @@ Future<String?> fetchSongStreamUrl(String songId, bool isLive) async {
     }
 
     // Get fresh URL, reusing the stream already resolved for this song.
-    final selectedStream = await fetchBestAudioStream(songId);
+    final selectedStream = await fetchBestAudioStream(songId, song: song);
     if (selectedStream == null) {
       logger.log('fetchSongStreamUrl: no audio streams for $songId');
       return null;
@@ -836,8 +980,19 @@ Future<Map<String, dynamic>> getSongDetails(
   String songId,
 ) async {
   try {
-    final song = await ytClient.videos.get(songId);
-    return returnSongLayout(songIndex, song);
+    final details = (await songEngine.lookUp(songId)).details;
+    return songLayoutFrom(
+      index: songIndex,
+      id: songId,
+      videoTitle: details['title']?.toString() ?? '',
+      author: details['author']?.toString() ?? '',
+      artistId: details['channelId']?.toString(),
+      duration: switch (int.tryParse('${details['lengthSeconds']}')) {
+        final int seconds when seconds > 0 => Duration(seconds: seconds),
+        _ => null,
+      },
+      isLive: details['isLive'] == true,
+    );
   } catch (e, stackTrace) {
     logger.log(
       'Error while getting song details',
@@ -926,9 +1081,8 @@ Future<bool> makeSongOffline(dynamic song) async {
 
     int? audioBitrateKbps;
     String? audioCodec;
-    IOSink? fileStream;
     try {
-      final audioManifest = await fetchBestAudioStream(ytid);
+      final audioManifest = await fetchBestAudioStream(ytid, song: offlineSong);
       if (audioManifest == null) {
         logger.log('makeSongOffline: audioManifest is null for $ytid');
         return false;
@@ -936,21 +1090,27 @@ Future<bool> makeSongOffline(dynamic song) async {
       audioBitrateKbps = audioManifest.bitrate.kiloBitsPerSecond.round();
       audioCodec = audioManifest.audioCodec;
 
-      final stream = ytClient.videos.streamsClient.get(audioManifest);
-      fileStream = audioFile.openWrite();
-      await stream.pipe(fileStream);
-      await fileStream.flush();
-      await fileStream.close();
-      fileStream = null;
+      // Written beside the final name, so a half song is never played.
+      final partFile = File('$audioPath.part');
+      try {
+        await songEngine.download(
+          audioManifest,
+          partFile,
+          renew: () async {
+            await invalidateSongStreamCache(ytid);
+            return fetchBestAudioStream(ytid, song: offlineSong);
+          },
+        );
+        await partFile.rename(audioPath);
+      } finally {
+        if (await partFile.exists()) await partFile.delete();
+      }
     } catch (e, stackTrace) {
       logger.log(
         'Error downloading audio file',
         error: e,
         stackTrace: stackTrace,
       );
-      try {
-        await fileStream?.close();
-      } catch (_) {}
       if (await audioFile.exists()) {
         await audioFile.delete();
       }

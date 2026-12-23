@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: Dayan
+message: If you refer to this project, please cite it as below.
+type: software
+authors:
+  - name: Dayan
+    email: dayan09012006@gmail.com
+version: 10.13.1
+date-released: 2026-12-24
+license: GPL-3.0-or-later
+repository-code: https://github.com/dayan0901/dayan-music
+abstract: >-
+  An open-source Android music app with its own playback engine, signed online
+  repair, themes, and encrypted listening together. Based on Musify.
+references:
+  - type: software
+    title: Musify
+    authors:
+      - family-names: Gokadze
+        given-names: Valeri
+    repository-code: https://github.com/gokadzev/Musify
+    license: GPL-3.0-or-later

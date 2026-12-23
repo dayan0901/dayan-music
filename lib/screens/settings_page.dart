@@ -28,28 +28,26 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/local_sync_page.dart';
 import 'package:musify/screens/search_page.dart';
+import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/local_sync_service.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
+import 'package:musify/services/recent_searches.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/update_manager.dart';
-import 'package:musify/theme/app_colors.dart';
-import 'package:musify/theme/app_themes.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
-import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
-import 'package:musify/widgets/shapes/four_sided_cookie_shape.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -70,7 +68,14 @@ class SettingsPage extends StatelessWidget {
         ),
         if (!offlineMode.value) _buildOnlineFeaturesSection(context),
         const LocalSyncSettingsSection(),
-        _buildOthersSection(context),
+        const SizedBox(height: 16),
+        // The GPL asks for a visible licence notice in apps that are shared.
+        CustomBar(
+          context.l10n!.aboutAndLicence,
+          FluentIcons.info_24_regular,
+          borderRadius: commonCustomBarRadius,
+          onTap: () => context.push('/settings/about'),
+        ),
         const SizedBox(height: 20),
         const MiniPlayerBottomSpace(),
       ],
@@ -107,28 +112,11 @@ class SettingsPage extends StatelessWidget {
           icon: FluentIcons.options_24_filled,
         ),
         CustomBar(
-          context.l10n!.accentColor,
+          context.l10n!.appearance,
           FluentIcons.color_24_regular,
+          description: context.l10n!.appearanceDescription,
           borderRadius: commonCustomBarRadiusFirst,
-          trailing: isDesktopPlatform
-              ? Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: primaryColorSetting,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                  ),
-                )
-              : null,
-          onTap: () => _showAccentColorPicker(context),
-        ),
-        CustomBar(
-          context.l10n!.themeMode,
-          FluentIcons.weather_sunny_28_regular,
-          onTap: () => _showThemeModePicker(context),
+          onTap: () => context.push('/settings/appearance'),
         ),
         CustomBar(
           context.l10n!.language,
@@ -146,26 +134,50 @@ class SettingsPage extends StatelessWidget {
             FluentIcons.data_histogram_24_regular,
             onTap: () => context.push('/settings/equalizer'),
           ),
-        if (themeMode == ThemeMode.dark)
-          CustomBar(
-            context.l10n!.pureBlackTheme,
-            FluentIcons.color_background_24_regular,
-            description: context.l10n!.pureBlackThemeDescription,
-            trailing: Switch(
-              value: usePureBlackColor.value,
-              onChanged: (value) => _togglePureBlack(context, value),
+        if (isAndroidPlatform) ...[
+          _buildSwitch(
+            setting: skipSilence,
+            storageKey: 'skipSilence',
+            title: context.l10n!.skipSilence,
+            description: context.l10n!.skipSilenceDescription,
+            icon: FluentIcons.cut_24_regular,
+            onChanged: (_) => audioHandler.applyAudioOptions(),
+          ),
+          _buildSwitch(
+            setting: volumeLevelling,
+            storageKey: 'volumeLevelling',
+            title: context.l10n!.volumeLevelling,
+            description: context.l10n!.volumeLevellingDescription,
+            icon: FluentIcons.speaker_2_24_regular,
+            onChanged: (_) => audioHandler.applyAudioOptions(),
+          ),
+        ],
+        _buildSwitch(
+          setting: smoothFade,
+          storageKey: 'smoothFade',
+          title: context.l10n!.smoothFade,
+          description: context.l10n!.smoothFadeDescription,
+          icon: FluentIcons.data_trending_24_regular,
+          onChanged: (_) => audioHandler.applyAudioOptions(),
+        ),
+        if (isAndroidPlatform) ...[
+          _buildSwitch(
+            setting: autoDownloadLiked,
+            storageKey: 'autoDownloadLiked',
+            title: context.l10n!.autoDownloadLiked,
+            description: context.l10n!.autoDownloadLikedDescription,
+            icon: FluentIcons.cloud_arrow_down_24_regular,
+          ),
+          ValueListenableBuilder<SpokenAnnouncements>(
+            valueListenable: spokenAnnouncements,
+            builder: (context, value, _) => CustomBar(
+              context.l10n!.spokenAnnouncements,
+              FluentIcons.person_voice_24_regular,
+              description: _announcementLabel(context, value),
+              onTap: () => _showAnnouncementPicker(context),
             ),
           ),
-        CustomBar(
-          context.l10n!.dynamicColor,
-          FluentIcons.toggle_left_24_regular,
-          description: context.l10n!.dynamicColorDescription,
-          trailing: Switch(
-            value: useSystemColor.value,
-            onChanged: (value) => _toggleSystemColor(context, value),
-          ),
-        ),
-
+        ],
         ValueListenableBuilder<bool>(
           valueListenable: showAudioQualityBadge,
           builder: (_, value, __) {
@@ -233,7 +245,7 @@ class SettingsPage extends StatelessWidget {
               context.l10n!.offlineMode,
               FluentIcons.cloud_off_24_regular,
               description: context.l10n!.offlineModeDescription,
-              borderRadius: isOffline && isFdroidBuild
+              borderRadius: isOffline && (isFdroidBuild || !hasOwnUpdateServer)
                   ? commonCustomBarRadiusLast
                   : BorderRadius.zero,
               trailing: Switch(
@@ -243,7 +255,7 @@ class SettingsPage extends StatelessWidget {
             );
           },
         ),
-        if (!isFdroidBuild && isMobilePlatform)
+        if (!isFdroidBuild && isMobilePlatform && hasOwnUpdateServer)
           ValueListenableBuilder<bool?>(
             valueListenable: shouldWeCheckUpdates,
             builder: (_, value, __) {
@@ -263,6 +275,79 @@ class SettingsPage extends StatelessWidget {
             },
           ),
       ],
+    );
+  }
+
+  Widget _buildSwitch({
+    required ValueNotifier<bool> setting,
+    required String storageKey,
+    required String title,
+    required String description,
+    required IconData icon,
+    ValueChanged<bool>? onChanged,
+  }) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: setting,
+      builder: (_, value, _) => CustomBar(
+        title,
+        icon,
+        description: description,
+        trailing: Switch(
+          value: value,
+          onChanged: (value) {
+            setting.value = value;
+            addOrUpdateData<bool>('settings', storageKey, value);
+            onChanged?.call(value);
+          },
+        ),
+      ),
+    );
+  }
+
+  String _announcementLabel(BuildContext context, SpokenAnnouncements value) =>
+      switch (value) {
+        SpokenAnnouncements.off => context.l10n!.announceOff,
+        SpokenAnnouncements.requests => context.l10n!.announceRequests,
+        SpokenAnnouncements.everySong => context.l10n!.announceEverySong,
+        SpokenAnnouncements.dj => context.l10n!.announceDj,
+      };
+
+  void _showAnnouncementPicker(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final value in SpokenAnnouncements.values)
+              ListTile(
+                title: Text(_announcementLabel(context, value)),
+                trailing: value == spokenAnnouncements.value
+                    ? const Icon(FluentIcons.checkmark_24_filled)
+                    : null,
+                onTap: () {
+                  spokenAnnouncements.value = value;
+                  addOrUpdateData<String>(
+                    'settings',
+                    'spokenAnnouncements',
+                    value.name,
+                  );
+                  Navigator.pop(sheetContext);
+                },
+              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+              child: Text(
+                context.l10n!.voiceHint,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -318,7 +403,6 @@ class SettingsPage extends StatelessWidget {
         ),
 
         _buildToolsSection(context),
-        _buildSponsorSection(context),
       ],
     );
   }
@@ -350,6 +434,7 @@ class SettingsPage extends StatelessWidget {
             confirmationMessage: context.l10n!.clearSearchHistoryQuestion,
             onSubmit: () {
               searchHistoryNotifier.value = [];
+              clearRecentSearchSongs();
               addOrUpdateData('user', 'searchHistory', <dynamic>[]);
               showToast(context, '${context.l10n!.searchHistoryMsg}!');
             },
@@ -421,6 +506,9 @@ class SettingsPage extends StatelessWidget {
         CustomBar(
           context.l10n!.restoreUserData,
           FluentIcons.cloud_add_24_regular,
+          borderRadius: isFdroidBuild || !isMobilePlatform
+              ? commonCustomBarRadiusLast
+              : BorderRadius.zero,
           onTap: () async {
             var storageChanged = false;
             try {
@@ -442,15 +530,12 @@ class SettingsPage extends StatelessWidget {
                       : AudioServiceShuffleMode.none,
                 );
                 await audioHandler.setRepeatMode(repeatNotifier.value);
-                themeMode = getThemeMode(themeModeSetting);
-                brightness = getBrightnessFromThemeMode(themeMode);
+                reloadAppearanceFromStorage();
+                await audioHandler.applyAudioOptions();
                 if (context.mounted) {
                   await Musify.updateAppState(
                     context,
-                    newThemeMode: themeMode,
                     newLocale: languageSetting,
-                    newAccentColor: primaryColorSetting,
-                    useSystemColor: useSystemColor.value,
                   );
                   NavigationManager.refreshRouter();
                 }
@@ -491,98 +576,6 @@ class SettingsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSponsorSection(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Column(
-      children: [
-        SectionHeader(
-          title: context.l10n!.becomeSponsor,
-          icon: FluentIcons.heart_24_filled,
-        ),
-        Card(
-          margin: const EdgeInsets.only(bottom: 8),
-          elevation: 0,
-          color: colorScheme.primaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: InkWell(
-            onTap: () => launchURL(Uri.parse('https://ko-fi.com/gokadzev')),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-              child: Row(
-                children: [
-                  FourSidedCookieShape(
-                    size: 44,
-                    color: colorScheme.onPrimaryContainer.withValues(
-                      alpha: 0.14,
-                    ),
-                    child: Icon(
-                      FluentIcons.heart_24_filled,
-                      color: colorScheme.onPrimaryContainer,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      context.l10n!.sponsorProject,
-                      style: TextStyle(
-                        color: colorScheme.onPrimaryContainer,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildOthersSection(BuildContext context) {
-    return Column(
-      children: [
-        SectionHeader(
-          title: context.l10n!.others,
-          icon: FluentIcons.more_circle_24_filled,
-        ),
-        CustomBar(
-          context.l10n!.licenses,
-          FluentIcons.document_24_regular,
-          borderRadius: commonCustomBarRadiusFirst,
-          onTap: () => NavigationManager.router.go('/settings/license'),
-        ),
-        CustomBar(
-          context.l10n!.translate,
-          FluentIcons.translate_24_regular,
-          description: context.l10n!.translateDescription,
-          onTap: () =>
-              launchURL(Uri.parse('https://crowdin.com/project/musify')),
-        ),
-        ValueListenableBuilder<int>(
-          valueListenable: logger.logCount,
-          builder: (context, logCount, _) => CustomBar(
-            '${context.l10n!.copyLogs} ($logCount)',
-            FluentIcons.error_circle_24_regular,
-            onTap: () async =>
-                showToast(context, await logger.copyLogs(context)),
-          ),
-        ),
-        CustomBar(
-          context.l10n!.about,
-          FluentIcons.book_information_24_regular,
-          borderRadius: commonCustomBarRadiusLast,
-          onTap: () => NavigationManager.router.go('/settings/about'),
-        ),
-      ],
-    );
-  }
-
   // Persistent bottom sheets are not routes, so close them by controller.
   void _closePicker(BuildContext context) {
     if (isDesktopPlatform) {
@@ -590,171 +583,6 @@ class SettingsPage extends StatelessWidget {
     } else {
       closeCurrentBottomSheet();
     }
-  }
-
-  void _showAccentColorPicker(BuildContext context) {
-    if (isDesktopPlatform) {
-      _showPickerDialog(
-        context,
-        title: context.l10n!.accentColor,
-        content: GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 10,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-          ),
-          itemCount: availableColors.length,
-          itemBuilder: (context, index) {
-            final color = availableColors[index];
-            final isSelected = color == primaryColorSetting;
-
-            return InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => _selectAccentColor(context, color),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: isSelected
-                      ? Border.all(
-                          color: Theme.of(context).colorScheme.onSurface,
-                          width: 3,
-                        )
-                      : null,
-                ),
-                child: isSelected
-                    ? Icon(
-                        FluentIcons.checkmark_20_filled,
-                        color: color.computeLuminance() > 0.5
-                            ? Colors.black
-                            : Colors.white,
-                        size: 20,
-                      )
-                    : null,
-              ),
-            );
-          },
-        ),
-      );
-      return;
-    }
-
-    final colorScheme = Theme.of(context).colorScheme;
-
-    showCustomBottomSheet(
-      context,
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: GridView.builder(
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 5,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-          ),
-          shrinkWrap: true,
-          physics: const BouncingScrollPhysics(),
-          itemCount: availableColors.length,
-          itemBuilder: (context, index) {
-            final color = availableColors[index];
-            final isSelected = color == primaryColorSetting;
-
-            return GestureDetector(
-              onTap: () => _selectAccentColor(context, color),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                  border: isSelected
-                      ? Border.all(color: colorScheme.onSurface, width: 3)
-                      : null,
-                ),
-                child: isSelected
-                    ? Icon(
-                        FluentIcons.checkmark_20_filled,
-                        color: color.computeLuminance() > 0.5
-                            ? Colors.black
-                            : Colors.white,
-                        size: 24,
-                      )
-                    : null,
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  void _selectAccentColor(BuildContext context, Color color) {
-    addOrUpdateData<int>('settings', 'accentColor', color.toARGB32());
-    Musify.updateAppState(
-      context,
-      newAccentColor: color,
-      useSystemColor: false,
-    );
-    showToast(context, context.l10n!.accentChangeMsg);
-    _closePicker(context);
-  }
-
-  void _showThemeModePicker(BuildContext context) {
-    final availableModes = [ThemeMode.system, ThemeMode.light, ThemeMode.dark];
-    final modeIcons = [
-      if (isDesktopPlatform)
-        FluentIcons.desktop_24_regular
-      else
-        FluentIcons.phone_24_regular,
-      FluentIcons.weather_sunny_24_regular,
-      FluentIcons.weather_moon_24_regular,
-    ];
-    final modeNames = [
-      context.l10n!.themeModeSystem,
-      context.l10n!.themeModeLight,
-      context.l10n!.themeModeDark,
-    ];
-
-    Widget buildModeBar(int index) {
-      final mode = availableModes[index];
-
-      return BottomSheetBar(
-        modeNames[index],
-        () {
-          addOrUpdateData<int>('settings', 'themeIndex', mode.index);
-          Musify.updateAppState(context, newThemeMode: mode);
-          _closePicker(context);
-        },
-        themeMode == mode,
-        icon: modeIcons[index],
-      );
-    }
-
-    if (isDesktopPlatform) {
-      _showPickerDialog(
-        context,
-        title: context.l10n!.themeMode,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var index = 0; index < availableModes.length; index++)
-              buildModeBar(index),
-          ],
-        ),
-      );
-      return;
-    }
-
-    showCustomBottomSheet(
-      context,
-      ListView.builder(
-        shrinkWrap: true,
-        physics: const BouncingScrollPhysics(),
-        padding: commonListViewBottomPadding,
-        itemCount: availableModes.length,
-        itemBuilder: (context, index) => buildModeBar(index),
-      ),
-    );
   }
 
   void _showLanguagePicker(BuildContext context) {
@@ -807,13 +635,15 @@ class SettingsPage extends StatelessWidget {
   }
 
   void _showAudioQualityPicker(BuildContext context) {
-    final availableQualities = ['low', 'medium', 'high'];
+    final availableQualities = ['auto', 'low', 'medium', 'high'];
     final qualityNames = [
+      context.l10n!.audioQualityAuto,
       context.l10n!.audioQualityLow,
       context.l10n!.audioQualityMedium,
       context.l10n!.audioQualityHigh,
     ];
     const qualityIcons = [
+      FluentIcons.flash_24_regular,
       FluentIcons.speaker_1_24_regular,
       FluentIcons.speaker_2_24_regular,
       FluentIcons.speaker_2_24_filled,
@@ -886,24 +716,6 @@ class SettingsPage extends StatelessWidget {
         );
       },
     );
-  }
-
-  void _toggleSystemColor(BuildContext context, bool value) {
-    addOrUpdateData<bool>('settings', 'useSystemColor', value);
-    useSystemColor.value = value;
-    Musify.updateAppState(
-      context,
-      newAccentColor: primaryColorSetting,
-      useSystemColor: value,
-    );
-    showToast(context, context.l10n!.settingChangedMsg);
-  }
-
-  void _togglePureBlack(BuildContext context, bool value) {
-    addOrUpdateData<bool>('settings', 'usePureBlackColor', value);
-    usePureBlackColor.value = value;
-    Musify.updateAppState(context);
-    showToast(context, context.l10n!.settingChangedMsg);
   }
 
   void _toggleAudioQualityBadge(BuildContext context, bool value) {

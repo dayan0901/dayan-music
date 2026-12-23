@@ -129,3 +129,13 @@ class QueueEntryIdManager {
     }
   }
 }
+
+/// Where a newly queued song goes so it plays after the current song but
+/// behind songs that were queued earlier, keeping the order they were added.
+int manualQueueInsertIndex(List<Map> queue, int currentIndex) {
+  var index = (currentIndex + 1).clamp(0, queue.length);
+  while (index < queue.length && queue[index]['isManuallyAdded'] == true) {
+    index++;
+  }
+  return index;
+}

@@ -1,0 +1,79 @@
+package com.gokadzev.musify
+
+import android.content.Context
+import android.net.ConnectivityManager
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+/**
+ * Phone features used from Dart. It belongs to the process rather than to the
+ * activity, because music and the widget keep working while the app is closed.
+ */
+object NativeBridge {
+    private var channel: MethodChannel? = null
+    private var activity: MainActivity? = null
+    private var speaker: Speaker? = null
+    private val leveller = VolumeLeveller()
+
+    /** Whether the player is running and can react to widget buttons. */
+    val isRunning: Boolean get() = channel != null
+
+    fun attach(context: Context, messenger: BinaryMessenger, activity: MainActivity) {
+        this.activity = activity
+        channel = MethodChannel(messenger, "dayan/native").apply {
+            setMethodCallHandler { call, result -> handle(context, call, result) }
+        }
+    }
+
+    fun detachActivity(activity: MainActivity) {
+        if (this.activity === activity) this.activity = null
+    }
+
+    fun sendWidgetAction(action: String) {
+        channel?.invokeMethod("widgetAction", action)
+    }
+
+    private fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "listen" ->
+                activity?.listen(call, result)
+                    ?: result.error("unavailable", "The app is not open", null)
+            "speak" -> {
+                val speaker = speaker ?: Speaker(context).also { speaker = it }
+                speaker.speak(
+                    call.argument<String>("text").orEmpty(),
+                    call.argument<String>("language") ?: "en-IN",
+                ) { result.success(it) }
+            }
+            "setVolumeLevelling" -> {
+                leveller.apply(
+                    call.argument<Int>("sessionId") ?: 0,
+                    call.argument<Boolean>("enabled") ?: false,
+                )
+                result.success(null)
+            }
+            "isUnmetered" -> {
+                val manager = context.getSystemService(ConnectivityManager::class.java)
+                result.success(manager.activeNetwork != null && !manager.isActiveNetworkMetered)
+            }
+            "downlinkKbps" -> {
+                val manager = context.getSystemService(ConnectivityManager::class.java)
+                result.success(
+                    manager.getNetworkCapabilities(manager.activeNetwork)?.linkDownstreamBandwidthKbps,
+                )
+            }
+            "updateWidget" -> {
+                PlayerWidget.save(
+                    context,
+                    title = call.argument<String>("title").orEmpty(),
+                    artist = call.argument<String>("artist").orEmpty(),
+                    isPlaying = call.argument<Boolean>("isPlaying") ?: false,
+                    coverPath = call.argument<String>("coverPath"),
+                )
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+}

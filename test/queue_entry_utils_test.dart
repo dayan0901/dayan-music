@@ -2,6 +2,31 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:musify/utilities/queue_entry_utils.dart';
 
 void main() {
+  group('manualQueueInsertIndex', () {
+    Map song(String id, {bool manual = false}) => {
+      'ytid': id,
+      if (manual) 'isManuallyAdded': true,
+    };
+
+    test('plays swiped songs in order, before the rest of the playlist', () {
+      final queue = [song('now'), song('p1'), song('p2')];
+      for (final id in ['a', 'b', 'c']) {
+        queue.insert(manualQueueInsertIndex(queue, 0), song(id, manual: true));
+      }
+      expect(queue.map((s) => s['ytid']), ['now', 'a', 'b', 'c', 'p1', 'p2']);
+    });
+
+    test('works while a queued song is playing and at the end', () {
+      final queue = [song('a', manual: true), song('b', manual: true)];
+      expect(manualQueueInsertIndex(queue, 0), 2);
+      expect(manualQueueInsertIndex(queue, 1), 2);
+    });
+
+    test('handles an empty queue', () {
+      expect(manualQueueInsertIndex([], -1), 0);
+    });
+  });
+
   group('indexAfterQueueReorder', () {
     test('moves the selected entry to its new index', () {
       expect(indexAfterQueueReorder(2, 2, 5), 5);

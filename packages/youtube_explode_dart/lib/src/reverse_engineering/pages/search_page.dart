@@ -39,7 +39,26 @@ class SearchPage extends YoutubePage<_InitialData> {
     YoutubeHttpClient httpClient,
     String queryString, {
     SearchFilter filter = const SearchFilter(''),
-  }) {
+  }) async {
+    // Dayan: the search interface answers with 30 KB, the page with 1 MB.
+    try {
+      final data = await httpClient.sendPost(
+        'search',
+        {
+          'query': queryString,
+          if (filter.value.isNotEmpty)
+            'params': Uri.decodeComponent(Uri.decodeComponent(filter.value)),
+        },
+        headers: const {'Content-Type': 'application/json'},
+        validate: true,
+      ).timeout(const Duration(seconds: 10));
+      if (data['contents'] != null) {
+        return SearchPage.id(queryString, _InitialData(data));
+      }
+    } catch (_) {
+      // The page below may still work.
+    }
+
     final url =
         'https://www.youtube.com/results?search_query=${Uri.encodeQueryComponent(queryString)}&sp=${filter.value}';
     return retry(httpClient, () async {

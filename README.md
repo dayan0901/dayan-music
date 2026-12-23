@@ -1,132 +1,124 @@
-<div align="center">
-<img src="https://github.com/gokadzev/Musify/raw/master/.github/assets/Musify-banner.png" width="100%">
+<p align="center"><img src="docs/images/banner.png" alt="Dayan: your music, your mood" width="100%"></p>
 
-# Musify
+<p align="center">
+  <a href="https://github.com/dayan0901/dayan-music/actions/workflows/tests.yml"><img src="https://github.com/dayan0901/dayan-music/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-21db63" alt="Licence: GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Android-7.0%2B-21db63?logo=android&logoColor=white" alt="Android 7.0 or newer">
+  <img src="https://img.shields.io/badge/Flutter-3.50-21db63?logo=flutter&logoColor=white" alt="Flutter 3.50">
+</p>
 
-Unlock the full potential of music: Stream effortlessly with one app!
+<p align="center">
+  <b><a href="https://github.com/dayan0901/dayan-music/releases/latest">Download</a></b> ·
+  <a href="#features">Features</a> ·
+  <a href="docs/ARCHITECTURE.md">How it works</a> ·
+  <a href="PRIVACY.md">Privacy</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-[![Stars](https://img.shields.io/github/stars/gokadzev/Musify?style=flat-square&color=D3BEAB)](https://github.com/gokadzev/Musify/stargazers)
-[![Forks](https://img.shields.io/github/forks/gokadzev/Musify?style=flat-square&color=D3BEAB)](https://github.com/gokadzev/Musify/fork)
-[![Downloads](https://img.shields.io/github/downloads/gokadzev/Musify/total?style=flat-square&color=D3BEAB)](https://github.com/gokadzev/Musify/releases)
-[![GitHub release](https://img.shields.io/github/v/release/gokadzev/Musify?color=D3BEAB)](https://github.com/gokadzev/Musify/releases)
-[![License](https://img.shields.io/github/license/gokadzev/Musify?color=D3BEAB)](LICENSE)
+Dayan is a music app for Android with seven complete themes, live lyrics, a
+song assistant, recommendations from your own taste, and listening together
+with a friend. No account, no ads, no tracking.
 
----
-
-<a href="https://ko-fi.com/gokadzev" target="_blank" title="ko-fi">
-  <img src="https://github.com/user-attachments/assets/1c204507-d124-4b34-878b-96c39c9bb3f8"  alt="ko-fi badge" style="width: 150px;">
-</a>
-
-
-
----
-
-## Features
-
-<center>
-
-Online song search with suggestions <br/>
-Offline listening support <br/>
-Import & export your data and never lose it <br/>
-Optional local-network sync between your devices <br/>
-Add custom playlists with link <br/>
-Listening Recaps <br/>
-Spotify playlist import <br/>
-Radio stations <br/>
-Optimized sound experience <br/>
-SponsorBlock support <br/>
-Lyrics support <br/>
-No ads <br/>
-No subscriptions <br/>
-Built-in updater <br/>
-Built-in equalizer with presets <br/>
-21 supported languages <br/>
-Material UI & accent colors & dynamic colors (Android 12+) <br/>
-
-</center>
-
-
----
+It is based on [Musify](https://github.com/gokadzev/Musify) by Valeri Gokadze
+and extends it with its own playback engine, design and features.
 
 ## Screenshots
 
-| ![Screenshot 1](https://raw.githubusercontent.com/gokadzev/Musify/master/fastlane/metadata/android/en-US/images/phoneScreenshots/01.jpg) | ![Screenshot 2](https://raw.githubusercontent.com/gokadzev/Musify/master/fastlane/metadata/android/en-US/images/phoneScreenshots/02.jpg) | ![Screenshot 3](https://raw.githubusercontent.com/gokadzev/Musify/master/fastlane/metadata/android/en-US/images/phoneScreenshots/03.jpg) | ![Screenshot 4](https://raw.githubusercontent.com/gokadzev/Musify/master/fastlane/metadata/android/en-US/images/phoneScreenshots/04.jpg) |
-|----------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------|
+| Home | Player | Friends | Glass |
+|:---:|:---:|:---:|:---:|
+| ![Home screen](docs/images/home.webp) | ![Player](docs/images/player.webp) | ![Chat with a friend](docs/images/friends.webp) | ![Glass theme](docs/images/glass.webp) |
+| **Neon** | **Vinyl** | **Cassette** | **Nimi** |
+| ![Neon theme](docs/images/neon.webp) | ![Vinyl theme](docs/images/vinyl.webp) | ![Cassette theme](docs/images/cassette.webp) | ![Nimi theme](docs/images/nimi.webp) |
 
----
+<sub>Covers in the screenshots are samples.</sub>
 
-## Supported platforms
+## Features
 
-| Platform | Status |
-|----------|--------|
-| Android  | ✅ Supported |
-| Linux    | ✅  Supported |
-| Windows    | ✅  Supported |
-| IOS    | ❌ Unsupported |
+**Listen**
+- Search and play, with sound quality that follows your connection
+- Offline downloads that continue after the connection drops
+- Swipe to queue, playback speed, smooth fades, skip silence, volume levelling
+- Sleep timer that fades out, home screen widget
 
----
+**Discover**
+- Mood pages and daily mixes worked out on the phone from your own taste
+- Song assistant: type, say, or remember a few words of the lyrics
+- "Not for me" to teach it what you do not like
 
-## Download
+**Make it yours**
+- Seven themes that change shapes, fonts and the whole player, not only colours
+- Eleven palettes, your own colour, or colours from the current cover
+- Live lyrics, playlist editor, shareable lyric cards
 
+**Together**
+- Chat with a friend, send songs and playlists, and hear the same song at the
+  same moment. End-to-end encrypted, joined with a one-time code.
 
-[<img src="https://github.com/gokadzev/Musify/raw/master/.github/assets/get-it-on-github.png" alt="Get it on Github" height="80">](https://github.com/gokadzev/Musify/releases/latest)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on Fdroid" height="80">](https://f-droid.org/packages/com.gokadzev.musify.fdroid)
+## Install
 
+1. Download the newest APK from
+   [Releases](https://github.com/dayan0901/dayan-music/releases/latest).
+2. Open it on your phone (Android 7.0 or newer, 64-bit ARM).
+3. If Android asks, allow installing from this source.
 
----
+New versions install over the old one, and your playlists stay.
 
-## Contributors
+## Interesting parts of the code
 
-Special thanks to all contributors for their time and effort.
+| Problem | Solution |
+|---|---|
+| Songs took long to start, or never did | [A small engine](lib/services/youtube/song_engine.dart) that needs one light request per song instead of web pages of over a megabyte |
+| On slow internet the screen showed one song while another was heard | [Explicit loading states](lib/services/audio_service.dart), guarded by [tests with a slow server](test/desktop/slow_network_native_test.dart) |
+| A change at the music source would need an app update | [Online repair](lib/services/youtube/engine_repair.dart): a small settings file, accepted only with a valid Ed25519 signature |
+| Friends without accounts or an own server | [Encrypted mailboxes](lib/services/friends/friend_crypto.dart) (X25519, HKDF, AES-GCM) on a public relay that cannot read them |
+| Two phones playing in step | [Clock offsets](lib/services/friends/listen_together.dart), with a message only when something changes |
 
-<a href="https://github.com/gokadzev/Musify/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=gokadzev/Musify" alt="Contributors"/>
-</a>
+More in [How it works](docs/ARCHITECTURE.md).
 
+## Build it yourself
 
----
+You need [Flutter 3.50.4](https://docs.flutter.dev/release/archive) and the
+Android SDK (platform 36).
 
-## Contribute
+```bash
+git clone https://github.com/dayan0901/dayan-music.git
+cd dayan-music
+flutter pub get
+flutter build apk --debug --flavor github
+```
 
-Contributions are always welcome. Please read our [contributing guidelines](https://github.com/gokadzev/Musify/blob/master/CONTRIBUTING.md) before contributing.
+Signed release builds, tests and repairs are explained in
+[Maintaining Dayan](docs/MAINTAINING.md).
 
----
+## Please note
 
-## F.A.Q
-
-You can see frequently asked questions and their answers [here](https://github.com/gokadzev/Musify/discussions/728).
-
----
+- Songs, search and recommendations come from YouTube. Dayan is **not made by,
+  or connected to, YouTube or Google**. It hosts no music, and depends on
+  services that can change at any time.
+- Music belongs to its artists and owners. You are responsible for following
+  the terms and laws that apply where you live. Please support the artists you
+  love.
 
 ## Credits
 
-[Musify](https://github.com/Harsh-23/Musify) - Original inspiration for the concept and name. It is now completely reimplemented with new design and branding.
+- [Valeri Gokadze](https://github.com/gokadzev) and all contributors to
+  [Musify](https://github.com/gokadzev/Musify), the app Dayan is built on
+- [youtube_explode_dart](https://github.com/Hexer10/youtube_explode_dart),
+  [just_audio](https://github.com/ryanheise/just_audio),
+  [ntfy](https://github.com/binwiederhier/ntfy) and
+  [Flutter](https://github.com/flutter/flutter)
+- The Dayan version was designed and directed by Dayan, and its code was
+  written with the help of an AI assistant (Claude Code)
 
+## Contact
 
----
+Questions, ideas or business: **dayan09012006@gmail.com**
 
-## License
+## Licence
 
-```
-Copyright © 2026 Valeri Gokadze
+Copyright © 2026 Dayan (changes) and Valeri Gokadze (Musify).
 
-Musify is free software licensed under GPL v3.0. You may use, modify, and distribute
-this software freely, but must keep the source code open and publicly available, retain
-all copyright notices, disclose all changes made, and use the same GPL v3.0 license.
-
-Prohibited: Closed-source distributions or commercial redistribution of modified versions.
-```
-
-See the [GNU General Public License](https://github.com/gokadzev/Musify/blob/master/LICENSE) for full details.
-
----
-
-## Disclaimer
-
-```
-Musify and its contributors do not host, own, or distribute any copyrighted audio content.
-The app provides access to content through plugins and external sources. All trademarks, songs, audio files, and related content remain the property of their respective owners and are protected by applicable copyright laws.
-Included plugins are provided for interoperability and educational purposes only. Users are solely responsible for ensuring that their use of the app complies with local laws, copyright regulations, and the terms of service of the respective content providers.
-The developers of Musify do not encourage or endorse copyright infringement and assume no liability for misuse of the software or third-party plugins.
-```
----
+Dayan is free software under the [GNU General Public License v3.0](LICENSE).
+You may use, study, share and change it. If you share a changed version, you
+must keep these credits, say what you changed, and share its complete source
+code under the same licence. It comes with no warranty.

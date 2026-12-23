@@ -25,15 +25,31 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
+import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/lyrics/lyrics_models.dart';
+import 'package:musify/widgets/skins/skin_lyric_line.dart';
 
 /// Shows time-synced lyrics: the current line is highlighted and kept in view,
 /// tapping a line seeks to it, and the timing can be nudged with +/- buttons
 /// when a lyrics file is slightly early or late.
 class SyncedLyricsView extends StatefulWidget {
-  const SyncedLyricsView({super.key, required this.lyrics});
+  const SyncedLyricsView({
+    super.key,
+    required this.lyrics,
+    this.textColor,
+    this.textAlign = TextAlign.center,
+    this.fontSize = 20,
+    this.isPreview = false,
+  });
 
   final Lyrics lyrics;
+  final Color? textColor;
+  final TextAlign textAlign;
+  final double fontSize;
+
+  /// Follows the song but cannot be scrolled or tapped, for use inside a page
+  /// that scrolls itself.
+  final bool isPreview;
 
   @override
   State<SyncedLyricsView> createState() => _SyncedLyricsViewState();
@@ -106,9 +122,11 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
       if (lineContext == null) return;
 
       unawaited(
-        Scrollable.ensureVisible(
-          lineContext,
-          alignment: 0.4,
+        // Only this list may move. Scrollable.ensureVisible would also scroll
+        // the page around it.
+        Scrollable.of(lineContext).position.ensureVisible(
+          lineContext.findRenderObject()!,
+          alignment: widget.isPreview ? 0.3 : 0.4,
           duration: animate ? _scrollDuration : Duration.zero,
           curve: Curves.easeOutCubic,
         ),
@@ -140,7 +158,7 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final textColor = colorScheme.onSecondaryContainer;
+    final textColor = widget.textColor ?? colorScheme.onSecondaryContainer;
     final lines = _lines;
 
     return Column(
@@ -159,7 +177,8 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
               builder: (context, constraints) {
                 // Blank space above and below lets the first and last lines
                 // reach the vertical middle of the card.
-                final edgePadding = constraints.maxHeight * 0.4;
+                final edgePadding =
+                    constraints.maxHeight * (widget.isPreview ? 0.05 : 0.4);
                 return SingleChildScrollView(
                   padding: EdgeInsets.fromLTRB(
                     20,
@@ -167,8 +186,11 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
                     20,
                     edgePadding,
                   ),
-                  physics: const BouncingScrollPhysics(),
+                  physics: widget.isPreview
+                      ? const NeverScrollableScrollPhysics()
+                      : const BouncingScrollPhysics(),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       for (var i = 0; i < lines.length; i++)
                         _buildLine(i, lines[i], textColor),
@@ -176,6 +198,7 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
                         padding: const EdgeInsets.only(top: 24),
                         child: Text(
                           '© ${widget.lyrics.source}',
+                          textAlign: widget.textAlign,
                           style: TextStyle(
                             fontSize: 12,
                             color: textColor.withValues(alpha: 0.5),
@@ -189,29 +212,26 @@ class _SyncedLyricsViewState extends State<SyncedLyricsView> {
             ),
           ),
         ),
-        _buildOffsetControls(textColor),
+        if (!widget.isPreview) _buildOffsetControls(textColor),
       ],
     );
   }
 
   Widget _buildLine(int index, LyricLine line, Color baseColor) {
-    final isActive = index == _activeIndex;
     return GestureDetector(
       key: _lineKeys[index],
       behavior: HitTestBehavior.opaque,
       onTap: () => _seekToLine(line),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
-        child: AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 200),
-          style: TextStyle(
-            fontSize: 20,
-            height: 1.4,
-            fontWeight: isActive ? FontWeight.w800 : FontWeight.w500,
-            color: baseColor.withValues(alpha: isActive ? 1 : 0.45),
-          ),
-          textAlign: TextAlign.center,
-          child: Text(line.text.isEmpty ? '♪' : line.text),
+        child: SkinLyricLine(
+          skin: appSkin.value,
+          text: line.text.isEmpty ? '♪' : line.text,
+          // Before the first line nothing is sung yet.
+          distance: _activeIndex < 0 ? index + 1 : (index - _activeIndex).abs(),
+          color: baseColor,
+          fontSize: widget.fontSize,
+          textAlign: widget.textAlign,
         ),
       ),
     );

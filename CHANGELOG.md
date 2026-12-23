@@ -1,0 +1,30 @@
+# Changelog
+
+Dayan starts from Musify 10.7.2. All versions are from December 2026.
+
+## 5.5 (10.13.1)
+- Online repair: many changes at the music source no longer need a new app
+- About page with contact, licence and credits
+
+## 5.0 (10.12.0)
+- Own playback engine: songs start in about a second and load at full speed
+- Downloads continue after the connection drops
+- A song that cannot load stays on the screen and can be tried again
+
+## 4.0 (10.11.0)
+- Friends: encrypted chat, sending songs and playlists, listening together
+- Automatic sound quality
+- Fixed: the previous song could play while a new one was loading
+- Dancing logo with changing greetings
+
+## 3.0 (10.10.0)
+- Mood pages and daily mixes from your own taste, "Not for me"
+- Theme Nimi, animated lyrics
+
+## 2.0 (10.9.0)
+- Themes and palettes, spoken song names, playlist editor, widget
+- Skip silence, volume levelling, smooth fades
+
+## 1.0 (10.8.0)
+- New name, logo, startup animation and home screen
+- Swipe to queue, playback speed, song assistant, live lyrics in the player

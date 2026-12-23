@@ -22,10 +22,7 @@
 import 'dart:convert';
 
 import 'package:musify/main.dart';
-import 'package:musify/services/proxy_manager.dart';
-import 'package:musify/services/settings_manager.dart';
-import 'package:musify/utilities/formatter.dart';
-import 'package:youtube_explode_dart/youtube_explode_dart.dart';
+import 'package:musify/services/common_services.dart';
 
 class PlaylistSharingService {
   static Map<String, dynamic> createCompactPlaylist(Map fullPlaylist) {
@@ -41,41 +38,18 @@ class PlaylistSharingService {
     Map<String, dynamic> compactPlaylist,
   ) async {
     final List<dynamic> songIds = compactPlaylist['list'];
-    YoutubeExplode? ytClient;
-    try {
-      if (useProxy.value) {
-        ytClient = await ProxyManager().getYoutubeExplodeClient();
-      } else {
-        ytClient = ProxyManager().getClientSync();
-      }
 
-      final expandedSongs = await Future.wait(
-        songIds.map((ytid) async {
-          try {
-            final video = await ytClient!.videos.get(ytid);
-            return returnSongLayout(songIds.indexOf(ytid), video);
-          } catch (e, stackTrace) {
-            logger.log(
-              'Error expanding song: $ytid',
-              error: e,
-              stackTrace: stackTrace,
-            );
-            return null;
-          }
-        }),
-      );
-
-      return {
-        ...compactPlaylist,
-        'list': expandedSongs.where((song) => song != null).toList(),
-      };
-    } finally {
-      try {
-        if (useProxy.value) {
-          ytClient?.close();
+    final expandedSongs = await Future.wait(
+      songIds.indexed.map((entry) async {
+        try {
+          return await getSongDetails(entry.$1, entry.$2.toString());
+        } catch (_) {
+          return null;
         }
-      } catch (_) {}
-    }
+      }),
+    );
+
+    return {...compactPlaylist, 'list': expandedSongs.nonNulls.toList()};
   }
 
   static String encodePlaylist(Map playlist) {

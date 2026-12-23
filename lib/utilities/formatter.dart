@@ -66,25 +66,46 @@ Map<String, dynamic> returnSongLayout(
   int index,
   Video song, {
   String? playlistImage,
+}) => songLayoutFrom(
+  index: index,
+  id: song.id.toString(),
+  videoTitle: song.title,
+  author: song.author,
+  artistId: song.channelId.toString(),
+  duration: song.duration,
+  isLive: song.isLive,
+  playlistImage: playlistImage,
+);
+
+Map<String, dynamic> songLayoutFrom({
+  required String id,
+  required String videoTitle,
+  required String author,
+  int index = 0,
+  String? artistId,
+  Duration? duration,
+  bool isLive = false,
+  String? playlistImage,
 }) {
   // Split only on the first ' - ' so dashes inside the title are preserved.
-  final sep = song.title.indexOf(' - ');
-  final artist = sep != -1 ? song.title.substring(0, sep) : song.author;
-  final rawTitle = sep != -1 ? song.title.substring(sep + 3) : song.title;
+  final sep = videoTitle.indexOf(' - ');
+  final artist = sep != -1 ? videoTitle.substring(0, sep) : author;
+  final rawTitle = sep != -1 ? videoTitle.substring(sep + 3) : videoTitle;
+  final thumbnails = ThumbnailSet(id);
   final title = formatSongTitle(rawTitle);
 
   return {
     'id': index,
-    'ytid': song.id.toString(),
+    'ytid': id,
     'title': title.isEmpty ? rawTitle.trim() : title,
     'artist': artist,
-    'artistId': song.channelId.toString(),
-    'videoAuthor': song.author,
-    'image': playlistImage ?? song.thumbnails.standardResUrl,
-    'lowResImage': playlistImage ?? song.thumbnails.lowResUrl,
-    'highResImage': playlistImage ?? song.thumbnails.maxResUrl,
-    'duration': song.duration?.inSeconds,
-    'isLive': song.isLive,
+    'artistId': artistId,
+    'videoAuthor': author,
+    'image': playlistImage ?? thumbnails.standardResUrl,
+    'lowResImage': playlistImage ?? thumbnails.lowResUrl,
+    'highResImage': playlistImage ?? thumbnails.maxResUrl,
+    'duration': duration?.inSeconds,
+    'isLive': isLive,
   };
 }
 

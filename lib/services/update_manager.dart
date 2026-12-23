@@ -36,6 +36,11 @@ import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/auto_format_text.dart';
 
+/// Off, because the addresses below belong to the original Musify: it would
+/// offer Musify's app as an update of Dayan. To use this, point [checkUrl],
+/// [releasesUrl] and [getDownloadUrl] to your own site, then set it to true.
+const bool hasOwnUpdateServer = false;
+
 const String checkUrl =
     'https://raw.githubusercontent.com/gokadzev/Musify/update/check.json';
 const String releasesUrl =
