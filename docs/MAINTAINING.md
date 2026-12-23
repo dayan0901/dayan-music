@@ -23,6 +23,15 @@ ID or the key of an app that people already use.
 If you publish your own version, use your own application ID, name, logo and
 repair key.
 
+## Publishing a version
+
+1. Update `CHANGELOG.md` and `CITATION.cff`, and push the code.
+2. Under Releases, make a new release with a new tag (`v10.13.1`) and a short
+   title (`Dayan 5.5`), and attach the APK.
+
+The website, `docs/index.html`, finds the newest release by itself: its button
+shows the title and downloads the first `.apk` file. It needs no change.
+
 ## Tests
 
 ```bash
