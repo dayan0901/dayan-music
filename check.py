@@ -34,12 +34,13 @@ def act(*a): call('POST',I+'/actions',{'actions':[{'type':'pointer','id':'f','pa
 def tap(x,y):
     x,y=int(x),int(y); go={'type':'pointerMove','duration':0,'x':x,'y':y}; P={'type':'pause','duration':60}
     n=js('return __p.length')
+    act(go,P); act(go,P)   # it presses where the finger was before
     act(go,{'type':'pointerDown','button':0},P,{'type':'pointerUp','button':0},P,P)
     for i in range(4):
         time.sleep(.5); e=js('return __p.slice(arguments[0])',n)
         if any(v.startswith('pointerup') for v in e): break
         act(P,go,P)   # the driver keeps the last step back until more follow
-    log('tap',x,y,e)
+    log('tap',x,y,[v.split(' @')[0] for v in e])
 def typ(t):
     call('POST',I+'/actions',{'actions':[{'type':'key','id':'k','actions':[a for c in t for a in({'type':'keyDown','value':c},{'type':'keyUp','value':c})]}]})
 U='https://dayan0901.github.io/dayan-music/iphone/'
@@ -68,7 +69,6 @@ def play():
     for i in range(6):
         time.sleep(2.5); log(js(STATE))
         if i in(0,5): screen(f'06-play{i}')
-    log(js('return JSON.stringify(__p)'))
 def next_():
     # Without a touch on the video itself: does the next song start?
     h=js('return document.getElementById("dayan-stage").getBoundingClientRect().bottom'); w=js('return innerWidth')
