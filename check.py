@@ -35,15 +35,13 @@ def act(*a): call('POST',I+'/actions',{'actions':[{'type':'pointer','id':f'f{F[0
 def tap(x,y):
     x,y=int(x),int(y); go={'type':'pointerMove','duration':0,'x':x,'y':y}; P={'type':'pause','duration':60}
     for again in range(3):
-        n=js('return __p.length'); F[0]+=1   # a new finger, as an old one presses where it was before
+        n=js('return __p.length')   # presses where the last touch ended, so the second time is right
         act(go,{'type':'pointerDown','button':0},P,{'type':'pointerUp','button':0},P,P)
         for i in range(4):
             time.sleep(.5); e=js('return __p.slice(arguments[0])',n)
             if any(v.startswith('pointerup') for v in e): break
             act(P,go,P)   # the driver keeps the last step back until more follow
         log('tap',x,y,[v.split(' @')[0] for v in e])
-        try: call('DELETE',I+'/actions')
-        except Exception as x_: log('lift',str(x_)[:80])
         if any(v.startswith(f'pointerdown {x},{y} ') for v in e): return
 def typ(t):
     call('POST',I+'/actions',{'actions':[{'type':'key','id':'k','actions':[a for c in t for a in({'type':'keyDown','value':c},{'type':'keyUp','value':c})]}]})
@@ -87,6 +85,7 @@ def voice():
     log('mic',js('return typeof MediaRecorder+" "+MediaRecorder.isTypeSupported("audio/mp4")'))
 def full():
     r=js("const s=document.getElementById('dayan-stage').getBoundingClientRect();return [s.right+40,s.y+20]"); tap(*r); time.sleep(4); screen('09-full'); shot('09-full-page'); log('full',js(STATE))
-for n,f in (('go',go),('home',home),('search',search),('play',play),('next',next_),('touch',touch),('full',full),('voice',voice)): step(n,f)
+for n,f in (('go',go),('home',home),('search',search),('play',play),('next',next_),('touch',touch),('full',full),('voice',voice)):
+    step(n,f)
 try: call('DELETE',I)
 except Exception as e: log(e)
