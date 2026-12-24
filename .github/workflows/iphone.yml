@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   app:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -44,7 +44,7 @@ jobs:
             out/info.txt
 
   check:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
