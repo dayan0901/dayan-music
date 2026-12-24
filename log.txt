@@ -1,0 +1,39 @@
+  0.2 driver ready
+ 33.8 session {"value":{"error":"session not created","message":"Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote Safari and waiting for its RWIA
+ 41.9 driver ready
+ 99.9 session {"value":{"error":"session not created","message":"Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Request to pair with an automation session","stacktrace":""}}
+108.2 driver ready
+108.3 session {"value":{"error":"session not created","message":"Could not create a session: The Safari instance is already paired with another WebDriver session.","stacktrace":""}}
+142.6 driver ready
+154.8 {'safari:deviceName': 'iPhone 17 Pro', 'safari:platformVersion': '26.2', 'safari:automaticInspection': False, 'webkit:WebRTC': {'DisableICECandidateFiltering': False, 'DisableInsecureMediaCapture': False}, 'webkit:alwaysAllowAutoplay': False, 'browserVersion': '26.2', 'safari:deviceType': 'iPhone', 'strictFileInteractability': False, 'browserName': 'Safari', 'safari:useSimulator': True, 'safari:platformBuildVersion': '23C54', 'setWindowRect': False, 'safari:deviceUDID': 'E532DC3C-15C7-4959-93EC-4FB8FC0D4585', 'safari:automaticProfiling': False, 'acceptInsecureCerts': False, 'safari:experimentalWebSocketUrl': False, 'platformName': 'iOS', 'safari:diagnose': False}
+210.9 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+216.1 before frames in 2s 132 [["click 0,0 @25986 BUTTON"],[]]
+220.7 before {"settings/box":[],"user/box":[]}
+236.0 tap 362 24 ['pointerdown 362,24 @73364 FLT-SEMANTICS-PLACEHOLDER', 'touchstart 362,24 @73675 FLT-SEMANTICS-PLACEHOLDER', 'pointerup 362,24 @79299 FLT-SEMANTICS-PLACEHOLDER', 'touchend 362,24 @79354 FLT-SEMANTICS-PLACEHOLDER']
+243.8 skip frames in 2s 144 [["click 0,0 @25986 BUTTON","pointerdown 362,24 @73364 FLT-SEMANTICS-PLACEHOLDER","touchstart 362,24 @73675 FLT-SEMANTICS-PLACEHOLDER","pointerup 362,24 @79299 FLT-SEMANTICS-PLACEHOLDER","touchend 362,24 @79354 FLT-SEMANTICS-PLACEHOLDER"],[]]
+244.0 skip {"settings/box":["profile"],"user/box":[]}
+247.0 tap 150 679 ['pointerdown 362,24 @89532 FLT-SEMANTICS-PLACEHOLDER', 'touchstart 362,24 @89552 FLT-SEMANTICS-PLACEHOLDER', 'pointerup 150,679 @90555 FLT-SEMANTICS-PLACEHOLDER', 'touchend 150,679 @90558 FLT-SEMANTICS-PLACEHOLDER']
+251.4 tap 190 108 ['pointerdown 150,679 @94265 FLT-SEMANTICS-PLACEHOLDER', 'touchstart 150,679 @94269 FLT-SEMANTICS-PLACEHOLDER', 'pointerup 190,108 @95273 FLT-SEMANTICS-PLACEHOLDER', 'touchend 190,108 @95281 FLT-SEMANTICS-PLACEHOLDER']
+263.8 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+266.6 tap 200 514 ['pointerdown 190,108 @108995 FLT-SEMANTICS-PLACEHOLDER', 'touchstart 190,108 @109000 FLT-SEMANTICS-PLACEHOLDER', 'pointerup 200,514 @110092 FLT-SEMANTICS-PLACEHOLDER']
+270.7 514 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+272.5 tap 200 370 ['pointerdown 200,514 @115507 FLUTTER-VIEW', 'touchstart 200,514 @115511 FLUTTER-VIEW', 'pointerup 200,370 @116456 FLUTTER-VIEW', 'touchend 200,370 @116459 FLUTTER-VIEW']
+276.7 370 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+278.7 tap 200 440 ['pointerdown 200,370 @121518 FLUTTER-VIEW', 'touchstart 200,370 @121520 FLUTTER-VIEW', 'pointerup 200,440 @122628 FLUTTER-VIEW', 'touchend 200,440 @122631 FLUTTER-VIEW']
+282.9 440 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+285.7 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+288.5 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+291.0 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+293.8 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+296.6 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+299.1 {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+299.5 ["click 0,0 @25986 BUTTON","pointerdown 362,24 @73364 FLT-SEMANTICS-PLACEHOLDER","touchstart 362,24 @73675 FLT-SEMANTICS-PLACEHOLDER","pointerup 362,24 @79299 FLT-SEMANTICS-PLACEHOLDER","touchend 362,24 @79354 FLT-SEMANTICS-PLACEHOLDER","pointerdown 362,24 @89532 FLT-SEMANTICS-PLACEHOLDER","touchstart 362,24 @89552 FLT-SEMANTICS-PLACEHOLDER","pointerup 150,679 @90555 FLT-SEMANTICS-PLACEHOLDER","touchend 150,679 @90558 FLT-SEMANTICS-PLACEHOLDER","pointerdown 150,679 @94265 FLT-SEMANTICS-PLACEHOLDER","touchstart 150,679 @94269 FLT-SEMANTICS-PLACEHOLDER","pointerup 190,108 @95273 FLT-SEMANTICS-PLACEHOLDER","touchend 190,108 @95281 FLT-SEMANTICS-PLACEHOLDER","pointerdown 190,108 @108995 FLT-SEMANTICS-PLACEHOLDER","touchstart 190,108 @109000 FLT-SEMANTICS-PLACEHOLDER","pointerup 200,514 @110092 FLT-SEMANTICS-PLACEHOLDER","pointerdown 200,514 @115507 FLUTTER-VIEW","touchstart 200,514 @115511 FLUTTER-VIEW","pointerup 200,370 @116456 FLUTTER-VIEW","touchend 200,370 @116459 FLUTTER-VIEW","pointerdown 200,370 @121518 FLUTTER-VIEW","touchstart 200,370 @121520 FLUTTER-VIEW","pointerup 200,440 @122628 FLUTTER-VIEW","touchend 200,440 @122631 FLUTTER-VIEW"]
+302.3 tap 366 124 ['pointerdown 200,440 @144546 FLUTTER-VIEW', 'touchstart 200,440 @144553 FLUTTER-VIEW', 'pointerup 366,124 @146044 FLUTTER-VIEW', 'touchend 366,124 @146051 FLUTTER-VIEW']
+305.0 next {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+307.5 next {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+310.2 next {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+312.9 next {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+315.5 next {"size":[402,714],"stage":[-3000,0,300,150],"state":5,"time":0,"title":"","muted":false,"log":[],"area":[0,0],"listen":true}
+315.9 FAILED touch {"value":{"error":"move target out of bounds","message":"","stacktrace":""}}
+315.9 FAILED full {"value":{"error":"move target out of bounds","message":"","stacktrace":""}}
+316.0 mic function true
