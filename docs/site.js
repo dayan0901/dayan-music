@@ -27,8 +27,11 @@ for (const input of document.querySelectorAll('input[name=look]')) {
 // A browser may remember the choice when the page is loaded again.
 wear(document.querySelector('input[name=look]:checked').value);
 
-// The buttons always offer the newest release. Without an answer they lead to
-// the release page instead.
+// The page itself holds an app, whose version is in the button. A release on
+// GitHub is offered instead as soon as it is newer.
+const own = document.querySelector('[data-download]').textContent.match(/[\d.]+/)[0];
+const isNewer = (a, b) => a.localeCompare(b, 'en', {numeric: true}) > 0;
+
 fetch(`https://api.github.com/repos/${project}/releases/latest`)
   .then((response) => (response.ok ? response.json() : Promise.reject()))
   .then((release) => {
@@ -37,6 +40,7 @@ fetch(`https://api.github.com/repos/${project}/releases/latest`)
     // From a title such as "Dayan 5.5", or else a file such as Dayan-5.5.0.apk.
     const find = (text) => text?.match(/\d+(\.\d+)+/)?.[0].replace(/^(\d+\.\d+)\.0$/, '$1');
     const version = find(release.name) ?? find(app.name) ?? '';
+    if (!isNewer(version, own)) return;
     const size = Math.round(app.size / 1e6);
     for (const button of document.querySelectorAll('[data-download]')) {
       button.href = app.browser_download_url;

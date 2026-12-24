@@ -64,7 +64,7 @@ and extends it with its own playback engine, design and features.
 ## Install
 
 1. Download the newest APK from
-   [Releases](https://github.com/dayan0901/dayan-music/releases/latest).
+   [the website](https://dayan0901.github.io/dayan-music/#install).
 2. Open it on your phone (Android 7.0 or newer).
 3. If Android asks, allow installing from this source.
 
