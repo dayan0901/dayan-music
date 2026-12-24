@@ -30,10 +30,16 @@ def shot(n):
 def screen(n):
     try: shot(n)
     except Exception as e: log('no picture',n,str(e)[:80])
+def act(*a): call('POST',I+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':list(a)}]})
 def tap(x,y):
-    call('POST',I+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':int(x),'y':int(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':80},{'type':'pointerUp','button':0}]}]})
-    try: call('DELETE',I+'/actions')   # lifts the finger
-    except Exception as e: log('lift',str(e)[:100])
+    x,y=int(x),int(y); go={'type':'pointerMove','duration':0,'x':x,'y':y}; P={'type':'pause','duration':60}
+    n=js('return __p.length')
+    act(go,{'type':'pointerDown','button':0},P,{'type':'pointerUp','button':0},P,P)
+    for i in range(4):
+        time.sleep(.5); e=js('return __p.slice(arguments[0])',n)
+        if any(v.startswith('pointerup') for v in e): break
+        act(P,go,P)   # the driver keeps the last step back until more follow
+    log('tap',x,y,e)
 def typ(t):
     call('POST',I+'/actions',{'actions':[{'type':'key','id':'k','actions':[a for c in t for a in({'type':'keyDown','value':c},{'type':'keyUp','value':c})]}]})
 U='https://dayan0901.github.io/dayan-music/iphone/'
@@ -47,7 +53,7 @@ def go():
     js("document.getElementById('dayan-here').click()"); time.sleep(20); shot('02-welcome'); log(js(STATE))
 DB="""const done=arguments[arguments.length-1];(async()=>{const o={};for(const n of ['settings','user']){const d=await new Promise((r,x)=>{const q=indexedDB.open(n);q.onsuccess=()=>r(q.result);q.onerror=()=>x(q.error)});for(const st of d.objectStoreNames){o[n+'/'+st]=await new Promise((r,x)=>{const q=d.transaction(st).objectStore(st).getAllKeys();q.onsuccess=()=>r(q.result.slice(0,40));q.onerror=()=>x(q.error)})}d.close()}return JSON.stringify(o)})().then(done,e=>done('E '+e))"""
 def see(n):
-    f=js('return __f'); time.sleep(2); g=js('return __f'); log(n,'frames in 2s',g-f,js('return JSON.stringify([__p.splice(0),__l.splice(0)])'))
+    f=js('return __f'); time.sleep(2); g=js('return __f'); log(n,'frames in 2s',g-f,js('return JSON.stringify([__p,__l.splice(0)])'))
     try: log(n,call('POST',I+'/execute/async',{'script':DB,'args':[]}))
     except Exception as e: log(n,'db',str(e)[:200])
 def home():
@@ -56,8 +62,9 @@ def home():
 def search():
     w,h=js('return [innerWidth,innerHeight]'); tap(w*.375,h-35); time.sleep(2); tap(190,108); time.sleep(1.5); typ('tum hi ho'); time.sleep(2); screen('04-typing'); typ('\ue007'); time.sleep(5); shot('05-results'); log(js(STATE))
 def play():
-    js('__p.splice(0)')
-    tap(200,js('return innerHeight')>560 and 514 or 480)
+    for y in(514,370,440):
+        tap(200,y); time.sleep(4); st=js(STATE); log(y,st)
+        if json.loads(st).get('id'): break
     for i in range(6):
         time.sleep(2.5); log(js(STATE))
         if i in(0,5): screen(f'06-play{i}')
