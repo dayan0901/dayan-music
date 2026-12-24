@@ -144,22 +144,18 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
 
     if (isMobilePlatform) {
       sharingIntentSubscription = ReceiveSharingIntent.getTextStream().listen(
-        (String? value) async {
-          await consumeYoutubeSharedTextIntent(
-            value,
-            audioHandler: audioHandler,
-            onError: (error, stackTrace) {
-              logger.log(
-                'Error while playing shared song:',
-                error: error,
-                stackTrace: stackTrace,
-              );
-            },
-          );
-        },
+        _playSharedLink,
         onError: (err) {
           logger.log('getTextStream error:', error: err);
         },
+      );
+      // A link that was shared while the app was closed.
+      unawaited(
+        ReceiveSharingIntent.getInitialText().then(_playSharedLink).catchError((
+          Object error,
+        ) {
+          logger.log('getInitialText error:', error: error);
+        }),
       );
     }
 
@@ -204,6 +200,18 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       }
     }
   }
+
+  Future<void> _playSharedLink(String? value) => consumeYoutubeSharedTextIntent(
+    value,
+    audioHandler: audioHandler,
+    onError: (error, stackTrace) {
+      logger.log(
+        'Error while playing shared song:',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    },
+  );
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {

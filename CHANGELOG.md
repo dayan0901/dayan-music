@@ -2,6 +2,11 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 5.6 (10.13.2)
+- Works on every phone with Android 7 or newer, also 32-bit ones, which said
+  “app not compatible with your phone”
+- A song link shared to the closed app now plays
+
 ## 5.5 (10.13.1)
 - Online repair: many changes at the music source no longer need a new app
 - About page with contact, licence and credits
