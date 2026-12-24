@@ -29,8 +29,9 @@ jobs:
           sudo safaridriver --enable || true
           xcrun simctl list devices available | grep iPhone | head -5
           ID=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[67]" | grep -oE "[0-9A-F-]{36}")
-          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b | tail -2
-          (safaridriver -p 4444 --diagnose > driver.txt 2>&1 &) ; sleep 3
+          xcrun simctl boot $ID; date; perl -e 'alarm 200; exec @ARGV' xcrun simctl bootstatus $ID -b | tail -2 || true; date
+          perl -e 'alarm 60; exec @ARGV' xcrun simctl openurl booted https://example.com || true; sleep 5
+          (safaridriver -p 4444 --diagnose > driver.txt 2>&1 &) ; sleep 10
           python3 check.py || true
           ls -la check
       - name: Put the results on their own branch

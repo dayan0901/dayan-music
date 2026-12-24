@@ -8,9 +8,12 @@ def call(m,p,b=None,t=60):
     r=urllib.request.Request(B+p,json.dumps(b).encode() if b is not None else None,{'Content-Type':'application/json'},method=m)
     try: return json.load(urllib.request.urlopen(r,timeout=t))['value']
     except urllib.error.HTTPError as e: raise Exception(e.read().decode()[:400])
-for n in range(4):
+for n in range(5):
     try: s=call('POST','/session',{'capabilities':{'alwaysMatch':{'browserName':'Safari','platformName':'iOS','safari:useSimulator':True,'safari:deviceType':'iPhone'}}},400); break
-    except Exception as e: log('session',e); time.sleep(10)
+    except Exception as e:
+        log('session',str(e)[:200])
+        subprocess.run(['pkill','safaridriver']); subprocess.run(['xcrun','simctl','terminate','booted','com.apple.mobilesafari'],timeout=60)
+        time.sleep(3); subprocess.Popen(['safaridriver','-p','4444']); time.sleep(10)
 I='/session/'+s['sessionId']; log(s['capabilities'])
 def js(x,*a): return call('POST',I+'/execute/sync',{'script':x,'args':list(a)})
 def shot(n):
@@ -23,7 +26,7 @@ def tap(x,y):
 def typ(t):
     call('POST',I+'/actions',{'actions':[{'type':'key','id':'k','actions':[a for c in t for a in({'type':'keyDown','value':c},{'type':'keyUp','value':c})]}]})
 U='https://dayan0901.github.io/dayan-music/iphone/'
-WATCH="""window.__l=[];const o=console.error;console.error=(...a)=>{__l.push(a.join(' ').slice(0,300));o(...a)};addEventListener('error',e=>__l.push('E '+(e.message||e.target?.src||'?')),true);addEventListener('message',e=>{try{const d=JSON.parse(e.data);if(d.event==='onStateChange'||d.event==='onError')__l.push(d.event+' '+d.info+' @'+Math.round(performance.now()))}catch(_){}});"""
+WATCH="""window.__p=[];for(const t of ["pointerdown","pointerup","pointercancel","touchstart","touchend","touchcancel","click"])addEventListener(t,e=>__p.push(t+" "+Math.round(e.clientX??e.changedTouches[0].clientX)+","+Math.round(e.clientY??e.changedTouches[0].clientY)+" @"+Math.round(performance.now())+" "+(e.target.tagName)),true);window.__f=0;(function g(){__f++;requestAnimationFrame(g)})();const lg=console.log;console.log=(...a)=>{__l.push("L "+a.join(" ").slice(0,200));lg(...a)};addEventListener("unhandledrejection",e=>__l.push("U "+e.reason));window.__l=[];const o=console.error;console.error=(...a)=>{__l.push(a.join(' ').slice(0,300));o(...a)};addEventListener('error',e=>__l.push('E '+(e.message||e.target?.src||'?')),true);addEventListener('message',e=>{try{const d=JSON.parse(e.data);if(d.event==='onStateChange'||d.event==='onError')__l.push(d.event+' '+d.info+' @'+Math.round(performance.now()))}catch(_){}});"""
 STATE="const s=document.getElementById('dayan-stage').getBoundingClientRect();const v=window.YT&&YT.get&&YT.get('dayan-video');return JSON.stringify({size:[innerWidth,innerHeight],stage:[s.x,s.y,s.width,s.height].map(Math.round),state:v?.getPlayerState?.(),time:v?.getCurrentTime?.(),id:v?.getVideoData?.().video_id,title:v?.getVideoData?.().title,muted:v?.isMuted?.(),log:window.__l,area:dayanWeb.safeArea(),listen:dayanWeb.canListen(),media:navigator.mediaSession?.metadata?.title})"
 def step(n,f):
     try: f()
@@ -31,8 +34,14 @@ def step(n,f):
 def go():
     call('POST',I+'/url',{'url':U}); js(WATCH); time.sleep(3); shot('01-install')
     js("document.getElementById('dayan-here').click()"); time.sleep(20); shot('02-welcome'); log(js(STATE))
+DB="""const done=arguments[arguments.length-1];(async()=>{const o={};for(const n of ['settings','user']){const d=await new Promise((r,x)=>{const q=indexedDB.open(n);q.onsuccess=()=>r(q.result);q.onerror=()=>x(q.error)});for(const st of d.objectStoreNames){o[n+'/'+st]=await new Promise((r,x)=>{const q=d.transaction(st).objectStore(st).getAllKeys();q.onsuccess=()=>r(q.result.slice(0,40));q.onerror=()=>x(q.error)})}d.close()}return JSON.stringify(o)})().then(done,e=>done('E '+e))"""
+def see(n):
+    f=js('return __f'); time.sleep(2); g=js('return __f'); log(n,'frames in 2s',g-f,js('return JSON.stringify([__p.splice(0),__l.splice(0)])'))
+    try: log(n,call('POST',I+'/execute/async',{'script':DB,'args':[]}))
+    except Exception as e: log(n,'db',str(e)[:200])
 def home():
-    w=js('return innerWidth'); tap(w-40,24); time.sleep(4); shot('03-home')
+    w=js('return innerWidth'); see('before'); tap(w-40,24); time.sleep(5); see('skip1'); screen('03-home')
+    tap(w-40,24); time.sleep(5); see('skip2'); screen('03-home2')
 def search():
     w,h=js('return [innerWidth,innerHeight]'); tap(w*.375,h-35); time.sleep(2); tap(190,108); time.sleep(1.5); typ('tum hi ho'); time.sleep(2); screen('04-typing'); typ('\ue007'); time.sleep(5); shot('05-results'); log(js(STATE))
 def play():
