@@ -2,6 +2,11 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.2 (10.16.0)
+- Fixed: after opening a friend's invitation, the small player and the message
+  to listen together stayed hidden
+- Invitations also work for friends with an iPhone
+
 ## Dayan for iPhone, in the browser
 - Opens in Safari and gets an icon on the Home Screen, without the App Store
 - Search, themes, live lyrics, playlists, moods, Ask Dayan, and friends with

@@ -5,7 +5,7 @@ repository: https://github.com/gokadzev/Musify
 issue_tracker: https://github.com/gokadzev/Musify/issues
 
 publish_to: 'none'
-version: 10.15.0+2220
+version: 10.16.0+2230
 
 environment:
   sdk: '>=3.14.0 <4.0.0'

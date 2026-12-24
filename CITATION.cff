@@ -5,7 +5,7 @@ type: software
 authors:
   - name: Dayan
     email: dayan09012006@gmail.com
-version: 10.15.0
+version: 10.16.0
 date-released: 2026-12-24
 license: GPL-3.0-or-later
 repository-code: https://github.com/dayan0901/dayan-music
