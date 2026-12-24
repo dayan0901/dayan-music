@@ -26,6 +26,7 @@ jobs:
           xcrun simctl list devices available | grep iPhone | head -5
           ID=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[67]" | grep -oE "[0-9A-F-]{36}")
           xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b | tail -2
+          open -a Simulator || true; sleep 20
           (safaridriver -p 4444 --diagnose > driver.txt 2>&1 &) ; sleep 3
           python3 check.py || true
           ls -la check

@@ -14,7 +14,9 @@ I='/session/'+s['sessionId']; log(s['capabilities'])
 def js(x,*a): return call('POST',I+'/execute/sync',{'script':x,'args':list(a)})
 def shot(n):
     open(f'check/{n}.png','wb').write(base64.b64decode(call('GET',I+'/screenshot')))
-def screen(n): subprocess.run(['xcrun','simctl','io','booted','screenshot',f'check/{n}.png'],timeout=60)
+def screen(n):
+    try: shot(n)
+    except Exception as e: log('no picture',n,str(e)[:80])
 def tap(x,y):
     call('POST',I+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':int(x),'y':int(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':80},{'type':'pointerUp','button':0}]}]})
 def typ(t):
@@ -26,8 +28,8 @@ def step(n,f):
     try: f()
     except Exception as e: log('FAILED',n,str(e)[:300])
 def go():
-    call('POST',I+'/url',{'url':U}); js(WATCH); time.sleep(3); shot('01-install'); screen('01-screen')
-    js("document.getElementById('dayan-here').click()"); time.sleep(14); shot('02-welcome'); log(js(STATE))
+    call('POST',I+'/url',{'url':U}); js(WATCH); time.sleep(3); shot('01-install')
+    js("document.getElementById('dayan-here').click()"); time.sleep(20); shot('02-welcome'); log(js(STATE))
 def home():
     w=js('return innerWidth'); tap(w-40,24); time.sleep(4); shot('03-home')
 def search():
@@ -47,8 +49,10 @@ def touch():
     r=js("const s=document.getElementById('dayan-stage').getBoundingClientRect();return [s.x+s.width/2,s.y+s.height/2]"); tap(*r)
     for i in range(5): time.sleep(2.5); log('touch',js(STATE))
     screen('08-touch'); next_()
+def voice():
+    log('mic',js('return typeof MediaRecorder+" "+MediaRecorder.isTypeSupported("audio/mp4")'))
 def full():
     r=js("const s=document.getElementById('dayan-stage').getBoundingClientRect();return [s.right+40,s.y+20]"); tap(*r); time.sleep(4); screen('09-full'); shot('09-full-page'); log('full',js(STATE))
-for n,f in (('go',go),('home',home),('search',search),('play',play),('next',next_),('touch',touch),('full',full)): step(n,f)
+for n,f in (('go',go),('home',home),('search',search),('play',play),('next',next_),('touch',touch),('full',full),('voice',voice)): step(n,f)
 try: call('DELETE',I)
 except Exception as e: log(e)
