@@ -31,6 +31,7 @@ import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/friends_service.dart';
 import 'package:musify/services/friends/invite_links.dart';
 import 'package:musify/services/friends/relay_client.dart';
+import 'package:musify/services/router_service.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:share_plus/share_plus.dart';
@@ -109,7 +110,14 @@ Future<void> answerInvite(BuildContext context, String code) async {
     await friendsService.setName(name);
   }
   await friendsService.join(code);
-  if (context.mounted) await openFriends(context);
+  if (!context.mounted) return;
+  // Inside the home tab, where the small player and the invitation to listen
+  // together can be seen.
+  Navigator.of(context, rootNavigator: true).popUntil((page) => page.isFirst);
+  NavigationManager.router.go(NavigationManager.homePath);
+  await WidgetsBinding.instance.endOfFrame;
+  final home = NavigationManager.homeTabNavigatorKey.currentContext;
+  if (home != null && home.mounted) await openFriends(home);
 }
 
 /// The user's friends, and the way to add one.
