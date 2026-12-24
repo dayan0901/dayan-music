@@ -5,7 +5,7 @@ repository: https://github.com/gokadzev/Musify
 issue_tracker: https://github.com/gokadzev/Musify/issues
 
 publish_to: 'none'
-version: 10.17.0+2240
+version: 10.18.0+2250
 
 environment:
   sdk: '>=3.14.0 <4.0.0'
@@ -71,6 +71,7 @@ flutter:
     - LICENSE
     - assets/licenses/
     - assets/animations/
+    - assets/support/
     - assets/icons/musify_icon.png
     - assets/icons/ic_launcher.png
 

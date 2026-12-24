@@ -95,6 +95,18 @@ class NativeBridge {
     }
   }
 
+  /// When the app was installed; updates do not change it.
+  static Future<DateTime?> installedAt() async {
+    try {
+      final time = await _channel.invokeMethod<int>('installedAt');
+      return time == null ? null : DateTime.fromMillisecondsSinceEpoch(time);
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
   /// Android's estimate of the download speed, or null without a network.
   static Future<int?> downlinkKbps() async {
     try {

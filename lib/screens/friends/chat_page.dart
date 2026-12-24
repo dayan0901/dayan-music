@@ -36,6 +36,7 @@ import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/friends/chat_composer.dart';
 import 'package:musify/widgets/friends/chat_media.dart';
+import 'package:musify/widgets/friends/listen_banner.dart';
 import 'package:musify/widgets/playlist_artwork.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
 
@@ -162,7 +163,9 @@ class _ChatPageState extends State<ChatPage> {
                   FluentIcons.headphones_24_filled,
                   color: colors.primary,
                 ),
-                onPressed: isListening ? listenTogether.leave : _listenTogether,
+                onPressed: isListening
+                    ? () => leaveListening(context)
+                    : _listenTogether,
               ),
               PopupMenuButton<void>(
                 itemBuilder: (_) => [

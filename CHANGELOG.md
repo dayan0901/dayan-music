@@ -2,6 +2,15 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.4 (10.18.0)
+- Listening together is much more exact: two friends hear the same moment of a
+  song, also after a jump, a pause or the next song. In the iPhone version it
+  can be up to about half a second off, as YouTube's player allows no more
+- A clear button to leave, in the small bar and in the player; the friend is told
+- A song that does not load for one of the two is tried again
+- After seven days the Android app asks whether you want to buy Dayan a coffee.
+  A box decides whether it asks again a week later, and nothing depends on it
+
 ## 6.3 (10.17.0)
 - Fixed: sometimes songs that are not downloaded stayed silent until the app
   was closed and opened again

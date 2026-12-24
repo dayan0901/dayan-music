@@ -22,48 +22,104 @@ class MemoryStorage implements FriendStorage {
       this.value = jsonDecode(jsonEncode(value)) as Map;
 }
 
+/// A phone that needs time to load and to jump, and whose player at first says
+/// it is further than what can be heard, as real ones do.
 class FakePlayer implements SharedPlayer {
-  FakePlayer(this.now, {this.loadTime = Duration.zero});
+  FakePlayer(
+    this.now, {
+    this.loadTime = Duration.zero,
+    this.seekTime = Duration.zero,
+    this.lateStart = Duration.zero,
+    this.canChangePace = true,
+  });
 
   final DateTime Function() now;
   final Duration loadTime;
+  final Duration seekTime;
+  final Duration lateStart;
   final _changes = StreamController<void>.broadcast();
   Map? _song;
   Duration _position = Duration.zero;
   DateTime? _startedAt;
+  DateTime? _loadedAt;
+  double _pace = 1;
   int seeks = 0;
+  final paces = <double>[];
+  final prepared = <String>[];
 
+  /// How often loading fails before it works.
+  int failures = 0;
+
+  @override
+  bool couldNotLoad = false;
+  @override
+  final bool canChangePace;
+  @override
+  Map? nextSong;
+  @override
+  Duration? get duration => const Duration(seconds: 200);
   @override
   Map? get song => _song;
   @override
   bool get isPlaying => _startedAt != null;
   @override
-  Duration get position => _startedAt == null
-      ? _position
-      : _position + now().difference(_startedAt!);
+  bool get isStalled => false;
+
+  /// What can be heard.
+  Duration get heard {
+    final startedAt = _startedAt;
+    if (startedAt == null) return _position;
+    final time = now().difference(startedAt);
+    return time.isNegative ? _position : _position + time * _pace;
+  }
+
+  @override
+  Duration get position {
+    final loadedAt = _loadedAt;
+    final isNew =
+        loadedAt != null &&
+        now().difference(loadedAt) < const Duration(milliseconds: 700);
+    return isNew ? heard + lateStart : heard;
+  }
+
   @override
   Stream<void> get changes => _changes.stream;
 
+  void _from(Duration position, [Duration delay = Duration.zero]) {
+    _position = position;
+    _startedAt = now().add(delay);
+  }
+
   @override
-  Future<void> play(Map song) async {
+  Future<void> play(Map song, [Duration position = Duration.zero]) async {
     _song = null;
     _startedAt = null;
+    _pace = 1;
+    couldNotLoad = false;
     await Future<void>.delayed(loadTime);
+    if (failures > 0) {
+      failures--;
+      couldNotLoad = true;
+      return;
+    }
     _song = song;
-    _position = Duration.zero;
-    _startedAt = now();
+    _from(position);
+    _loadedAt = now();
     _changes.add(null);
   }
 
   @override
+  void prepare(Map song) => prepared.add(song['ytid'] as String);
+
+  @override
   Future<void> resume() async {
-    _startedAt ??= now();
+    if (_startedAt == null) _from(_position);
     _changes.add(null);
   }
 
   @override
   Future<void> pause() async {
-    _position = position;
+    _position = heard;
     _startedAt = null;
     _changes.add(null);
   }
@@ -71,9 +127,16 @@ class FakePlayer implements SharedPlayer {
   @override
   Future<void> seek(Duration position) async {
     seeks++;
-    _position = position;
-    if (_startedAt != null) _startedAt = now();
+    _startedAt == null ? _position = position : _from(position, seekTime);
     _changes.add(null);
+  }
+
+  @override
+  Future<void> setPace(double pace) async {
+    if (pace == _pace) return;
+    paces.add(pace);
+    if (_startedAt != null) _from(heard);
+    _pace = pace;
   }
 }
 
@@ -299,97 +362,250 @@ void main() {
       }
     });
 
-    test('listen to the same song at the same moment', () async {
-      final (anna, ben) = await pair();
-      // Ben's clock is wrong and his connection slow.
-      DateTime annaNow() => DateTime.now();
-      DateTime benNow() => DateTime.now().add(const Duration(minutes: 3));
-      final annaPlayer = FakePlayer(annaNow);
-      final benPlayer = FakePlayer(
-        benNow,
-        loadTime: const Duration(milliseconds: 900),
-      );
-      const interval = Duration(milliseconds: 400);
-      final host = ListenTogether(
-        friends: anna,
-        player: annaPlayer,
-        now: annaNow,
-        checkInterval: interval,
-      );
-      final guest = ListenTogether(
-        friends: ben,
-        player: benPlayer,
-        now: benNow,
-        checkInterval: interval,
-      );
-      addTearDown(host.dispose);
-      addTearDown(guest.dispose);
+    group('listening together', () {
+      late FakePlayer annaPlayer;
+      late FakePlayer benPlayer;
+      late ListenTogether host;
+      late ListenTogether guest;
+      late FriendsService anna;
+      late FriendsService ben;
+      final alive = <ListenTogether>{};
 
-      void expectInSync() => expect(
-        (annaPlayer.position - benPlayer.position).inMilliseconds.abs(),
-        lessThan(1000),
-      );
+      void close(ListenTogether session) {
+        if (alive.remove(session)) session.dispose();
+      }
 
-      await annaPlayer.play(song('YQHsXMglC9A'));
-      await annaPlayer.seek(const Duration(seconds: 40));
-      await host.invite(anna.friends.single.id);
-      await waitFor(() => guest.session?.phase == ListenPhase.invited);
-      expect(benPlayer.song, isNull, reason: 'nothing starts without asking');
+      tearDown(() => alive.toList().forEach(close));
 
-      await guest.accept();
-      await waitFor(
-        () => benPlayer.isPlaying && benPlayer.position.inSeconds > 30,
-        'start',
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 600));
-      expectInSync();
+      /// Ben's clock is wrong and his phone slow.
+      Future<void> prepare({bool canChangePace = true}) async {
+        (anna, ben) = await pair();
+        DateTime benNow() => DateTime.now().add(const Duration(minutes: 3));
+        annaPlayer = FakePlayer(
+          DateTime.now,
+          lateStart: const Duration(milliseconds: 1300),
+        );
+        benPlayer = FakePlayer(
+          benNow,
+          loadTime: const Duration(milliseconds: 900),
+          seekTime: const Duration(milliseconds: 350),
+          canChangePace: canChangePace,
+        );
+        const interval = Duration(milliseconds: 150);
+        host = ListenTogether(
+          friends: anna,
+          player: annaPlayer,
+          checkInterval: interval,
+        );
+        guest = ListenTogether(
+          friends: ben,
+          player: benPlayer,
+          now: benNow,
+          checkInterval: interval,
+        );
+        alive.addAll([host, guest]);
+      }
 
-      await annaPlayer.pause();
-      await waitFor(() => !benPlayer.isPlaying, 'pause');
-      expectInSync();
+      Future<void> start({bool canChangePace = true}) async {
+        await prepare(canChangePace: canChangePace);
+        await annaPlayer.play(song('YQHsXMglC9A'));
+        await annaPlayer.seek(const Duration(seconds: 40));
+        await host.invite(anna.friends.single.id);
+        await waitFor(() => guest.session?.phase == ListenPhase.invited);
+        expect(benPlayer.song, isNull, reason: 'nothing starts without asking');
+        await guest.accept();
+        await waitFor(() => benPlayer.isPlaying, 'start');
+      }
 
-      await annaPlayer.play(song('2Vv-BfVoq4g', 'Perfect'));
-      await waitFor(() => benPlayer.song?['title'] == 'Perfect', 'next song');
-      await Future<void>.delayed(const Duration(milliseconds: 900));
-      expectInSync();
+      int apart() => (annaPlayer.heard - benPlayer.heard).inMilliseconds.abs();
 
-      await annaPlayer.seek(const Duration(seconds: 100));
-      await waitFor(() => benPlayer.position.inSeconds >= 99, 'seek');
-      expectInSync();
+      /// Together soon, and then for good.
+      Future<void> expectTogether(String when, {int most = 80}) async {
+        await waitFor(
+          () => annaPlayer.song?['ytid'] == benPlayer.song?['ytid'],
+          when,
+        );
+        var good = 0;
+        final timeout = DateTime.now().add(const Duration(seconds: 14));
+        while (good < 40) {
+          if (DateTime.now().isAfter(timeout)) {
+            fail('$when: still ${apart()} ms apart');
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          good = apart() <= most ? good + 1 : 0;
+        }
+      }
 
-      // Choosing another song ends it for the guest, and the host is told.
-      await benPlayer.play(song('fJ9rUzIMcZQ'));
-      await waitFor(() => guest.session == null && host.session == null);
-      expect(benPlayer.song!['ytid'], 'fJ9rUzIMcZQ');
-    });
+      test('both hear the same moment', () async {
+        await start();
+        await expectTogether('start');
 
-    test('listening together sends little while nothing changes', () async {
-      final (anna, ben) = await pair();
-      final player = FakePlayer(DateTime.now);
-      const interval = Duration(milliseconds: 100);
-      final host = ListenTogether(
-        friends: anna,
-        player: player,
-        checkInterval: interval,
-      );
-      final guest = ListenTogether(
-        friends: ben,
-        player: FakePlayer(DateTime.now),
-        checkInterval: interval,
-      );
-      addTearDown(host.dispose);
-      addTearDown(guest.dispose);
-      await player.play(song('YQHsXMglC9A'));
-      await host.invite(anna.friends.single.id);
-      await waitFor(() => guest.session != null);
-      await guest.accept();
-      await waitFor(() => host.isActive);
-      await Future<void>.delayed(const Duration(milliseconds: 800));
-      var signals = 0;
-      final count = ben.signals.listen((_) => signals++);
-      addTearDown(count.cancel);
-      await Future<void>.delayed(const Duration(seconds: 3));
-      expect(signals, 0);
+        await annaPlayer.pause();
+        await waitFor(() => !benPlayer.isPlaying, 'pause');
+        await expectTogether('pause', most: 30);
+        await annaPlayer.resume();
+        await waitFor(() => benPlayer.isPlaying, 'resume');
+        await expectTogether('resume');
+
+        await annaPlayer.play(song('2Vv-BfVoq4g', 'Perfect'));
+        await expectTogether('next song');
+        expect(benPlayer.song!['title'], 'Perfect');
+
+        await annaPlayer.seek(const Duration(seconds: 100));
+        await waitFor(() => benPlayer.heard.inSeconds >= 99, 'jump');
+        await expectTogether('jump');
+
+        expect(benPlayer.paces.every((pace) => (pace - 1).abs() < 0.051), true);
+        await waitFor(() => benPlayer.paces.last == 1, 'normal pace');
+      }, timeout: const Timeout(Duration(minutes: 2)));
+
+      test('a player that can only jump does so seldom', () async {
+        await start(canChangePace: false);
+        await expectTogether('start', most: 950);
+        final before = benPlayer.seeks;
+        await Future<void>.delayed(const Duration(seconds: 3));
+        expect(benPlayer.seeks, before);
+        expect(benPlayer.paces, isEmpty);
+      });
+
+      test('a song that does not load is tried again', () async {
+        await prepare();
+        benPlayer.failures = 1;
+        await annaPlayer.play(song('YQHsXMglC9A'));
+        await host.invite(anna.friends.single.id);
+        await waitFor(() => guest.session?.phase == ListenPhase.invited);
+        await guest.accept();
+        await waitFor(() => benPlayer.couldNotLoad, 'failure');
+        await waitFor(() => benPlayer.isPlaying, 'second try');
+        await expectTogether('second try');
+      });
+
+      test('the next song is looked up early', () async {
+        await start();
+        annaPlayer.nextSong = song('2Vv-BfVoq4g', 'Perfect');
+        await waitFor(() => benPlayer.prepared.isNotEmpty, 'preparing');
+        expect(benPlayer.prepared, ['2Vv-BfVoq4g']);
+      });
+
+      test('the guest can pause, and catches up afterwards', () async {
+        await start();
+        await expectTogether('start');
+        await benPlayer.pause();
+        await Future<void>.delayed(const Duration(seconds: 1));
+        expect(benPlayer.isPlaying, isFalse);
+        await benPlayer.resume();
+        await expectTogether('after a short pause');
+
+        // Also at the very moment of a jump.
+        await annaPlayer.seek(const Duration(seconds: 90));
+        await waitFor(() => benPlayer.heard.inSeconds >= 89, 'jump');
+        await benPlayer.pause();
+        await Future<void>.delayed(const Duration(seconds: 1));
+        expect(benPlayer.isPlaying, isFalse);
+        // The friend goes on with another song meanwhile.
+        await annaPlayer.play(song('2Vv-BfVoq4g', 'Perfect'));
+        await Future<void>.delayed(const Duration(seconds: 1));
+        expect(benPlayer.isPlaying, isFalse);
+        expect(guest.isActive, isTrue);
+        await benPlayer.resume();
+        await expectTogether('after the pause');
+        expect(guest.isActive, isTrue);
+      });
+
+      test('either of them can leave, and the music goes on', () async {
+        for (final (leaves, stays, isHost) in [
+          (() => guest, () => host, true),
+          (() => host, () => guest, false),
+        ]) {
+          await start();
+          await expectTogether('start');
+          final told = stays().farewells.first;
+          await leaves().leave();
+          expect(leaves().session, isNull);
+          await waitFor(() => stays().session == null, 'the other is told');
+          expect(await told, (isHost ? anna : ben).friends.single.id);
+          expect(annaPlayer.isPlaying && benPlayer.isPlaying, isTrue);
+
+          // From now on each goes alone.
+          await annaPlayer.pause();
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+          expect(benPlayer.isPlaying, isTrue);
+          expect(benPlayer.paces.isEmpty || benPlayer.paces.last == 1, isTrue);
+        }
+      }, timeout: const Timeout(Duration(minutes: 2)));
+
+      test('choosing another song leaves too', () async {
+        await start();
+        await expectTogether('start');
+        await benPlayer.play(song('fJ9rUzIMcZQ'));
+        await waitFor(() => guest.session == null && host.session == null);
+        expect(benPlayer.song!['ytid'], 'fJ9rUzIMcZQ');
+      });
+
+      test('a lost goodbye is repeated, a late one harms nothing', () async {
+        await start();
+        await expectTogether('start');
+        final friendOfBen = ben.friends.single.id;
+        final friendOfAnna = anna.friends.single.id;
+        final old = guest.session!.id;
+        // As if the app was closed: no goodbye.
+        close(guest);
+        final again = guest = ListenTogether(
+          friends: ben,
+          player: benPlayer,
+          checkInterval: const Duration(milliseconds: 150),
+        );
+        alive.add(again);
+        expect(host.isActive, isTrue);
+        await annaPlayer.seek(const Duration(seconds: 10));
+        await waitFor(() => host.session == null, 'the host notices');
+
+        await host.invite(friendOfAnna);
+        await waitFor(() => again.session?.phase == ListenPhase.invited);
+        await again.accept();
+        await waitFor(() => host.isActive, 'second session');
+        await ben.sendSignal(friendOfBen, {'action': 'leave', 'id': old});
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        expect(host.isActive, isTrue);
+      });
+
+      test('understands phones with a version before 6.4', () async {
+        await prepare();
+        await annaPlayer.play(song('YQHsXMglC9A'));
+        final toAnna = ben.friends.single.id;
+        final states = <Map>[];
+        final sub = ben.signals.listen((signal) => states.add(signal.data));
+        addTearDown(sub.cancel);
+        await host.invite(anna.friends.single.id);
+        await waitFor(() => states.isNotEmpty);
+        close(guest);
+        // Without ids and questions about the clock.
+        await ben.sendSignal(toAnna, {'action': 'accept', 'time': 1000});
+        await waitFor(() => host.isActive);
+        await waitFor(() => states.any((s) => s['action'] == 'state'));
+        final state = states.lastWhere((s) => s['action'] == 'state');
+        expect(state['replyTo'], 1000);
+        expect(state['song'], containsPair('y', 'YQHsXMglC9A'));
+        await ben.sendSignal(toAnna, {'action': 'leave'});
+        await waitFor(() => host.session == null);
+      });
+
+      test('little is sent while nothing changes', () async {
+        await start();
+        await expectTogether('start');
+        final signals = <String>[];
+        final counts = [
+          for (final phone in [anna, ben])
+            phone.signals.listen((s) => signals.add('${s.data['action']}')),
+        ];
+        await Future<void>.delayed(const Duration(seconds: 6));
+        for (final count in counts) {
+          await count.cancel();
+        }
+        expect(signals.where((action) => action != 'clock'), isEmpty);
+        // At most two questions about the clock and their answers.
+        expect(signals.length, lessThanOrEqualTo(4));
+      });
     });
   }, skip: binary == null ? 'Set DAYAN_TEST_NTFY to run' : false);
 }

@@ -22,6 +22,7 @@
 import 'dart:async';
 
 import 'package:just_audio/just_audio.dart';
+import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/friends_service.dart';
@@ -29,6 +30,7 @@ import 'package:musify/services/friends/listen_together.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:rxdart/rxdart.dart';
 
 /// Connects listening together with the player of the app.
@@ -50,10 +52,27 @@ class _AppPlayer implements SharedPlayer {
   }
 
   @override
+  bool get couldNotLoad => audioHandler.couldNotLoad;
+
+  @override
+  Map? get nextSong => audioHandler.upcomingSong;
+
+  @override
   Duration get position => audioHandler.audioPlayer.position;
 
   @override
+  Duration? get duration => audioHandler.audioPlayer.duration;
+
+  @override
   bool get isPlaying => audioHandler.audioPlayer.playing;
+
+  @override
+  bool get isStalled =>
+      audioHandler.audioPlayer.processingState != ProcessingState.ready;
+
+  /// YouTube's own player in the browser only knows steps of a quarter.
+  @override
+  bool get canChangePace => !isWeb;
 
   @override
   Stream<void> get changes => MergeStream<void>([
@@ -67,12 +86,11 @@ class _AppPlayer implements SharedPlayer {
   ]);
 
   @override
-  Future<void> play(Map song) => audioHandler.addPlaylistToQueue(
-    [song],
-    replace: true,
-    startIndex: 0,
-    shuffle: false,
-  );
+  Future<void> play(Map song, Duration position) =>
+      audioHandler.playWithFriend(song, position);
+
+  @override
+  void prepare(Map song) => audioHandler.prepareSong(song);
 
   @override
   Future<void> resume() => audioHandler.play();
@@ -82,6 +100,9 @@ class _AppPlayer implements SharedPlayer {
 
   @override
   Future<void> seek(Duration position) => audioHandler.seek(position);
+
+  @override
+  Future<void> setPace(double pace) => audioHandler.setFollowingPace(pace);
 }
 
 bool _isStarted = false;
@@ -99,6 +120,11 @@ void startFriends() {
         isFollowing: listenTogether.session?.role == ListenRole.guest,
       ),
     );
+  });
+  listenTogether.farewells.listen((friendId) {
+    final context = NavigationManager().context;
+    final name = friendsService.friend(friendId)?.name ?? '';
+    showToast(context, context.l10n!.friendLeft(name));
   });
   friendsService.arrivals.listen((arrival) {
     final (friend, message) = arrival;

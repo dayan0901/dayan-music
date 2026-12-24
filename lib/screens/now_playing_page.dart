@@ -25,10 +25,13 @@ import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/web/web_player.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/dayan_logo.dart';
 import 'package:musify/widgets/flip_card.dart';
+import 'package:musify/widgets/friends/listen_banner.dart';
 import 'package:musify/widgets/now_playing/bottom_actions_row.dart';
 import 'package:musify/widgets/now_playing/now_playing_artwork.dart';
 import 'package:musify/widgets/now_playing/now_playing_controls.dart';
@@ -112,6 +115,12 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                     colorScheme,
                     isLive: metadata.extras?['isLive'] == true,
                   ),
+                  // In the browser the video needs this room.
+                  if (!isWeb)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: ListenBanner(),
+                    ),
                   Expanded(
                     child: isTv
                         ? TvPlayer(
@@ -165,7 +174,14 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                 onPressed: () => Navigator.pop(context),
               ),
               const Spacer(),
-              if (!isLive) const PlaybackSpeedButton(),
+              // Two phones only stay together at the same speed.
+              if (!isLive)
+                ListenableBuilder(
+                  listenable: listenTogether,
+                  builder: (_, _) => listenTogether.isActive
+                      ? const SizedBox.shrink()
+                      : const PlaybackSpeedButton(),
+                ),
             ],
           ),
         ],

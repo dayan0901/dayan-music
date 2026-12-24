@@ -71,6 +71,9 @@ object NativeBridge {
                 result.success(null)
             }
             "isTelevision" -> result.success(isTelevision(context))
+            "installedAt" -> result.success(
+                context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime,
+            )
             "isUnmetered" -> {
                 val manager = context.getSystemService(ConnectivityManager::class.java)
                 result.success(manager.activeNetwork != null && !manager.isActiveNetworkMetered)

@@ -37,11 +37,13 @@ import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/friends/invite_links.dart';
 import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/support_service.dart';
 import 'package:musify/services/web/web_player.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/friends/listen_banner.dart';
+import 'package:musify/widgets/home/coffee_sheet.dart';
 import 'package:musify/widgets/mini_player.dart';
 import 'package:musify/widgets/song_artwork.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
@@ -55,7 +57,8 @@ class BottomNavigationPage extends StatefulWidget {
   State<BottomNavigationPage> createState() => _BottomNavigationPageState();
 }
 
-class _BottomNavigationPageState extends State<BottomNavigationPage> {
+class _BottomNavigationPageState extends State<BottomNavigationPage>
+    with WidgetsBindingObserver {
   late final _miniPlayerVisibilityStream = audioHandler.mediaItem
       .map((mediaItem) => (mediaItem != null, isWebVideo(mediaItem)))
       .distinct()
@@ -70,6 +73,7 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
   void initState() {
     super.initState();
     pendingInvite.addListener(_answerInvite);
+    WidgetsBinding.instance.addObserver(this);
     // After the startup animation.
     Timer(const Duration(milliseconds: 1900), _welcome);
   }
@@ -77,6 +81,7 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
   @override
   void dispose() {
     pendingInvite.removeListener(_answerInvite);
+    WidgetsBinding.instance.removeObserver(this);
     _railFocus.dispose();
     super.dispose();
   }
@@ -90,7 +95,8 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
   /// until then, as the friend should see a name.
   Future<void> _welcome() async {
     if (!mounted) return;
-    if (userProfile.value == null) await showWelcome(context);
+    final isNew = userProfile.value == null;
+    if (isNew) await showWelcome(context);
     _isWelcomed = true;
     if (isTv && mounted) {
       _railFocus.descendants
@@ -99,6 +105,31 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
           ?.requestFocus();
     }
     _answerInvite();
+    unawaited(_offerCoffee(isNew: isNew));
+  }
+
+  /// The app often stays open for days while it plays, so starting it is not
+  /// the only moment to look.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _isWelcomed) {
+      unawaited(_offerCoffee());
+    }
+  }
+
+  bool _isOfferingCoffee = false;
+
+  Future<void> _offerCoffee({bool isNew = false}) async {
+    if (_isOfferingCoffee || offlineMode.value) return;
+    _isOfferingCoffee = true;
+    try {
+      if (!await shouldAskForCoffee(isNew: isNew)) return;
+      // Someone who came for something else is not disturbed.
+      if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      await showCoffeeSheet(context, supportReminder);
+    } finally {
+      _isOfferingCoffee = false;
+    }
   }
 
   void _answerInvite() {

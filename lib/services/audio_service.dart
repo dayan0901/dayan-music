@@ -147,6 +147,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   /// Whether a requested song is not there yet.
   bool get isLoadingSong => _isAwaitingSource || _currentLoadingIndex >= 0;
 
+  /// Whether loading the shown song was given up.
+  bool get couldNotLoad => _needsReload;
+
   Future<void> setSharedSession({
     required bool isActive,
     required bool isFollowing,
@@ -154,9 +157,35 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     isFollowingFriend = isActive && isFollowing;
     if (_isInSharedSession == isActive) return;
     _isInSharedSession = isActive;
-    if (isActive && audioPlayer.speed != 1) await setSpeed(1);
+    if (isActive && playbackSpeed.value != 1) await setSpeed(1);
+    if (audioPlayer.speed != 1) await audioPlayer.setSpeed(1);
     await applyAudioOptions();
   }
+
+  /// Makes up for a small difference to a friend's phone. Not the speed the
+  /// user chooses, so it is neither shown nor stored.
+  Future<void> setFollowingPace(double pace) async {
+    if (pace != 1 && !isFollowingFriend) return;
+    if (audioPlayer.speed != pace) await audioPlayer.setSpeed(pace);
+  }
+
+  /// Starts [song] where a friend is hearing it.
+  Future<void> playWithFriend(Map song, Duration position) {
+    _resumeAt = (ytid: song['ytid'].toString(), position: position);
+    return addPlaylistToQueue(
+      [song],
+      replace: true,
+      startIndex: 0,
+      shuffle: false,
+    );
+  }
+
+  Map? get upcomingSong => _currentQueueIndex + 1 < _queueList.length
+      ? _queueList[_currentQueueIndex + 1]
+      : null;
+
+  /// Looks up the address of [song], so that it starts sooner.
+  void prepareSong(Map song) => unawaited(_preloadSongsSequentially([song]));
 
   bool get _isAwaitingSource => _pendingSourceRequest != null || _needsReload;
   bool _completionEventPending = false;
@@ -2061,6 +2090,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> setSpeed(double speed) async {
+    // Two phones only stay together at the same speed.
+    if (_isInSharedSession && speed != 1) return;
     final value = normalizePlaybackSpeed(speed);
     playbackSpeed.value = value;
     unawaited(Hive.box('settings').put('playbackSpeed', value));
