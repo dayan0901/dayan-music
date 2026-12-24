@@ -23,6 +23,8 @@ def screen(n):
     except Exception as e: log('no picture',n,str(e)[:80])
 def tap(x,y):
     call('POST',I+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':int(x),'y':int(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':80},{'type':'pointerUp','button':0}]}]})
+    try: call('DELETE',I+'/actions')   # lifts the finger
+    except Exception as e: log('lift',str(e)[:100])
 def typ(t):
     call('POST',I+'/actions',{'actions':[{'type':'key','id':'k','actions':[a for c in t for a in({'type':'keyDown','value':c},{'type':'keyUp','value':c})]}]})
 U='https://dayan0901.github.io/dayan-music/iphone/'
@@ -40,15 +42,17 @@ def see(n):
     try: log(n,call('POST',I+'/execute/async',{'script':DB,'args':[]}))
     except Exception as e: log(n,'db',str(e)[:200])
 def home():
-    w=js('return innerWidth'); see('before'); tap(w-40,24); time.sleep(5); see('skip1'); screen('03-home')
-    tap(w-40,24); time.sleep(5); see('skip2'); screen('03-home2')
+    w=js('return innerWidth'); see('before'); tap(w-40,24); time.sleep(5); see('skip'); screen('03-home')
+    if '"profile"' not in str(call('POST',I+'/execute/async',{'script':DB,'args':[]})): tap(w-40,24); time.sleep(4); see('again'); screen('03-home')
 def search():
     w,h=js('return [innerWidth,innerHeight]'); tap(w*.375,h-35); time.sleep(2); tap(190,108); time.sleep(1.5); typ('tum hi ho'); time.sleep(2); screen('04-typing'); typ('\ue007'); time.sleep(5); shot('05-results'); log(js(STATE))
 def play():
+    js('__p.splice(0)')
     tap(200,js('return innerHeight')>560 and 514 or 480)
     for i in range(6):
         time.sleep(2.5); log(js(STATE))
-        if i in(0,2,5): screen(f'06-play{i}')
+        if i in(0,5): screen(f'06-play{i}')
+    log(js('return JSON.stringify(__p)'))
 def next_():
     # Without a touch on the video itself: does the next song start?
     h=js('return document.getElementById("dayan-stage").getBoundingClientRect().bottom'); w=js('return innerWidth')
