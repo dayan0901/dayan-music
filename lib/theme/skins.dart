@@ -87,6 +87,43 @@ enum AppSkin {
     coverRadius: 24,
     pillRadius: 26,
     miniPlayerRadius: 26,
+  ),
+  aurora(
+    label: 'Aurora',
+    paletteId: 'aurora',
+    tileRadius: 18,
+    coverRadius: 26,
+    pillRadius: 28,
+    miniPlayerRadius: 28,
+  ),
+  dusk(
+    label: 'Dusk',
+    paletteId: 'dusk',
+    headingFont: 'DMSerifDisplay',
+    tileRadius: 14,
+    coverRadius: 18,
+    pillRadius: 24,
+    miniPlayerRadius: 22,
+  ),
+  galaxy(
+    label: 'Galaxy',
+    paletteId: 'cosmos',
+    headingFont: 'Orbitron',
+    headingScale: 0.78,
+    tileRadius: 22,
+    coverRadius: 100,
+    pillRadius: 28,
+    miniPlayerRadius: 32,
+  ),
+  pop(
+    label: 'Pop',
+    paletteId: 'pop',
+    headingFont: 'SpaceMono',
+    headingScale: 0.84,
+    tileRadius: 10,
+    coverRadius: 10,
+    pillRadius: 12,
+    miniPlayerRadius: 14,
   );
 
   const AppSkin({
@@ -166,6 +203,44 @@ enum AppSkin {
           ],
         ),
         border: Border.all(color: colors.primary.withValues(alpha: 0.32)),
+      ),
+      AppSkin.aurora => BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          colors: [
+            Color.lerp(
+              colors.surfaceContainerHigh,
+              colors.primary,
+              0.1,
+            )!.withValues(alpha: 0.78),
+            Color.lerp(
+              colors.surfaceContainerHigh,
+              colors.tertiary,
+              0.1,
+            )!.withValues(alpha: 0.78),
+          ],
+        ),
+      ),
+      AppSkin.dusk => BoxDecoration(
+        borderRadius: borderRadius,
+        color: Color.lerp(
+          colors.surfaceContainerHigh,
+          colors.primary,
+          0.06,
+        )!.withValues(alpha: 0.86),
+      ),
+      AppSkin.galaxy => BoxDecoration(
+        borderRadius: borderRadius,
+        color: colors.surfaceContainer.withValues(alpha: 0.8),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.22)),
+      ),
+      AppSkin.pop => BoxDecoration(
+        borderRadius: borderRadius,
+        color: colors.surfaceContainerHigh,
+        border: Border.all(color: colors.onSurface, width: 2),
+        boxShadow: [
+          BoxShadow(color: colors.primary, offset: const Offset(3, 3)),
+        ],
       ),
       AppSkin.dayan || AppSkin.vinyl => BoxDecoration(
         borderRadius: borderRadius,

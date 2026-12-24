@@ -28,12 +28,14 @@ import 'package:flutter/widgets.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:http/http.dart' as http;
 import 'package:musify/main.dart' show logger;
+import 'package:musify/services/content_filter.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/lyrics_manager.dart';
 import 'package:musify/services/network_quality.dart';
 import 'package:musify/services/playlists_manager.dart';
+import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/taste_feedback.dart';
@@ -164,13 +166,16 @@ Future<List<String>> _findOtherUploads(String songId, Map? song) async {
 }
 
 /// A recommendation in the form the rest of the app uses.
-Map<String, dynamic> relatedSongLayout(RelatedSong song) => songLayoutFrom(
-  id: song.id,
-  videoTitle: song.title,
-  author: song.artist,
-  artistId: song.artistId,
-  duration: song.duration,
-);
+Map<String, dynamic> relatedSongLayout(RelatedSong song) => {
+  ...songLayoutFrom(
+    id: song.id,
+    videoTitle: song.title,
+    author: song.artist,
+    artistId: song.artistId,
+    duration: song.duration,
+  ),
+  if (song.isExplicit) 'isExplicit': true,
+};
 
 /// Returns a cached song URL if present and still valid.
 Future<String?> _getCachedSongUrl(
@@ -224,12 +229,22 @@ Future<void> prepareSongs(Iterable<dynamic> songs, {int count = 3}) async {
 Future<List> fetchSongsList(String searchQuery) async {
   try {
     // If not in cache, perform the search
+    final marked = hideExplicit.value
+        ? songEngine
+              .explicitSongs(searchQuery)
+              .timeout(const Duration(seconds: 6))
+              .catchError(
+                (_) => const <({String id, String title, String artist})>[],
+              )
+        : null;
     final List<Video> searchResults = await ytClient.search.search(searchQuery);
     final songsList = searchResults
         .map((video) => returnSongLayout(0, video))
         .toList();
 
-    return songsList;
+    return marked == null
+        ? songsList
+        : withoutExplicit(songsList, await marked);
   } catch (e, stackTrace) {
     logger.log('Error in fetchSongsList', error: e, stackTrace: stackTrace);
     return [];
@@ -793,6 +808,7 @@ Future<Map<String, dynamic>?> getSimilarSong(
     for (final video in await songEngine.related(songYtId)) {
       if (!_hasSongLength(video.duration)) continue;
       final candidate = relatedSongLayout(video);
+      if (isFilteredOut(candidate)) continue;
       if (!excludedYtIds.contains(candidate['ytid']?.toString())) {
         return candidate;
       }

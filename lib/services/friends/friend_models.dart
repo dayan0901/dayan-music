@@ -20,8 +20,9 @@
  */
 
 import 'package:flutter/foundation.dart';
+import 'package:musify/services/friends/friend_files.dart';
 
-enum MessageKind { text, song, playlist }
+enum MessageKind { text, song, playlist, photo, voice }
 
 /// One entry of a chat.
 @immutable
@@ -33,6 +34,7 @@ class ChatMessage {
     required this.sentAt,
     this.text = '',
     this.songs = const [],
+    this.file,
     this.isDelivered = false,
     this.lastTry,
   });
@@ -43,6 +45,12 @@ class ChatMessage {
     final sentAt = map['sentAt'];
     if (kind == null || map['id'] is! String || sentAt is! int) return null;
     final songs = map['songs'];
+    final file = FriendFile.fromMap(map['file']);
+    final isFile = kind == MessageKind.photo || kind == MessageKind.voice;
+    if (isFile &&
+        (file == null || !FriendFileStore.isSafe(map['id'] as String))) {
+      return null;
+    }
     return ChatMessage(
       id: map['id'] as String,
       isMine: map['isMine'] == true,
@@ -52,6 +60,7 @@ class ChatMessage {
       songs: songs is List
           ? songs.whereType<Map>().map(expandSong).nonNulls.toList()
           : const [],
+      file: isFile ? file : null,
       isDelivered: map['isDelivered'] == true,
       lastTry: map['lastTry'] is int
           ? DateTime.fromMillisecondsSinceEpoch(map['lastTry'] as int)
@@ -68,17 +77,27 @@ class ChatMessage {
   final String text;
   final List<Map> songs;
 
+  /// Set for photos and voice messages.
+  final FriendFile? file;
+
+  bool get isPhoto => kind == MessageKind.photo;
+
   /// Whether the friend's phone confirmed it.
   final bool isDelivered;
   final DateTime? lastTry;
 
-  ChatMessage copyWith({bool? isDelivered, DateTime? lastTry}) => ChatMessage(
+  ChatMessage copyWith({
+    bool? isDelivered,
+    DateTime? lastTry,
+    FriendFile? file,
+  }) => ChatMessage(
     id: id,
     isMine: isMine,
     kind: kind,
     sentAt: sentAt,
     text: text,
     songs: songs,
+    file: file ?? this.file,
     isDelivered: isDelivered ?? this.isDelivered,
     lastTry: lastTry ?? this.lastTry,
   );
@@ -90,6 +109,7 @@ class ChatMessage {
     'sentAt': sentAt.millisecondsSinceEpoch,
     'text': text,
     'songs': songs.map(compactSong).toList(),
+    'file': file?.toMap(),
     'isDelivered': isDelivered,
     'lastTry': lastTry?.millisecondsSinceEpoch,
   };

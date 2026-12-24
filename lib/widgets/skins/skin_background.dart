@@ -26,7 +26,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/theme/skins.dart';
+import 'package:musify/widgets/skins/moving_glow.dart';
 import 'package:musify/widgets/skins/nimi_decor.dart';
+import 'package:musify/widgets/skins/scenes.dart';
 
 /// The backdrop of the home screen and the player for the chosen look.
 class SkinBackground extends StatelessWidget {
@@ -80,9 +82,13 @@ class SkinBackground extends StatelessWidget {
                 const DriftingHearts(),
               ],
             ),
+            AppSkin.aurora => const MovingGlow(),
+            AppSkin.dusk => const DuskSky(),
+            AppSkin.galaxy => const StarrySky(),
+            AppSkin.pop => const ComicDots(),
             AppSkin.dayan || AppSkin.minimal => const SizedBox.shrink(),
           },
-          child,
+          if (skin == AppSkin.nimi) TouchHearts(child: child) else child,
         ],
       ),
     );

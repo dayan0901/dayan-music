@@ -1,8 +1,10 @@
 package com.gokadzev.musify
 
+import android.Manifest
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.speech.RecognizerIntent
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -12,6 +14,7 @@ import io.flutter.plugin.common.MethodChannel
 /** Connects the Dart side to [NativeBridge] and shows the speech dialog. */
 class MainActivity : AudioServiceActivity() {
     private var pendingResult: MethodChannel.Result? = null
+    private var microphoneAnswer: ((Boolean) -> Unit)? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -70,7 +73,34 @@ class MainActivity : AudioServiceActivity() {
         pendingResult = null
     }
 
+    fun askForMicrophone(answer: (Boolean) -> Unit) {
+        val permission = Manifest.permission.RECORD_AUDIO
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            answer(true)
+            return
+        }
+        microphoneAnswer?.invoke(false)
+        microphoneAnswer = answer
+        requestPermissions(arrayOf(permission), MICROPHONE_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        if (requestCode != MICROPHONE_REQUEST) {
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+            return
+        }
+        microphoneAnswer?.invoke(
+            grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED,
+        )
+        microphoneAnswer = null
+    }
+
     private companion object {
+        const val MICROPHONE_REQUEST = 7302
         const val VOICE_REQUEST = 7301
     }
 }

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Listen together in Dayan</title>
+<meta name="description" content="Your friend wants to listen to music with you in Dayan.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Let’s listen to music together">
+<meta property="og:description" content="Open this link to add your friend in Dayan.">
+<meta property="og:image" content="https://dayan0901.github.io/dayan-music/images/banner.png">
+<meta name="theme-color" content="#1fdb64">
+<link rel="icon" href="../images/logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<style>
+.invite{min-height:100svh;display:grid;align-content:center;padding:2rem clamp(1.25rem,6vw,5rem);max-width:44rem}
+.invite .brand{margin-bottom:2.4rem}
+.invite h1{font-size:clamp(2.9rem,10vw,5.6rem)}
+.invite .lead{margin-top:1.3rem}
+.invite .download{margin-top:2rem;text-align:center}
+.steps{list-style:none;counter-reset:s;padding:0;margin:2.2rem 0 0;display:grid;gap:.9rem;font-size:1.125rem}
+.steps li{counter-increment:s;display:grid;grid-template-columns:2rem 1fr;gap:.6rem}
+.steps li::before{content:counter(s);font-weight:800;font-size:1.4rem;line-height:1.25}
+.steps button{font:inherit;font-weight:600;color:inherit;background:none;border:2px solid;border-radius:20px;padding:.25rem .9rem;margin-top:.4rem;cursor:pointer}
+code{font-family:"Space Mono",monospace;font-size:.95em;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="invite">
+  <a class="brand" href="../"><img src="../images/logo.svg" alt="" width="40" height="40">Dayan</a>
+
+  <section id="ready" hidden>
+    <h1>Your friend is waiting</h1>
+    <p class="lead">Open the invitation in Dayan. Then you can chat, send songs and hear the same song at the same moment.</p>
+    <a class="download" id="open" href="#">Open in Dayan</a>
+    <ol class="steps">
+      <li><span>No Dayan on this phone yet? <a href="../#install">Download it here</a>, and introduce yourself in the app.</span></li>
+      <li><span>Come back to this page and tap “Open in Dayan”.</span></li>
+      <li><span>Nothing happens? In the app, open Friends, tap “I have a code”, and enter <code id="code"></code><br><button type="button" id="copy">Copy the code</button></span></li>
+    </ol>
+  </section>
+
+  <section id="broken" hidden>
+    <h1>This link is not complete</h1>
+    <p class="lead">Ask your friend to send it again from Dayan: Friends, then “Invite with a link”.</p>
+    <a class="download" href="../">See what Dayan is</a>
+  </section>
+</main>
+<script>
+// The code stands behind the #, so it never leaves this phone.
+const match = decodeURIComponent(location.hash).toUpperCase()
+  .match(/DAYAN(?:-[A-HJ-NP-Z2-9]{5}){4}/);
+const show = (id) => { document.getElementById(id).hidden = false; };
+if (!match) {
+  show('broken');
+} else {
+  const code = match[0];
+  const open = document.getElementById('open');
+  document.getElementById('code').textContent = code;
+  // Chrome leads to this page again when the app is missing.
+  open.href = /android/i.test(navigator.userAgent)
+    ? `intent://join/${code}#Intent;scheme=dayan;package=app.lehar.music;` +
+      `S.browser_fallback_url=${encodeURIComponent(new URL('../#install', location.href))};end`
+    : `dayan://join/${code}`;
+  document.getElementById('copy').addEventListener('click', async (event) => {
+    await navigator.clipboard.writeText(code);
+    event.target.textContent = 'Copied';
+  });
+  show('ready');
+}
+</script>
+</body>
+</html>

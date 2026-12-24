@@ -12,7 +12,7 @@ flowchart LR
   Taste --> Engine
   Engine --> YT[(YouTube)]
   Repair[Online repair] -->|signed settings| Engine
-  Friends -->|encrypted| Relay[(ntfy relay)]
+  Friends -->|encrypted| Relay[(ntfy relays)]
   Friends -->|listen together| Player
   Player --> Files[(Downloads)]
 ```
@@ -58,13 +58,22 @@ safe:
 
 Two phones, no accounts, and no server of our own.
 
-1. One phone shows a **one-time code** with 100 random bits.
+1. One phone creates a link with a **one-time code** of 100 random bits.
 2. The code leads both to the same mailbox, where they exchange X25519 public
    keys. HKDF turns the shared secret into a key for AES-256-GCM and the name
    of a new mailbox.
-3. Messages are compressed, encrypted, and passed through an
-   [ntfy](https://ntfy.sh) relay, which sees only a random name and unreadable
+3. Messages are compressed, encrypted, and passed through
+   [ntfy](https://ntfy.sh) relays, which see only a random name and unreadable
    bytes. Receipts make sure that lost messages are sent again.
+
+Free relays limit how much one internet address may send, and on mobile
+networks thousands of phones share an address. So phones listen on several
+relays and send through two that have room. A phone that wants to join knocks
+until it is answered, as the other one may just be asleep.
+
+**Photos and voices** are encrypted with a key of their own, uploaded as a file
+and loaded only when the friend asks for it. If the relay has already deleted
+the file, the friend's phone is asked to send it again.
 
 **Listening together:** one phone leads. It sends its position only when
 something changes. The other works out the difference between the two clocks and

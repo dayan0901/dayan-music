@@ -29,6 +29,7 @@ import 'package:musify/theme/skins.dart';
 import 'package:musify/widgets/now_playing/song_like_button.dart';
 import 'package:musify/widgets/skins/nimi_decor.dart';
 import 'package:musify/widgets/skins/playing_builder.dart';
+import 'package:musify/widgets/skins/scenes.dart';
 import 'package:musify/widgets/song_artwork.dart';
 
 /// The big artwork of the player, drawn in the style of [skin].
@@ -122,6 +123,14 @@ class SkinArtwork extends StatelessWidget {
         );
       case AppSkin.nimi:
         return NimiFrame(size: size, cover: cover(size * 0.8, size * 0.09));
+      case AppSkin.aurora:
+        return AuroraFrame(size: size, cover: cover(size - 20, 38));
+      case AppSkin.dusk:
+        return SunCover(size: size, cover: cover(size, 0));
+      case AppSkin.galaxy:
+        return PlanetCover(size: size, cover: cover(size * 0.72, 0));
+      case AppSkin.pop:
+        return StickerCover(size: size, cover: cover(size * 0.74, 8));
       case AppSkin.minimal:
         return SizedBox(
           width: size,

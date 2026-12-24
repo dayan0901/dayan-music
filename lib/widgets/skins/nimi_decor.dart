@@ -303,6 +303,137 @@ class DriftingHearts extends StatelessWidget {
   }
 }
 
+/// Hearts that fly up from wherever the user touches the background.
+class TouchHearts extends StatefulWidget {
+  const TouchHearts({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<TouchHearts> createState() => _TouchHeartsState();
+}
+
+class _TouchHeartsState extends State<TouchHearts>
+    with SingleTickerProviderStateMixin {
+  static const _lifetime = Duration(milliseconds: 1300);
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _lifetime,
+  );
+  Offset _origin = Offset.zero;
+  Offset? _touchedAt;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) => _touchedAt = event.localPosition,
+      onPointerUp: (event) {
+        final start = _touchedAt;
+        // Only for taps: hearts at every scroll would be too much.
+        if (start == null ||
+            (event.localPosition - start).distance > 12 ||
+            MediaQuery.disableAnimationsOf(context)) {
+          return;
+        }
+        _origin = event.localPosition;
+        _controller.forward(from: 0);
+      },
+      child: Stack(
+        fit: StackFit.passthrough,
+        children: [
+          widget.child,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (_, _) => CustomPaint(
+                    painter: _controller.isAnimating
+                        ? _TouchPainter(
+                            _controller.value,
+                            _origin,
+                            colors.primary,
+                            colors.tertiary,
+                          )
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TouchPainter extends CustomPainter {
+  const _TouchPainter(this.value, this.origin, this.color, this.shine);
+
+  final double value;
+  final Offset origin;
+  final Color color;
+  final Color shine;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; i < 7; i++) {
+      final angle = -math.pi / 2 + (i - 3) * 0.34;
+      final reach = (54 + 22 * (i % 3)) * Curves.easeOut.transform(value);
+      final center =
+          origin +
+          Offset(math.cos(angle), math.sin(angle)) * reach +
+          Offset(math.sin(value * 6 + i) * 5, -30 * value * value);
+      canvas.drawPath(
+        heartPath(Rect.fromCircle(center: center, radius: 5 + (i % 3) * 2.5)),
+        Paint()
+          ..color = (i.isEven ? color : shine).withValues(
+            alpha: (1 - value) * 0.9,
+          ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TouchPainter old) => old.value != value;
+}
+
+/// Lets a button beat like a heart while music plays.
+class Heartbeat extends StatelessWidget {
+  const Heartbeat({super.key, required this.isActive, required this.child});
+
+  final bool isActive;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LoopingAnimation(
+    isActive: isActive,
+    period: const Duration(milliseconds: 1500),
+    child: child,
+    builder: (context, value, child) {
+      // Two quick beats, then a rest.
+      double beat(double at) {
+        final distance = (value - at).abs();
+        return distance < 0.09 ? math.cos(distance / 0.09 * math.pi / 2) : 0;
+      }
+
+      return Transform.scale(
+        scale: isActive ? 1 + 0.07 * beat(0.12) + 0.05 * beat(0.32) : 1,
+        child: child,
+      );
+    },
+  );
+}
+
 class _DriftPainter extends CustomPainter {
   const _DriftPainter(this.value, this.color, this.shine);
 
@@ -354,6 +485,55 @@ class _DriftPainter extends CustomPainter {
           );
       }
       canvas.restore();
+    }
+
+    _paintButterflies(canvas, size);
+  }
+
+  /// Two butterflies that wander across the page.
+  void _paintButterflies(Canvas canvas, Size size) {
+    for (var i = 0; i < 2; i++) {
+      final time = (value + i * 0.5) % 1;
+      final turn = time * 2 * math.pi;
+      final x = (i.isEven ? time : 1 - time) * (size.width + 80) - 40;
+      final y =
+          size.height * (0.22 + i * 0.4) +
+          math.sin(turn * 3) * 34 +
+          math.sin(turn * 7) * 9;
+      // Wings close and open several times a second.
+      final wing = 0.35 + 0.65 * math.sin(value * 2 * math.pi * 60 + i).abs();
+      final tone = i.isEven ? shine : color;
+
+      canvas
+        ..save()
+        ..translate(x, y)
+        ..rotate((i.isEven ? 0.5 : -0.5) + math.sin(turn * 3) * 0.2);
+      for (final side in [-1.0, 1.0]) {
+        canvas
+          ..save()
+          ..scale(side * wing, 1)
+          ..drawPath(
+            Path()
+              ..moveTo(0, 0)
+              ..cubicTo(6, -15, 21, -14, 17, -3)
+              ..cubicTo(15, 3, 6, 3, 0, 1)
+              ..cubicTo(8, 4, 14, 9, 9, 13)
+              ..cubicTo(5, 15, 1, 8, 0, 3)
+              ..close(),
+            Paint()..color = tone.withValues(alpha: 0.6),
+          )
+          ..restore();
+      }
+      canvas
+        ..drawLine(
+          const Offset(0, -5),
+          const Offset(0, 8),
+          Paint()
+            ..color = Colors.white.withValues(alpha: 0.7)
+            ..strokeWidth = 1.6
+            ..strokeCap = StrokeCap.round,
+        )
+        ..restore();
     }
   }
 

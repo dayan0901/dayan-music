@@ -25,11 +25,14 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/utilities/formatter.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
+import 'package:musify/widgets/skins/playing_builder.dart';
 
 class QueueWidget extends StatefulWidget {
   const QueueWidget({super.key, this.isBottomSheet = false});
@@ -75,8 +78,9 @@ class _QueueWidgetState extends State<QueueWidget> {
       if (!_scrollController.hasClients) return;
       final currentIndex = audioHandler.currentQueueIndex;
       if (currentIndex <= 0) return;
-      const estimatedItemHeight = 68.0;
-      const topPadding = 4.0;
+      const estimatedItemHeight = _rowHeight;
+      // Leaves the song before it in view.
+      const topPadding = 4.0 - _rowHeight;
       final targetOffset = currentIndex * estimatedItemHeight + topPadding;
       final clampedOffset = targetOffset.clamp(
         0.0,
@@ -133,7 +137,20 @@ class _QueueWidgetState extends State<QueueWidget> {
     );
   }
 
+  /// How many songs still come, and how long they take together.
+  String _describeRest(BuildContext context) {
+    final rest = _queue.skip(audioHandler.currentQueueIndex + 1);
+    final seconds = rest.fold<int>(
+      0,
+      (sum, song) =>
+          sum + (song['duration'] is int ? song['duration'] as int : 0),
+    );
+    final count = context.l10n!.songsLeft(rest.length);
+    return seconds < 60 ? count : '$count, ${formatDuration(seconds)}';
+  }
+
   Future<void> _shuffleQueue() async {
+    unawaited(HapticFeedback.lightImpact());
     await audioHandler.shuffleQueue();
     if (mounted && _scrollController.hasClients) {
       unawaited(
@@ -178,12 +195,14 @@ class _QueueWidgetState extends State<QueueWidget> {
           Container(
             padding: EdgeInsets.all(compact ? 8 : 10),
             decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
+              gradient: LinearGradient(
+                colors: [colorScheme.primary, colorScheme.tertiary],
+              ),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               FluentIcons.apps_list_24_regular,
-              color: colorScheme.onPrimaryContainer,
+              color: colorScheme.onPrimary,
               size: compact ? 20.0 : 22.0,
             ),
           ),
@@ -207,7 +226,7 @@ class _QueueWidgetState extends State<QueueWidget> {
                 ),
                 if (_queue.isNotEmpty)
                   Text(
-                    '${_queue.length} ${context.l10n!.songs.toLowerCase()}',
+                    _describeRest(context),
                     style: compact
                         ? TextStyle(
                             color: colorScheme.onSurfaceVariant,
@@ -304,10 +323,12 @@ class _QueueWidgetState extends State<QueueWidget> {
     );
   }
 
-  String _queueEntryKey(Map song, int index) {
-    final entryId = song['queueEntryId']?.toString() ?? song['ytid'];
-    return '${entryId}_$index';
-  }
+  /// Stays the same while a song moves, so that its row can glide to its new
+  /// place instead of being built again.
+  String _queueEntryKey(Map song, int index) =>
+      song['queueEntryId']?.toString() ?? '${song['ytid']}_$index';
+
+  static const _rowHeight = 66.0;
 
   Widget _buildList(
     BuildContext context,
@@ -317,6 +338,9 @@ class _QueueWidgetState extends State<QueueWidget> {
   }) {
     return ReorderableListView.builder(
       scrollController: _scrollController,
+      itemExtent: _rowHeight,
+      onReorderStart: (_) => unawaited(HapticFeedback.mediumImpact()),
+      onReorderEnd: (_) => unawaited(HapticFeedback.lightImpact()),
       buildDefaultDragHandles: false,
       padding: const EdgeInsets.only(top: 4, bottom: 24, left: 8, right: 8),
       itemCount: _queue.length,
@@ -338,11 +362,24 @@ class _QueueWidgetState extends State<QueueWidget> {
         );
         audioHandler.reorderQueueById(movingId, actualIndex);
       },
-      proxyDecorator: (child, index, animation) => Material(
-        elevation: 8,
-        color: colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(14),
-        shadowColor: colorScheme.shadow.withValues(alpha: 0.35),
+      proxyDecorator: (child, index, animation) => AnimatedBuilder(
+        animation: animation,
+        builder: (context, child) {
+          final lift = Curves.easeOut.transform(animation.value);
+          return Transform.scale(
+            scale: 1 + 0.03 * lift,
+            child: Transform.rotate(
+              angle: -0.008 * lift,
+              child: Material(
+                elevation: 14 * lift,
+                color: colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(16),
+                shadowColor: colorScheme.primary.withValues(alpha: 0.5),
+                child: child,
+              ),
+            ),
+          );
+        },
         child: child,
       ),
       itemBuilder: (context, index) {
@@ -355,6 +392,7 @@ class _QueueWidgetState extends State<QueueWidget> {
           index: index,
           queueEntryId: queueEntryId,
           isCurrentSong: isCurrentSong,
+          position: currentIndex < 0 ? index + 1 : index - currentIndex,
           colorScheme: colorScheme,
           onTap: () {
             audioHandler.skipToSong(index);
@@ -389,6 +427,7 @@ class QueueTile extends StatelessWidget {
     required this.index,
     required this.queueEntryId,
     required this.isCurrentSong,
+    required this.position,
     required this.colorScheme,
     required this.onTap,
     required this.onDismissed,
@@ -399,6 +438,9 @@ class QueueTile extends StatelessWidget {
   final int index;
   final String queueEntryId;
   final bool isCurrentSong;
+
+  /// Songs until this one plays; negative for songs that were played.
+  final int position;
   final ColorScheme colorScheme;
   final VoidCallback onTap;
   final VoidCallback onDismissed;
@@ -421,88 +463,131 @@ class QueueTile extends StatelessWidget {
         alignment: Alignment.centerRight,
         colorScheme: colorScheme,
       ),
-      child: Material(
-        color: isCurrentSong
-            ? colorScheme.primaryContainer.withValues(alpha: 0.45)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          splashColor: Colors.transparent,
-          highlightColor: colorScheme.onSurface.withValues(alpha: 0.06),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            child: Row(
-              children: [
-                _ArtworkThumbnail(
-                  song: song,
-                  size: _artSize,
-                  radius: _artRadius,
-                  colorScheme: colorScheme,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 300),
+        opacity: position < 0 ? 0.45 : 1,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.symmetric(vertical: 2),
+          decoration: isCurrentSong
+              ? BoxDecoration(
+                  borderRadius: BorderRadius.circular(_radius),
+                  gradient: LinearGradient(
+                    colors: [
+                      colorScheme.primary.withValues(alpha: 0.3),
+                      colorScheme.tertiary.withValues(alpha: 0.1),
+                    ],
+                  ),
+                )
+              : BoxDecoration(borderRadius: BorderRadius.circular(_radius)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(_radius),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 10),
+                child: Row(
+                  children: [
+                    _buildCover(),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildTitles()),
+                    if (_length case final length?)
                       Text(
-                        song['title']?.toString() ?? '',
-                        style: TextStyle(
-                          color: isCurrentSong
-                              ? colorScheme.primary
-                              : colorScheme.onSurface,
-                          fontSize: 14,
-                          fontWeight: isCurrentSong
-                              ? FontWeight.w600
-                              : FontWeight.w500,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        song['artist']?.toString() ?? '',
+                        length,
                         style: TextStyle(
                           color: colorScheme.onSurfaceVariant,
                           fontSize: 12,
-                          fontWeight: FontWeight.w400,
+                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (isCurrentSong) ...[
-                  Icon(
-                    FluentIcons.music_note_2_24_regular,
-                    color: colorScheme.primary,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                ReorderableDragStartListener(
-                  index: index,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 14,
+                    ReorderableDragStartListener(
+                      index: index,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 16,
+                        ),
+                        child: Icon(
+                          FluentIcons.re_order_24_regular,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                    child: Icon(
-                      FluentIcons.re_order_24_regular,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
       ),
     );
   }
+
+  static const double _radius = 16;
+
+  String? get _length {
+    final seconds = song['duration'];
+    return seconds is int && seconds > 0 ? formatDuration(seconds) : null;
+  }
+
+  /// The cover, with moving bars on the song that plays.
+  Widget _buildCover() => SizedBox.square(
+    dimension: _artSize,
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        _ArtworkThumbnail(
+          song: song,
+          size: _artSize,
+          radius: _artRadius,
+          colorScheme: colorScheme,
+        ),
+        if (isCurrentSong)
+          Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.black.withValues(alpha: 0.5),
+              borderRadius: BorderRadius.circular(_artRadius),
+            ),
+            child: PlayingBuilder(
+              builder: (_, isPlaying) => MusicBars(
+                color: colorScheme.primary,
+                size: const Size(22, 20),
+                isActive: isPlaying,
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _buildTitles() => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      AnimatedDefaultTextStyle(
+        duration: const Duration(milliseconds: 300),
+        style: TextStyle(
+          fontFamily: 'Outfit',
+          color: isCurrentSong ? colorScheme.primary : colorScheme.onSurface,
+          fontSize: 15,
+          fontWeight: isCurrentSong ? FontWeight.w700 : FontWeight.w500,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        child: Text(song['title']?.toString() ?? ''),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        song['artist']?.toString() ?? '',
+        style: TextStyle(color: colorScheme.onSurfaceVariant, fontSize: 12.5),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ],
+  );
 }
 
 class _ArtworkThumbnail extends StatelessWidget {

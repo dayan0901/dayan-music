@@ -2,6 +2,14 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.0 (10.14.0)
+- Friends connect reliably, also on mobile networks
+- Invite with a link; photos and voice messages
+- Ask Dayan: mixes, artists, playlists, podcasts and your listening
+- Welcome pages, and a filter for explicit songs that is on under 18
+- Themes Aurora, Dusk, Galaxy and Pop; livelier lyrics and Nimi
+- Smoother queue, and search that knows your taste
+
 ## 5.6 (10.13.2)
 - Works on every phone with Android 7 or newer, also 32-bit ones, which said
   “app not compatible with your phone”

@@ -23,6 +23,7 @@ import 'dart:async';
 
 import 'package:musify/main.dart';
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/content_filter.dart';
 import 'package:musify/services/mood_mixes.dart';
 import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/taste_feedback.dart';
@@ -260,6 +261,7 @@ List<int> rankSongCandidates(String query, List<SongCandidate> candidates) {
 
 Future<List<Video>> _search(String query) async =>
     (await ytClient.search.search(query).timeout(const Duration(seconds: 15)))
+        .where((video) => !isFilteredOut({'title': video.title}))
         .toList();
 
 SongCandidate _candidate(Video video) =>

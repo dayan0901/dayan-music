@@ -86,6 +86,7 @@ class _AppPlayer implements SharedPlayer {
 
 bool _isStarted = false;
 Timer? _backgroundTimer;
+DateTime? _hiddenAt;
 
 /// Called once when the app starts.
 void startFriends() {
@@ -105,6 +106,8 @@ void startFriends() {
       MessageKind.text => message.text,
       MessageKind.song => '🎵 ${message.songs.firstOrNull?['title'] ?? ''}',
       MessageKind.playlist => '🎶 ${message.text}',
+      MessageKind.photo => '📷',
+      MessageKind.voice => '🎤',
     };
     showToast(NavigationManager().context, '${friend.name}: $text');
   });
@@ -116,9 +119,16 @@ void startFriends() {
 void onFriendsVisibilityChange({required bool isVisible}) {
   _backgroundTimer?.cancel();
   if (isVisible) {
-    unawaited(friendsService.start());
+    final away = DateTime.now().difference(_hiddenAt ?? DateTime.now());
+    _hiddenAt = null;
+    unawaited(
+      away > const Duration(seconds: 5)
+          ? friendsService.refresh()
+          : friendsService.start(),
+    );
     return;
   }
+  _hiddenAt ??= DateTime.now();
   _backgroundTimer = Timer(const Duration(seconds: 45), () {
     if (listenTogether.session == null) unawaited(friendsService.stop());
   });

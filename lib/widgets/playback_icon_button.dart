@@ -88,7 +88,7 @@ Widget buildPlaybackIconButton(
       final skin = appSkin.value;
       final isKey = skin == AppSkin.cassette;
 
-      return RawMaterialButton(
+      final button = RawMaterialButton(
         elevation: 0,
         onPressed: onPressed,
         fillColor: switch (skin) {
@@ -123,6 +123,9 @@ Widget buildPlaybackIconButton(
         materialTapTargetSize: MaterialTapTargetSize.padded,
         child: Semantics(label: semanticLabel, button: true, child: iconWidget),
       );
+      return skin == AppSkin.nimi
+          ? Heartbeat(isActive: isPlaying, child: button)
+          : button;
     },
   );
 }

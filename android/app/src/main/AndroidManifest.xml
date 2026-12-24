@@ -5,6 +5,9 @@
 
     <!-- Permissions -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Voice messages to a friend; asked for at the first recording. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Local Sync discovery -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
@@ -88,6 +91,22 @@
                     android:scheme="musify"
                     android:host="playlist"
                     android:pathPattern="/custom/.*" />
+            </intent-filter>
+            <!-- Links that invite a friend. The website opens the first one; the
+                 second opens the app at once where Android trusts the site. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="dayan" android:host="join" />
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="dayan0901.github.io" />
+                <data android:pathPrefix="/dayan-music/join" />
             </intent-filter>
             <!-- Intent filter for handling text sharing -->
             <intent-filter>

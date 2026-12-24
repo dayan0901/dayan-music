@@ -28,6 +28,7 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/local_sync_page.dart';
 import 'package:musify/screens/search_page.dart';
+import 'package:musify/screens/welcome/welcome_page.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -35,6 +36,7 @@ import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/local_sync_service.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
+import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/recent_searches.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -112,10 +114,28 @@ class SettingsPage extends StatelessWidget {
           icon: FluentIcons.options_24_filled,
         ),
         CustomBar(
+          context.l10n!.aboutYou,
+          FluentIcons.person_24_regular,
+          description: context.l10n!.aboutYouDescription,
+          borderRadius: commonCustomBarRadiusFirst,
+          onTap: () => showWelcome(context),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: hideExplicit,
+          builder: (context, isHidden, _) => CustomBar(
+            context.l10n!.hideExplicit,
+            FluentIcons.shield_checkmark_24_regular,
+            description: context.l10n!.hideExplicitDescription,
+            trailing: Switch(
+              value: isHidden,
+              onChanged: (value) => setHideExplicit(isHidden: value),
+            ),
+          ),
+        ),
+        CustomBar(
           context.l10n!.appearance,
           FluentIcons.color_24_regular,
           description: context.l10n!.appearanceDescription,
-          borderRadius: commonCustomBarRadiusFirst,
           onTap: () => context.push('/settings/appearance'),
         ),
         CustomBar(
@@ -531,6 +551,7 @@ class SettingsPage extends StatelessWidget {
                 );
                 await audioHandler.setRepeatMode(repeatNotifier.value);
                 reloadAppearanceFromStorage();
+                reloadProfile();
                 await audioHandler.applyAudioOptions();
                 if (context.mounted) {
                   await Musify.updateAppState(

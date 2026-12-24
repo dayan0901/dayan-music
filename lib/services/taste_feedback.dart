@@ -23,6 +23,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:musify/services/content_filter.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/taste_profile.dart';
 
@@ -57,7 +58,8 @@ class TasteFeedback {
   };
 
   bool isHidden(dynamic song) =>
-      song is Map && songIds.contains(song['ytid']?.toString());
+      isFilteredOut(song) ||
+      (song is Map && songIds.contains(song['ytid']?.toString()));
 
   List<T> visible<T>(Iterable<T> songs) =>
       songs.where((song) => !isHidden(song)).toList();

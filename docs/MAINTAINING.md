@@ -27,8 +27,8 @@ repair key.
 ## Publishing a version
 
 1. Update `CHANGELOG.md` and `CITATION.cff`, and push the code.
-2. Under Releases, make a new release with a new tag (`v10.13.2`) and a short
-   title (`Dayan 5.6`), and attach the APK.
+2. Under Releases, make a new release with a new tag (`v10.14.0`) and a short
+   title (`Dayan 6.0`), and attach the APK.
 
 The website, `docs/index.html`, finds the newest release by itself: its button
 shows the title and downloads the first `.apk` file. It needs no change.

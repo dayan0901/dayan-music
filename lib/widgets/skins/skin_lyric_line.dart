@@ -148,6 +148,93 @@ class SkinLyricLine extends StatelessWidget {
               : line(sung, 250),
         );
 
+      case AppSkin.aurora:
+        // Lines sink into the dark the further away they are.
+        final fade = switch (distance.abs()) {
+          0 => 1.0,
+          1 => 0.5,
+          2 => 0.32,
+          _ => 0.2,
+        };
+        return grow(
+          from: 0.92,
+          AnimatedOpacity(
+            duration: time(450),
+            opacity: fade,
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) => LinearGradient(
+                colors: _isActive
+                    ? [
+                        Color.lerp(colors.primary, Colors.white, 0.35)!,
+                        Color.lerp(colors.tertiary, Colors.white, 0.35)!,
+                      ]
+                    : [color, color],
+              ).createShader(bounds),
+              child: line(style(inactive: 1), 350),
+            ),
+          ),
+        );
+
+      case AppSkin.dusk:
+        return AnimatedPadding(
+          duration: time(450),
+          curve: Curves.easeOutCubic,
+          padding: EdgeInsetsDirectional.only(
+            start: _isActive && textAlign != TextAlign.center ? 14 : 0,
+          ),
+          child: line(
+            style(
+              font: 'DMSerifDisplay',
+              weight: FontWeight.w400,
+              scale: 1.08,
+              active: Color.lerp(colors.primary, Colors.white, 0.45),
+              inactive: 0.4,
+            ),
+            450,
+          ),
+        );
+
+      case AppSkin.galaxy:
+        return grow(
+          from: 0.9,
+          line(
+            style(
+              inactive: distance.abs() == 1 ? 0.5 : 0.3,
+              active: Color.lerp(colors.tertiary, Colors.white, 0.6),
+              shadows: [
+                Shadow(
+                  color: colors.primary.withValues(alpha: _isActive ? 0.9 : 0),
+                  blurRadius: _isActive ? 22 : 0,
+                ),
+              ],
+            ),
+            400,
+          ),
+        );
+
+      case AppSkin.pop:
+        return grow(
+          from: 0.9,
+          curve: Curves.easeOutBack,
+          AnimatedContainer(
+            duration: time(260),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            decoration: BoxDecoration(
+              color: colors.primary.withValues(alpha: _isActive ? 1 : 0),
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.tertiary.withValues(alpha: _isActive ? 1 : 0),
+                  offset: const Offset(4, 4),
+                ),
+              ],
+            ),
+            child: line(style(active: colors.onPrimary), 200),
+          ),
+        );
+
       // The other looks keep their lyrics calm.
       case AppSkin.dayan ||
           AppSkin.glass ||

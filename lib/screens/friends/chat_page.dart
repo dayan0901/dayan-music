@@ -34,6 +34,8 @@ import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
+import 'package:musify/widgets/friends/chat_composer.dart';
+import 'package:musify/widgets/friends/chat_media.dart';
 import 'package:musify/widgets/playlist_artwork.dart';
 
 /// A chat with one friend.
@@ -47,8 +49,6 @@ class ChatPage extends StatefulWidget {
 }
 
 class _ChatPageState extends State<ChatPage> {
-  final _controller = TextEditingController();
-
   @override
   void initState() {
     super.initState();
@@ -64,15 +64,7 @@ class _ChatPageState extends State<ChatPage> {
     if (friendsService.openChatId == widget.friendId) {
       friendsService.openChatId = null;
     }
-    _controller.dispose();
     super.dispose();
-  }
-
-  void _send() {
-    final text = _controller.text;
-    if (text.trim().isEmpty) return;
-    _controller.clear();
-    unawaited(friendsService.sendText(widget.friendId, text));
   }
 
   void _sendCurrentSong() {
@@ -201,63 +193,11 @@ class _ChatPageState extends State<ChatPage> {
                         ),
                       ),
               ),
-              _buildComposer(colors),
+              ChatComposer(friendId: friend.id, onSendSong: _sendCurrentSong),
             ],
           ),
         );
       },
-    );
-  }
-
-  Widget _buildComposer(ColorScheme colors) {
-    final l10n = context.l10n!;
-    // The keyboard covers the mini player, so only one of them needs room.
-    final hasKeyboard = MediaQuery.viewInsetsOf(context).bottom > 0;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        8,
-        4,
-        8,
-        8 + (hasKeyboard ? 0 : MediaQuery.paddingOf(context).bottom),
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            tooltip: l10n.sendCurrentSong,
-            icon: Icon(
-              FluentIcons.music_note_2_24_filled,
-              color: colors.primary,
-            ),
-            onPressed: _sendCurrentSong,
-          ),
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              minLines: 1,
-              maxLines: 4,
-              maxLength: FriendsService.maxTextLength,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: l10n.messageHint,
-                counterText: '',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-              onSubmitted: (_) => _send(),
-              textInputAction: TextInputAction.send,
-            ),
-          ),
-          const SizedBox(width: 6),
-          IconButton.filled(
-            tooltip: l10n.send,
-            icon: const Icon(FluentIcons.send_24_filled),
-            onPressed: _send,
-          ),
-        ],
-      ),
     );
   }
 }
@@ -283,6 +223,16 @@ class _Bubble extends StatelessWidget {
       ),
       MessageKind.song => _SongCard(message.songs.firstOrNull, foreground),
       MessageKind.playlist => _PlaylistCard(message, foreground),
+      MessageKind.photo => PhotoCard(
+        friendId: friendId,
+        message: message,
+        foreground: foreground,
+      ),
+      MessageKind.voice => VoiceCard(
+        friendId: friendId,
+        message: message,
+        foreground: foreground,
+      ),
     };
 
     return Align(
