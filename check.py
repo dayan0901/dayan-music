@@ -62,30 +62,30 @@ def see(n):
 def home():
     w=js('return innerWidth'); see('before'); tap(w-40,24); time.sleep(5); see('skip'); screen('03-home')
     if '"profile"' not in str(call('POST',I+'/execute/async',{'script':DB,'args':[]})): tap(w-40,24); time.sleep(4); see('again'); screen('03-home')
-def search():
-    w,h=js('return [innerWidth,innerHeight]'); tap(w*.375,h-35); time.sleep(2); tap(190,108); time.sleep(1.5); typ('tum hi ho'); time.sleep(2); screen('04-typing'); typ('\ue007'); time.sleep(5); shot('05-results'); log(js(STATE))
 def play():
-    for y in(514,370,440):
-        tap(200,y); time.sleep(4); st=js(STATE); log(y,st)
-        if json.loads(st).get('id'): break
-    for i in range(6):
-        time.sleep(2.5); log(js(STATE))
-        if i in(0,5): screen(f'06-play{i}')
-def next_():
-    # Without a touch on the video itself: does the next song start?
-    h=js('return document.getElementById("dayan-stage").getBoundingClientRect().bottom'); w=js('return innerWidth')
-    tap(w-36,h-26)
-    for i in range(5): time.sleep(2.5); log('next',js(STATE))
-    screen('07-next')
+    tap(298,293); time.sleep(5); screen('04-list'); tap(114,433)
+    for i in range(8):
+        time.sleep(2.5); log('play',js(STATE))
+        if i in(1,7): screen(f'06-play{i}')
+def playing(): return json.loads(js(STATE)).get('state')==1
+def next_(n='next'):
+    # The end of a song: does the next one start by itself?
+    before=json.loads(js(STATE)).get('id')
+    js("const v=YT.get('dayan-video');dayanWeb.seek(Math.max(1,v.getDuration()-6))")
+    for i in range(9): time.sleep(2.5); log(n,js(STATE))
+    screen('07-'+n); log(n,'before',before,'after',json.loads(js(STATE)).get('id'))
 def touch():
     r=js("const s=document.getElementById('dayan-stage').getBoundingClientRect();return [s.x+s.width/2,s.y+s.height/2]"); tap(*r)
     for i in range(5): time.sleep(2.5); log('touch',js(STATE))
-    screen('08-touch'); next_()
+    screen('08-touch')
 def voice():
     log('mic',js('return typeof MediaRecorder+" "+MediaRecorder.isTypeSupported("audio/mp4")'))
 def full():
     r=js("const s=document.getElementById('dayan-stage').getBoundingClientRect();return [s.right+40,s.y+20]"); tap(*r); time.sleep(4); screen('09-full'); shot('09-full-page'); log('full',js(STATE))
-for n,f in (('go',go),('home',home),('search',search),('play',play),('next',next_),('touch',touch),('full',full),('voice',voice)):
-    step(n,f)
+for n,f in (('go',go),('home',home),('play',play)): step(n,f)
+log('STARTED WITHOUT TOUCHING THE VIDEO:',playing())
+if not playing(): step('touch',touch)
+log('PLAYING:',playing())
+for n,f in (('next',next_),('next2',lambda:next_('next2')),('full',full),('voice',voice)): step(n,f)
 try: call('DELETE',I)
 except Exception as e: log(e)
