@@ -76,7 +76,7 @@
     // A friend's code stands behind the #. The app reads it from here, as it
     // uses that part of the address for its own pages.
     window.dayanStartHash = decodeURIComponent(location.hash.slice(1));
-    if (location.hash.startsWith('#/')) history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     const isPhone = /iPhone|iPod|iPad/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
     const isInstalled = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
     const install = document.getElementById('dayan-install');

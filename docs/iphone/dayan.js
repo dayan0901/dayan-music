@@ -315,7 +315,10 @@
     },
     onEvent: (callback) => { listener = callback; },
     fileAddress: (bytes, type) => URL.createObjectURL(new Blob([bytes], { type })),
-    ready: () => { document.getElementById('dayan-loading')?.classList.add('done'); setTimeout(() => document.getElementById('dayan-loading')?.remove(), 500); },
+    ready: () => {
+      // Back in the address, so that an icon on the Home Screen keeps the code.
+      if (/^DAYAN-/i.test(window.dayanStartHash)) history.replaceState(history.state, '', '#' + window.dayanStartHash);
+      document.getElementById('dayan-loading')?.classList.add('done'); setTimeout(() => document.getElementById('dayan-loading')?.remove(), 500); },
   };
 
   document.body.appendChild(stage);
