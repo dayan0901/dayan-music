@@ -30,8 +30,10 @@ repair key.
 2. Under Releases, make a new release with a new tag (`v10.14.0`) and a short
    title (`Dayan 6.0`), and attach the APK.
 
-The website, `docs/index.html`, finds the newest release by itself: its button
-shows the title and downloads the first `.apk` file. It needs no change.
+The website offers the app in `docs/app/`, or the newest release if that has a
+higher version. So a new release is enough. To update without a release, replace
+the file in `docs/app/` and change both buttons and the size in
+`docs/index.html`.
 
 ## Tests
 
