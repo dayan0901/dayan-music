@@ -40,10 +40,12 @@ import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/services/taste_profile.dart';
+import 'package:musify/services/web/web_music.dart';
 import 'package:musify/services/youtube/song_engine.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/formatter.dart';
 import 'package:musify/utilities/map_utils.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 const _autoPickMaxDuration = Duration(minutes: 8);
@@ -215,7 +217,7 @@ bool isStreamUrlExpired(String url) {
 
 /// Looks up the first [count] of [songs], so a tapped one starts at once.
 Future<void> prepareSongs(Iterable<dynamic> songs, {int count = 3}) async {
-  if (offlineMode.value || useProxy.value) return;
+  if (offlineMode.value || useProxy.value || isWeb) return;
   await Future.wait([
     for (final song in songs.whereType<Map>().take(count))
       if (song['ytid'] case final String id
@@ -228,6 +230,7 @@ Future<void> prepareSongs(Iterable<dynamic> songs, {int count = 3}) async {
 
 Future<List> fetchSongsList(String searchQuery) async {
   try {
+    if (isWeb) return await searchWebSongs(searchQuery);
     // If not in cache, perform the search
     final marked = hideExplicit.value
         ? songEngine
@@ -320,12 +323,9 @@ Future<List> _getRecommendationsFromSeedSongs(List seedSongs) async {
     final songData = entry.value;
     try {
       await () async {
-        final related = await songEngine.related(songData['ytid'].toString());
         var rank = 0;
-        for (final video in related) {
+        for (final s in await _relatedSongsOf(songData)) {
           if (rank >= 8) break;
-          if (!_hasSongLength(video.duration)) continue;
-          final s = relatedSongLayout(video);
           final id = s['ytid']?.toString();
           if (id == null || seedIds.contains(id)) continue;
           final positionWeight = 1.0 - (rank / 8);
@@ -368,6 +368,12 @@ Future<List> _searchByArtists(
   final results = await Future.wait(
     artists.take(3).map((artist) async {
       try {
+        if (isWeb) {
+          return (await searchWebSongs(artist))
+              .where((song) => !excludedIds.contains(song['ytid']))
+              .take(8)
+              .toList();
+        }
         final videos = await ytClient.search
             .search('$artist songs')
             .timeout(const Duration(seconds: 10));
@@ -692,6 +698,8 @@ Map<String, dynamic> getOfflineSongByYtid(String ytid) {
 }
 
 Future<List<String>> getSearchSuggestions(String query) async {
+  if (isWeb) return (await webCatalog).suggest(query);
+
   // Custom implementation:
 
   // const baseUrl = 'https://suggestqueries.google.com/complete/search';
@@ -799,15 +807,22 @@ bool _hasSongLength(Duration? duration) {
   return duration >= _autoPickMinDuration && duration <= _autoPickMaxDuration;
 }
 
+/// Songs of a usual length that are related to [song].
+Future<List<Map<String, dynamic>>> _relatedSongsOf(Map song) async {
+  if (isWeb) return relatedWebSongs(song);
+  return [
+    for (final other in await songEngine.related(song['ytid'].toString()))
+      if (_hasSongLength(other.duration)) relatedSongLayout(other),
+  ];
+}
+
 /// The first song related to [songYtId] whose ytid is not in [excludedYtIds].
 Future<Map<String, dynamic>?> getSimilarSong(
   String songYtId, {
   Set<String> excludedYtIds = const {},
 }) async {
   try {
-    for (final video in await songEngine.related(songYtId)) {
-      if (!_hasSongLength(video.duration)) continue;
-      final candidate = relatedSongLayout(video);
+    for (final candidate in await _relatedSongsOf({'ytid': songYtId})) {
       if (isFilteredOut(candidate)) continue;
       if (!excludedYtIds.contains(candidate['ytid']?.toString())) {
         return candidate;
@@ -953,6 +968,9 @@ Future<String?> fetchSongStreamUrl(
       logger.log('fetchSongStreamUrl: songId is empty');
       return null;
     }
+    if (isAudiusSong(songId)) return audiusAddress(songId);
+    // The player of the browser version knows what to do with this.
+    if (isWeb) return 'youtube:$songId';
     if (isLive) {
       return (await songEngine.lookUp(songId)).hlsUrl;
     }
@@ -996,6 +1014,12 @@ Future<Map<String, dynamic>> getSongDetails(
   String songId,
 ) async {
   try {
+    if (isWeb) {
+      final song = (await searchWebSongs('https://youtu.be/$songId'))
+          .firstOrNull;
+      if (song == null) throw StateError('Unknown song $songId');
+      return {...song, 'id': songIndex};
+    }
     final details = (await songEngine.lookUp(songId)).details;
     return songLayoutFrom(
       index: songIndex,

@@ -4,6 +4,7 @@
   <a href="https://github.com/dayan0901/dayan-music/actions/workflows/tests.yml"><img src="https://github.com/dayan0901/dayan-music/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-21db63" alt="Licence: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-21db63?logo=android&logoColor=white" alt="Android 7.0 or newer">
+  <a href="https://dayan0901.github.io/dayan-music/iphone/"><img src="https://img.shields.io/badge/iPhone-in%20Safari-21db63?logo=apple&logoColor=white" alt="iPhone, in Safari"></a>
   <img src="https://img.shields.io/badge/Flutter-3.50-21db63?logo=flutter&logoColor=white" alt="Flutter 3.50">
 </p>
 
@@ -15,9 +16,9 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Dayan is a music app for Android phones and TVs with eleven complete themes, live lyrics, an
+Dayan is a music app for Android phones and TVs, and for iPhones in the browser, with eleven complete themes, live lyrics, an
 interactive assistant, recommendations from your own taste, and listening
-together with a friend. No account, no ads, no tracking.
+together with a friend. No account and no tracking, and Dayan adds no ads.
 
 It is based on [Musify](https://github.com/gokadzev/Musify) by Valeri Gokadze
 and extends it with its own playback engine, design and features.
@@ -74,6 +75,13 @@ and extends it with its own playback engine, design and features.
 
 On a TV, open the website in the free app *Downloader* or bring the file on a
 USB stick.
+
+**On an iPhone or iPad**, open
+[dayan0901.github.io/dayan-music/iphone](https://dayan0901.github.io/dayan-music/iphone/)
+in Safari, tap Share, then *Add to Home Screen*. It has the themes, lyrics,
+playlists, assistant and friends of the Android app. Songs play in YouTube's own
+player there, with its video and sometimes its advertisements, and stop when the
+phone is locked. Downloads and the equalizer are only in the Android app.
 
 New versions install over the old one, and your playlists stay.
 

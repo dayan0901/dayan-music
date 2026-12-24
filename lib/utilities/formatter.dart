@@ -19,6 +19,7 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 const _noiseTerms =
@@ -62,6 +63,12 @@ String formatSongTitle(String title) {
   return t.replaceAll(RegExp(r'\s{2,}'), ' ').trim();
 }
 
+/// Where YouTube keeps the pictures of a video. Its older address does not
+/// let websites use them.
+String coversOf(String id) => isWeb
+    ? 'https://i.ytimg.com/vi/$id'
+    : 'https://img.youtube.com/vi/$id';
+
 Map<String, dynamic> returnSongLayout(
   int index,
   Video song, {
@@ -91,7 +98,7 @@ Map<String, dynamic> songLayoutFrom({
   final sep = videoTitle.indexOf(' - ');
   final artist = sep != -1 ? videoTitle.substring(0, sep) : author;
   final rawTitle = sep != -1 ? videoTitle.substring(sep + 3) : videoTitle;
-  final thumbnails = ThumbnailSet(id);
+  final covers = coversOf(id);
   final title = formatSongTitle(rawTitle);
 
   return {
@@ -101,9 +108,9 @@ Map<String, dynamic> songLayoutFrom({
     'artist': artist,
     'artistId': artistId,
     'videoAuthor': author,
-    'image': playlistImage ?? thumbnails.standardResUrl,
-    'lowResImage': playlistImage ?? thumbnails.lowResUrl,
-    'highResImage': playlistImage ?? thumbnails.maxResUrl,
+    'image': playlistImage ?? '$covers/sddefault.jpg',
+    'lowResImage': playlistImage ?? '$covers/default.jpg',
+    'highResImage': playlistImage ?? '$covers/maxresdefault.jpg',
     'duration': duration?.inSeconds,
     'isLive': isLive,
   };

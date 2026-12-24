@@ -30,7 +30,9 @@ import 'package:musify/services/friends/friend_files.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/relay_client.dart';
 import 'package:musify/services/friends/relay_pool.dart';
+import 'package:musify/services/friends/web_friend_files.dart';
 import 'package:musify/services/io_service.dart';
+import 'package:musify/utilities/platform_utils.dart';
 
 /// Where friends and chats are kept.
 abstract class FriendStorage {
@@ -55,7 +57,9 @@ class HiveFriendStorage implements FriendStorage {
 
 final friendsService = FriendsService(
   storage: HiveFriendStorage(),
-  files: FriendFileStore(() => '$applicationDirPath/friends'),
+  files: isWeb
+      ? const WebFriendFiles()
+      : FriendFileStore(() => '$applicationDirPath/friends'),
   relay: const String.fromEnvironment('DAYAN_RELAY') == ''
       ? RelayPool()
       // A test server can be set when building the app.
@@ -504,9 +508,7 @@ class FriendsService extends ChangeNotifier {
     final file = message.file;
     if (file == null || file.isUploaded) return message;
     try {
-      final bytes = await files
-          .fileOf(message.id, isPhoto: message.isPhoto)
-          .readAsBytes();
+      final bytes = await files.read(message.id, isPhoto: message.isPhoto);
       final address = await _relay.upload(await sealFile(bytes, file.key));
       final uploaded = message.copyWith(file: file.uploadedTo(address));
       _replaceMessage(friendId, uploaded);

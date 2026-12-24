@@ -17,6 +17,7 @@ dependencies:
   audio_session: ^0.2.4
   cached_network_image: ^4.0.7
   crypto: ^3.0.8
+  archive: ^4.0.0
   cryptography: ^2.9.0
   dbus: ^0.8.1
   dsrp: ^0.5.5
@@ -37,6 +38,8 @@ dependencies:
   just_audio: ^0.10.6
   just_audio_media_kit:
     path: ./packages/just_audio_media_kit
+  just_audio_platform_interface: ^4.6.0
+  just_audio_web: ^0.4.16
   lottie: ^3.8.2
   material_ui: ^1.11.1
   media_kit_libs_linux: ^1.2.1
@@ -55,7 +58,6 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
 
-  just_audio_platform_interface: ^4.6.0
   media_kit: ^1.2.6
 
   # flutter_lints: ^2.0.0

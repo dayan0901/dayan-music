@@ -19,10 +19,13 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:io';
+
 import 'package:flutter/services.dart';
+import 'package:musify/services/web/web_bridge.dart';
 import 'package:musify/utilities/platform_utils.dart';
 
-/// Android features without a plugin: speech in and out, volume levelling,
+/// Features of the phone without a plugin: speech in and out, volume levelling,
 /// network type and the home screen widget. All of them use what the phone
 /// already has, so none needs a paid service.
 class NativeBridge {
@@ -35,10 +38,23 @@ class NativeBridge {
   ///
   /// Throws a [PlatformException] or [MissingPluginException] when the device
   /// has no speech recogniser.
-  static Future<String?> listen({String? languageTag, String? prompt}) async {
+  /// [done] and [cancel] name the buttons on an iPhone, which has no dialog of
+  /// its own for this.
+  static Future<String?> listen({
+    String? languageTag,
+    String? prompt,
+    String? done,
+    String? cancel,
+  }) async {
+    if (isWeb) {
+      if (!canListenInBrowser) throw MissingPluginException();
+      return listenInBrowser(languageTag);
+    }
     final text = await _channel.invokeMethod<String>('listen', {
       'language': languageTag,
       'prompt': prompt,
+      'done': done,
+      'cancel': cancel,
     });
     final trimmed = text?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
@@ -47,7 +63,8 @@ class NativeBridge {
   /// Speaks [text] and completes when it is finished. Returns false when the
   /// phone could not speak it.
   static Future<bool> speak(String text, {required String languageTag}) async {
-    if (!isAndroidPlatform) return false;
+    if (isWeb) return speakInBrowser(text, languageTag);
+    if (!isMobilePlatform) return false;
     return await _channel.invokeMethod<bool>('speak', {
           'text': text,
           'language': languageTag,
@@ -91,29 +108,36 @@ class NativeBridge {
 
   /// Starts recording a voice message, after asking for the microphone the
   /// first time. Returns false when the user does not allow it.
-  static Future<bool> startRecording() async =>
-      await _channel.invokeMethod<bool>('startRecording') ?? false;
+  static Future<bool> startRecording() async => isWeb
+      ? await startWebRecording()
+      : await _channel.invokeMethod<bool>('startRecording') ?? false;
 
   /// Ends the recording. Null when it was too short to be anything.
-  static Future<({String path, Duration length})?> stopRecording() async {
+  static Future<({Uint8List bytes, Duration length})?> stopRecording() async {
+    if (isWeb) return stopWebRecording();
     final result = await _channel.invokeMapMethod<String, Object>(
       'stopRecording',
     );
     if (result == null) return null;
+    final file = File(result['path']! as String);
+    final bytes = await file.readAsBytes();
+    await file.delete();
     return (
-      path: result['path']! as String,
+      bytes: bytes,
       length: Duration(milliseconds: result['milliseconds']! as int),
     );
   }
 
-  static Future<void> cancelRecording() =>
-      _channel.invokeMethod<void>('cancelRecording');
+  static Future<void> cancelRecording() async => isWeb
+      ? cancelWebRecording()
+      : await _channel.invokeMethod<void>('cancelRecording');
 
   /// A smaller JPEG of a photo, without details such as where it was taken.
   static Future<({Uint8List bytes, int width, int height})?> shrinkPhoto(
     Uint8List bytes, {
     int maxSide = 1600,
   }) async {
+    if (isWeb) return shrinkInBrowser(bytes, maxSide);
     final result = await _channel.invokeMapMethod<String, Object>(
       'shrinkPhoto',
       {'bytes': bytes, 'maxSide': maxSide},

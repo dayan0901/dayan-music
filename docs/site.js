@@ -46,7 +46,20 @@ fetch(`https://api.github.com/repos/${project}/releases/latest`)
       button.href = app.browser_download_url;
       button.textContent = `Download Dayan ${version}`.trim();
     }
-    document.querySelector('[data-facts]').textContent =
-      `Free, ${size} MB, for phones and TVs with Android 7 or newer`;
+    const facts = document.querySelector('[data-facts]');
+    if (facts) facts.textContent = `Free, ${size} MB, for phones and TVs with Android 7 or newer`;
   })
   .catch(() => {});
+
+// On an iPhone the first button opens Dayan right away.
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+  const button = document.querySelector('.get [data-download]');
+  button.removeAttribute('data-download');
+  button.href = 'iphone/';
+  button.textContent = 'Get Dayan for iPhone';
+  const facts = document.querySelector('[data-facts]');
+  facts.removeAttribute('data-facts');
+  facts.textContent = 'Free, no App Store and no account';
+  document.querySelector('[data-other]').remove();
+}

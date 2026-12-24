@@ -28,6 +28,7 @@ import 'package:http/http.dart' as http;
 import 'package:musify/services/lyrics/lrc_parser.dart';
 import 'package:musify/services/lyrics/lyrics_models.dart';
 import 'package:musify/services/lyrics/lyrics_query.dart';
+import 'package:musify/utilities/platform_utils.dart';
 
 export 'package:musify/services/lyrics/lyrics_models.dart';
 
@@ -108,8 +109,11 @@ class LyricsManager {
       // worst case is one timeout instead of the sum of all of them.
       final pending = <Future<Lyrics?>>[
         _fetchFromLyricsOvh(variant),
-        _fetchFromParolesNet(variant),
-        _fetchFromLyricsMania(variant),
+        // Pages for people, which a browser may not read from another site.
+        if (!isWeb) ...[
+          _fetchFromParolesNet(variant),
+          _fetchFromLyricsMania(variant),
+        ],
       ];
       for (final future in pending) {
         final lyrics = await future;
@@ -245,7 +249,8 @@ class LyricsManager {
   // --------------------------------------------------------------- helpers
 
   Future<http.Response> _get(Uri uri) {
-    final headers = {'User-Agent': _userAgent};
+    // A browser sends its own, and other sites refuse a changed one.
+    final headers = isWeb ? null : {'User-Agent': _userAgent};
     final client = _client;
     final request = client != null
         ? client.get(uri, headers: headers)
@@ -312,7 +317,7 @@ Map<String, dynamic>? selectBestLrclibMatch(
   }
 
   Map<String, dynamic>? best;
-  var bestScore = -1 << 30;
+  var bestScore = -1000000;
 
   for (final raw in results) {
     if (raw is! Map<String, dynamic>) continue;

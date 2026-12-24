@@ -117,6 +117,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
   Future<void> _listen() async {
     if (_isListening) return;
     final l10n = context.l10n!;
+    final words = MaterialLocalizations.of(context);
     _focusNode.unfocus();
 
     // Music from the speaker would drown out the user.
@@ -135,6 +136,8 @@ class _AssistantSheetState extends State<AssistantSheet> {
       heard = await NativeBridge.listen(
         languageTag: _language.isEmpty ? null : _language,
         prompt: l10n.assistantTitle,
+        done: words.okButtonLabel,
+        cancel: words.cancelButtonLabel,
       );
     } on PlatformException catch (e, stackTrace) {
       logger.log('Voice input failed', error: e, stackTrace: stackTrace);

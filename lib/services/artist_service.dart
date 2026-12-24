@@ -25,8 +25,10 @@ import 'package:musify/constants/artist_constants.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/proxy_manager.dart';
+import 'package:musify/services/web/web_music.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/formatter.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 import 'package:youtube_music_explode_dart/youtube_music_explode_dart.dart';
 
@@ -39,6 +41,9 @@ Future<List<Map<String, dynamic>>> searchVerifiedArtists(
 }) async {
   final normalizedQuery = query.trim();
   if (normalizedQuery.isEmpty) return [];
+  if (isWeb) {
+    return (await webCatalog).searchArtists(normalizedQuery, limit: limit);
+  }
 
   final cacheKey =
       'search_music_artists_v${artistSearchCacheVersion}_l$limit'
@@ -162,6 +167,15 @@ Future<Map<String, dynamic>?> resolveArtist(
   return artist;
 }
 
+Future<Map<String, dynamic>?> _webArtistPage(String id, String? name) async {
+  try {
+    return (await webCatalog).artistPage(id.trim(), name: name);
+  } catch (e, stackTrace) {
+    logger.log('No artist page', error: e, stackTrace: stackTrace);
+    return null;
+  }
+}
+
 /// Entry point for artist profile: page info, top songs, releases, and suggestions.
 Future<Map<String, dynamic>?> getArtistProfile(
   String artistId, {
@@ -173,6 +187,7 @@ Future<Map<String, dynamic>?> getArtistProfile(
   String? preferredImage,
   bool preferredVerified = false,
 }) async {
+  if (isWeb) return _webArtistPage(artistId, preferredName);
   try {
     final lookup = artistId.trim();
     final isChannelLookup = _isChannelId(lookup);
@@ -421,6 +436,12 @@ Future<Map<String, dynamic>?> _getArtistCatalogFromProfile(
   required String artistId,
   required bool forceRebuild,
 }) async {
+  if (isWeb) {
+    return artistPlaylistData(
+      artist,
+      songs: (await webCatalog).songsOf('${artist['title']}'),
+    );
+  }
   try {
     final cacheKey = _artistCatalogCacheKey(artistId);
     if (!forceRebuild) {
@@ -548,6 +569,7 @@ Future<Map<String, dynamic>?> getArtistAlbum(
 }) async {
   final normalizedAlbumId = albumId.trim();
   if (normalizedAlbumId.isEmpty) return null;
+  if (isWeb) return (await webCatalog).listWithSongs(normalizedAlbumId);
 
   final cacheKey =
       'artist_album_v${artistAlbumCacheVersion}_$normalizedAlbumId';

@@ -28,6 +28,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
+import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
@@ -38,8 +39,10 @@ import 'package:musify/services/auto_download_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/desktop_media_artwork.dart';
+import 'package:musify/services/friends/friend_crypto.dart';
 import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/friends/invite_links.dart';
+import 'package:musify/services/friends/web_friend_files.dart';
 import 'package:musify/services/home_widget_service.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:musify/services/linux_media_controls.dart';
@@ -51,7 +54,11 @@ import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/speech_service.dart';
+import 'package:musify/services/stored_paths.dart';
 import 'package:musify/services/update_manager.dart';
+import 'package:musify/services/web/web_bridge.dart';
+import 'package:musify/services/web/web_music.dart';
+import 'package:musify/services/web/web_player.dart';
 import 'package:musify/services/windows_media_controls.dart';
 import 'package:musify/services/youtube/engine_repair.dart';
 import 'package:musify/services/youtube/song_engine.dart';
@@ -64,6 +71,7 @@ import 'package:musify/utilities/sharing_intent.dart';
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/startup_animation.dart';
 import 'package:musify/widgets/tv/remote_control.dart';
+import 'package:musify/widgets/web/video_slot.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
@@ -119,17 +127,27 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     appSkin.addListener(_onAppearanceChanged);
     activePalette.addListener(_onAppearanceChanged);
     startAlbumColors();
+    if (isWeb) startWebPlayer();
     if (isAndroidPlatform) startHomeWidgetUpdates();
     startAutoDownloads();
     startSongAnnouncements();
     startFriends();
-    unawaited(
-      engineRepair.start().then((_) {
-        if (offlineMode.value) return;
-        unawaited(songEngine.warmUp());
-        unawaited(engineRepair.checkRegularly());
-      }),
-    );
+    if (isWeb) {
+      // Loads while the first page is shown.
+      unawaited(
+        webCatalog.then((catalog) => catalog.warmUp()).catchError((Object e) {
+          logger.log('Songs not loaded', error: e);
+        }),
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) => hideLoadingScreen());
+    } else
+      unawaited(
+        engineRepair.start().then((_) {
+          if (offlineMode.value) return;
+          unawaited(songEngine.warmUp());
+          unawaited(engineRepair.checkRegularly());
+        }),
+      );
     audioHandler.loadProblems.listen((title) {
       final context = NavigationManager().context;
       showToast(
@@ -145,7 +163,7 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       showIncomingPairingDialog,
     );
 
-    if (isMobilePlatform) {
+    if (isAndroidPlatform) {
       sharingIntentSubscription = ReceiveSharingIntent.getTextStream().listen(
         _playSharedLink,
         onError: (err) {
@@ -219,8 +237,10 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(engineRepair.checkRegularly());
-      unawaited(LocalSyncService.instance.syncOnResume());
+      if (!isWeb) {
+        unawaited(engineRepair.checkRegularly());
+        unawaited(LocalSyncService.instance.syncOnResume());
+      }
       onFriendsVisibilityChange(isVisible: true);
     } else if (state == AppLifecycleState.paused) {
       onFriendsVisibilityChange(isVisible: false);
@@ -299,6 +319,10 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
                   child: child ?? const SizedBox.shrink(),
                 ),
               )
+            : isWeb
+            ? StartupAnimation(
+                child: VideoRoom(child: child ?? const SizedBox.shrink()),
+              )
             : StartupAnimation(child: child ?? const SizedBox.shrink()),
       ),
     );
@@ -315,11 +339,17 @@ void main() async {
 
 Future<void> initialisation() async {
   try {
-    applicationDirPath =
-        '${(await getApplicationDocumentsDirectory()).path}/Musify';
-    await FilePaths.ensureDirectoriesExist();
+    if (isWeb) {
+      applicationDirPath = '';
+      final player = createWebAudio();
+      if (player != null) JustAudioPlatform.instance = player;
+    } else {
+      applicationDirPath =
+          '${(await getApplicationDocumentsDirectory()).path}/Musify';
+      await FilePaths.ensureDirectoriesExist();
 
-    Hive.init(applicationDirPath);
+      Hive.init(applicationDirPath);
+    }
 
     await Future.wait([
       Hive.openBox('settings'),
@@ -327,23 +357,30 @@ Future<void> initialisation() async {
       Hive.openBox('userNoBackup'),
       Hive.openBox('cache'),
     ]);
+    if (isWeb) {
+      await WebFriendFiles.open();
+      _readWebInvite();
+    } else {
+      await moveStoredPaths();
+    }
 
     // Nothing else removes cache entries nobody asks for again.
     unawaited(cleanupOldCacheEntries());
 
-    unawaited(() async {
-      try {
-        await LocalSyncService.instance.initialise();
-      } catch (e, stackTrace) {
-        logger.log(
-          'Local sync could not start',
-          error: e,
-          stackTrace: stackTrace,
-        );
-      }
-    }());
+    if (!isWeb)
+      unawaited(() async {
+        try {
+          await LocalSyncService.instance.initialise();
+        } catch (e, stackTrace) {
+          logger.log(
+            'Local sync could not start',
+            error: e,
+            stackTrace: stackTrace,
+          );
+        }
+      }());
 
-    if (isMobilePlatform) {
+    if (isMobilePlatform || isWeb) {
       audioHandler = await AudioService.init(
         builder: MusifyAudioHandler.new,
         config: const AudioServiceConfig(
@@ -372,11 +409,14 @@ Future<void> initialisation() async {
       audioHandler = MusifyAudioHandler();
     }
 
-    unawaited(initializeWindowsMediaControls());
-    unawaited(initializeLinuxMediaControls());
+    if (!isWeb) {
+      unawaited(initializeWindowsMediaControls());
+      unawaited(initializeLinuxMediaControls());
+    }
 
     // Init router
     NavigationManager.instance;
+    if (isWeb) return;
 
     try {
       // Listen to incoming links while app is running
@@ -392,6 +432,16 @@ Future<void> initialisation() async {
   } catch (e, stackTrace) {
     logger.log('Initialization Error', error: e, stackTrace: stackTrace);
   }
+}
+
+/// An invitation in the address the app was opened with. The icon on the Home
+/// Screen keeps that address, so each code is only used once.
+void _readWebInvite() {
+  final code = readInviteCode(webStartHash);
+  final settings = Hive.box('settings');
+  if (code == null || settings.get('usedInvite') == code) return;
+  unawaited(settings.put('usedInvite', code));
+  pendingInvite.value = code;
 }
 
 Future<void> initializeWindowsMediaControls() async {

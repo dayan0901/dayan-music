@@ -37,6 +37,7 @@ import 'package:musify/services/native_bridge.dart';
 import 'package:musify/services/network_quality.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/youtube/song_engine.dart';
+import 'package:musify/utilities/audio_length.dart';
 import 'package:musify/utilities/fade_utils.dart';
 import 'package:musify/utilities/map_utils.dart';
 import 'package:musify/utilities/media_duration.dart';
@@ -57,7 +58,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
           : AudioPipeline(androidAudioEffects: [androidEqualizer]),
       // Android sends the headers itself. The detour through a local server
       // would delay the start, and break seeking with a range header.
-      useProxyForRequestHeaders: !isAndroidPlatform,
+      useProxyForRequestHeaders: isDesktopPlatform,
       audioLoadConfiguration: const AudioLoadConfiguration(
         androidLoadControl: AndroidLoadControl(
           // Starts at once, then loads far ahead for when the signal drops.
@@ -196,7 +197,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
             : PositionData(
                 position,
                 bufferedPosition,
-                duration ?? Duration.zero,
+                duration ?? _expectedDuration,
               ),
       ).distinct((prev, curr) {
         return (prev.position - curr.position).abs() < _positionDataThreshold &&
@@ -220,8 +221,12 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       : PositionData(
           audioPlayer.position,
           audioPlayer.bufferedPosition,
-          audioPlayer.duration ?? Duration.zero,
+          audioPlayer.duration ?? _expectedDuration,
         );
+
+  /// A browser knows the length of a song only once it plays.
+  Duration get _expectedDuration =>
+      (isWeb ? mediaItem.valueOrNull?.duration : null) ?? Duration.zero;
 
   /// The player's own position still belongs to the previous song.
   PositionData get _loadingPosition => PositionData(
@@ -1968,6 +1973,12 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     await super.stop();
   }
 
+  /// Ends the music and takes the small player away.
+  Future<void> closePlayer() async {
+    await stop();
+    mediaItem.add(null);
+  }
+
   /// Returns unplayed manually added songs after the current queue index.
   List<Map> _getUnplayedManualSongs() {
     return _queueList
@@ -2170,7 +2181,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       return null;
     }
 
-    if (!isOffline && sponsorBlockSupport.value) {
+    if (!isOffline && !isWeb && sponsorBlockSupport.value) {
       unawaited(_skipSegmentsFor(songData['ytid'].toString()));
     }
     final songUrl = await _getPlaybackUrl(songData, isOffline);
@@ -2575,13 +2586,18 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
       if (isOffline) {
         final fileSource = AudioSource.file(songUrl, tag: tag);
+        final end = isIosPlatform ? await readAudioLength(File(songUrl)) : null;
 
         if (sponsorBlockSupport.value) {
-          return _applyOfflineSponsorBlock(fileSource, song['ytid']) ??
-              fileSource;
+          return _applyOfflineSponsorBlock(
+                fileSource,
+                song['ytid'],
+                end: end,
+              ) ??
+              _endingAt(fileSource, end);
         }
 
-        return fileSource;
+        return _endingAt(fileSource, end);
       }
 
       final uri = Uri.parse(songUrl);
@@ -2591,25 +2607,28 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         uri,
         headers: needsClientHeaders
             ? {
-                if (!isAndroidPlatform)
+                if (isDesktopPlatform)
                   ...streamPlaybackHeaders(song['ytid']?.toString()),
                 // Android leaves the range out at the start of a song, and
                 // YouTube then sends it slowly. Other players always add it.
                 if (isAndroidPlatform) ...songEngine.playbackHeaders,
+                if (isIosPlatform) 'User-Agent': songEngine.userAgent,
               }
             : null,
         tag: tag,
       );
 
-      if (!sponsorBlockSupport.value) {
-        return audioSource;
+      final end = isIosPlatform ? streamLength(uri) : null;
+      if (isWeb || !sponsorBlockSupport.value) {
+        return _endingAt(audioSource, end);
       }
 
       final spbAudioSource = await checkIfSponsorBlockIsAvailable(
         audioSource,
         song['ytid'],
+        end: end,
       );
-      return spbAudioSource ?? audioSource;
+      return spbAudioSource ?? _endingAt(audioSource, end);
     } catch (e, stackTrace) {
       logger.log(
         'Error building audio source',
@@ -2620,15 +2639,23 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     }
   }
 
+  /// Apple's player believes some of YouTube's files are twice as long as
+  /// they are, and would play silence until then.
+  static AudioSource _endingAt(UriAudioSource source, Duration? end) =>
+      end == null
+      ? source
+      : ClippingAudioSource(child: source, end: end, tag: source.tag);
+
   AudioSource? _applyOfflineSponsorBlock(
     UriAudioSource audioSource,
-    String songId,
-  ) {
+    String songId, {
+    Duration? end,
+  }) {
     final segments = getCachedSponsorBlockSegments(songId);
     if (segments != null) {
       return segments.isEmpty
           ? null
-          : _buildSkippedAudioSource(audioSource, segments);
+          : _buildSkippedAudioSource(audioSource, segments, end: end);
     }
     // Nothing stored yet, e.g. a song downloaded before this existed: look it
     // up now so the next playback of it skips offline too.
@@ -2648,15 +2675,16 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   Future<AudioSource?> checkIfSponsorBlockIsAvailable(
     UriAudioSource audioSource,
-    String songId,
-  ) async {
+    String songId, {
+    Duration? end,
+  }) async {
     try {
       // Never holds up the song for long.
       final segments = await _skipSegmentsFor(
         songId,
       ).timeout(const Duration(milliseconds: 600), onTimeout: () => const []);
       if (segments.isEmpty) return null;
-      return _buildSkippedAudioSource(audioSource, segments);
+      return _buildSkippedAudioSource(audioSource, segments, end: end);
     } catch (e, stackTrace) {
       logger.log(
         'Error checking sponsor block',
@@ -2669,8 +2697,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   static AudioSource? _buildSkippedAudioSource(
     UriAudioSource source,
-    List<Map<String, int>> segments,
-  ) {
+    List<Map<String, int>> segments, {
+    Duration? end,
+  }) {
     segments.sort((a, b) => (a['start'] ?? 0).compareTo(b['start'] ?? 0));
     final children = <AudioSource>[];
     var lastEnd = 0;
@@ -2693,6 +2722,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       ClippingAudioSource(
         child: source,
         start: Duration(seconds: lastEnd),
+        end: end,
         tag: source.tag,
       ),
     );

@@ -19,7 +19,6 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -35,10 +34,10 @@ import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/listening_stats_utils.dart';
+import 'package:musify/utilities/shared_image.dart';
 import 'package:musify/widgets/listening_recap_card.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/song_bar.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 class TimeMachinePage extends StatefulWidget {
@@ -286,16 +285,14 @@ class _TimeMachinePageState extends State<TimeMachinePage> {
       final bytes = byteData?.buffer.asUint8List();
       if (bytes == null) return;
 
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/$fileName');
-      await file.writeAsBytes(bytes);
+      final file = await imageToShare(bytes, fileName);
 
       final result = await SharePlus.instance.share(
         ShareParams(
           title: context.l10n!.shareTimeMachineText,
           subject: context.l10n!.shareTimeMachineText,
           text: context.l10n!.shareTimeMachineText,
-          files: [XFile(file.path, mimeType: 'image/png')],
+          files: [file],
           fileNameOverrides: [fileName],
         ),
       );

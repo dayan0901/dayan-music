@@ -33,7 +33,7 @@ void showToast(
   final colorScheme = Theme.of(context).colorScheme;
   final isMiniPlayerVisible = audioHandler.mediaItem.value != null;
   final bottomMargin =
-      12.0 + (isMiniPlayerVisible ? MiniPlayer.playerHeight : 0.0);
+      12.0 + (isMiniPlayerVisible ? MiniPlayer.heightNow : 0.0);
 
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
@@ -66,7 +66,7 @@ void showToastWithButton(
   final colorScheme = Theme.of(context).colorScheme;
   final isMiniPlayerVisible = audioHandler.mediaItem.value != null;
   final bottomMargin =
-      12.0 + (isMiniPlayerVisible ? MiniPlayer.playerHeight : 0.0);
+      12.0 + (isMiniPlayerVisible ? MiniPlayer.heightNow : 0.0);
 
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(

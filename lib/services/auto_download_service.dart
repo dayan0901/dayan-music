@@ -38,7 +38,7 @@ bool _hasStarted = false;
 
 /// Downloads liked songs one after another while the phone is on Wi-Fi.
 void startAutoDownloads() {
-  if (!isAndroidPlatform || _hasStarted) return;
+  if (!isMobilePlatform || _hasStarted) return;
   _hasStarted = true;
   userLikedSongsList.addListener(_run);
   autoDownloadLiked.addListener(_run);

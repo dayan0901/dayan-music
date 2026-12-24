@@ -21,6 +21,7 @@
 
 import 'package:flutter/foundation.dart';
 import 'package:musify/services/friends/friend_files.dart';
+import 'package:musify/utilities/formatter.dart';
 
 enum MessageKind { text, song, playlist, photo, voice }
 
@@ -135,7 +136,7 @@ Map<String, dynamic>? expandSong(Map compact) {
     return value.length > 200 ? value.substring(0, 200) : value;
   }
 
-  final images = 'https://img.youtube.com/vi/$id';
+  final images = coversOf(id);
   return {
     'id': 0,
     'ytid': id,

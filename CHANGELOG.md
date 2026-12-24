@@ -2,6 +2,11 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## Dayan for iPhone, in the browser
+- Opens in Safari and gets an icon on the Home Screen, without the App Store
+- Search, themes, live lyrics, playlists, moods, Ask Dayan, and friends with
+  chat, photos and voice, also between iPhone and Android
+
 ## 6.1 (10.15.0)
 - Dayan on Android TV and Google TV: works with the remote, with a big player
   and lyrics to read from the sofa. The same file as for phones.

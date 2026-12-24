@@ -1,6 +1,6 @@
 # Privacy
 
-Dayan has no accounts, no ads and no tracking. We do not run a server and
+Dayan has no accounts and no tracking, and adds no ads. We do not run a server and
 receive no data about you.
 
 **On your phone:** likes, playlists, history, taste, settings, chats, photos,
@@ -26,5 +26,12 @@ place where they were taken.
 **Microphone:** used only while you record a voice message. Speaking to the
 assistant uses the speech recognition of your
 phone, which may be provided by Google.
+
+**On iPhone, in the browser,** the same is kept in the storage of the browser.
+Songs play in YouTube's own player, which may show advertisements and may use
+cookies, as [Google's privacy policy](https://policies.google.com/privacy)
+describes. Searching happens on your phone; search words also go to Audius, a
+free music service, whose songs are offered too. The app itself comes from
+GitHub Pages and Google's servers for web files.
 
 Questions: dayan09012006@gmail.com

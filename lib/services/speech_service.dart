@@ -46,7 +46,7 @@ String? _currentArtist;
 
 /// Introduces songs as they start, when the user chose that.
 void startSongAnnouncements() {
-  if (!isAndroidPlatform) return;
+  if (!isMobilePlatform && !isWeb) return;
   _subscription ??= audioHandler.mediaItem.listen((item) {
     final id = item?.extras?['ytid']?.toString();
     if (item == null || id == null || id == _announcedSongId) return;
@@ -148,7 +148,7 @@ void speakReply(String text, {bool isHindi = false}) {
 }
 
 Future<void> _speak(String text, String languageTag) async {
-  if (!isAndroidPlatform || text.trim().isEmpty) return;
+  if (!isMobilePlatform && !isWeb || text.trim().isEmpty) return;
   final id = ++_speechId;
   try {
     await audioHandler.setDucked(true);

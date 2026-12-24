@@ -41,6 +41,7 @@ import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/utilities/listening_stats_utils.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/artist_shelf.dart';
 import 'package:musify/widgets/home/assistant_bar.dart';
@@ -55,6 +56,7 @@ import 'package:musify/widgets/section_header.dart';
 import 'package:musify/widgets/skeleton.dart';
 import 'package:musify/widgets/skins/skin_background.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
+import 'package:musify/widgets/web/install_hint.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -226,6 +228,7 @@ class _HomePageState extends State<HomePage> {
             child: Column(
               children: [
                 const SizedBox(height: 4),
+                if (isWeb) const InstallHint(),
                 const AssistantBar(),
                 const SizedBox(height: 16),
                 FutureBuilder<List>(

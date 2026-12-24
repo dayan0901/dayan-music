@@ -25,6 +25,7 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
 
 /// Largest photo or recording that is sent or accepted. Relays take 2 MB.
 const maxFriendFileBytes = 1900 * 1024;
@@ -134,10 +135,22 @@ class FriendFileStore {
     return File('${folder()}/$id.${isPhoto ? 'jpg' : 'm4a'}');
   }
 
-  Future<File> save(String id, Uint8List bytes, {required bool isPhoto}) async {
+  bool has(String id, {required bool isPhoto}) =>
+      fileOf(id, isPhoto: isPhoto).existsSync();
+
+  Future<Uint8List> read(String id, {required bool isPhoto}) =>
+      fileOf(id, isPhoto: isPhoto).readAsBytes();
+
+  ImageProvider photo(String id) => FileImage(fileOf(id, isPhoto: true));
+
+  /// What a player can open.
+  Future<String> voiceAddress(String id) async =>
+      fileOf(id, isPhoto: false).uri.toString();
+
+  Future<void> save(String id, Uint8List bytes, {required bool isPhoto}) async {
     final file = fileOf(id, isPhoto: isPhoto);
     await file.parent.create(recursive: true);
-    return file.writeAsBytes(bytes, flush: true);
+    await file.writeAsBytes(bytes, flush: true);
   }
 
   Future<void> delete(String id, {required bool isPhoto}) async {

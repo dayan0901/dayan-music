@@ -42,6 +42,16 @@ code{font-family:"Space Mono",monospace;font-size:.95em;overflow-wrap:anywhere}
     </ol>
   </section>
 
+  <section id="iphone" hidden>
+    <h1>Your friend is waiting</h1>
+    <p class="lead">Open the invitation in Dayan. Then you can chat, send songs and hear the same song at the same moment.</p>
+    <a class="download" id="web" href="#">Open in Dayan</a>
+    <ol class="steps">
+      <li><span>Dayan shows you how to put it on your Home Screen. Do that first, so your chats stay safe.</span></li>
+      <li><span>Dayan is already on your Home Screen? Open it there, go to Friends, tap “I have a code”, and enter <code id="code2"></code><br><button type="button" id="copy2">Copy the code</button></span></li>
+    </ol>
+  </section>
+
   <section id="broken" hidden>
     <h1>This link is not complete</h1>
     <p class="lead">Ask your friend to send it again from Dayan: Friends, then “Invite with a link”.</p>
@@ -58,17 +68,23 @@ if (!match) {
 } else {
   const code = match[0];
   const open = document.getElementById('open');
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   document.getElementById('code').textContent = code;
+  document.getElementById('code2').textContent = code;
+  document.getElementById('web').href = `../iphone/#${code}`;
   // Chrome leads to this page again when the app is missing.
   open.href = /android/i.test(navigator.userAgent)
     ? `intent://join/${code}#Intent;scheme=dayan;package=app.lehar.music;` +
       `S.browser_fallback_url=${encodeURIComponent(new URL('../#install', location.href))};end`
     : `dayan://join/${code}`;
-  document.getElementById('copy').addEventListener('click', async (event) => {
-    await navigator.clipboard.writeText(code);
-    event.target.textContent = 'Copied';
-  });
-  show('ready');
+  for (const id of ['copy', 'copy2']) {
+    document.getElementById(id).addEventListener('click', async (event) => {
+      await navigator.clipboard.writeText(code);
+      event.target.textContent = 'Copied';
+    });
+  }
+  show(isApple ? 'iphone' : 'ready');
 }
 </script>
 </body>

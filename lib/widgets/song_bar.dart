@@ -39,6 +39,7 @@ import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/playlist_dialogs.dart';
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/friends/send_to_friend.dart';
@@ -144,7 +145,7 @@ List<PopupMenuEntry<String>> _buildSongMenuItems({
         label: removeFromRecentlyPlayedText,
         colorScheme: colorScheme,
       ),
-    if (!offlineMode.value || songOfflineStatus.value)
+    if (!isWeb && (!offlineMode.value || songOfflineStatus.value))
       PopupMenuItem<String>(
         value: 'offline',
         child: ValueListenableBuilder<bool>(

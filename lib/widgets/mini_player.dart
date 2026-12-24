@@ -28,6 +28,7 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/screens/now_playing_page.dart';
 import 'package:musify/services/appearance_service.dart';
+import 'package:musify/services/web/web_player.dart';
 import 'package:musify/theme/skins.dart';
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/marquee.dart';
@@ -36,6 +37,7 @@ import 'package:musify/widgets/skins/skin_artwork.dart';
 import 'package:musify/widgets/song_artwork.dart';
 import 'package:musify/widgets/swipe_to_skip.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
+import 'package:musify/widgets/web/video_slot.dart';
 import 'package:rxdart/rxdart.dart';
 
 typedef _PlayerSnapshot = ({PlaybackState playback, List<MediaItem> queue});
@@ -55,6 +57,11 @@ class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key});
 
   static const double playerHeight = 72;
+
+  /// Higher while the video of a song has to be seen.
+  static double get heightNow => isWebVideo(audioHandler.mediaItem.value)
+      ? smallestVideo + 16
+      : playerHeight;
   static const double _artworkSize = 52;
 
   @override
@@ -155,60 +162,158 @@ class _MiniPlayerBodyState extends State<_MiniPlayerBody> {
         duration: const Duration(milliseconds: 100),
         curve: Curves.easeInOut,
         child: Container(
-          height: MiniPlayer.playerHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
+          height: isWebVideo(metadata)
+              ? smallestVideo + 16
+              : MiniPlayer.playerHeight,
+          padding: EdgeInsets.symmetric(
+            horizontal: isWebVideo(metadata) ? 8 : 10,
+          ),
           decoration: _decoration(colorScheme),
           clipBehavior: Clip.antiAlias,
-          child: Row(
-            children: [
-              Expanded(
-                child: ClipRect(
-                  child: SwipeToSkip(
-                    child: RemoteTap(
-                      // Fingers use the whole bar around it.
-                      onTap: isTv ? _openNowPlaying : null,
-                      child: Row(
-                        children: [
-                          _Artwork(metadata: metadata),
-                          Expanded(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              switchInCurve: Curves.easeIn,
-                              switchOutCurve: Curves.easeOut,
-                              layoutBuilder: (current, previous) => Stack(
-                                alignment: Alignment.centerLeft,
-                                children: [
-                                  ...previous,
-                                  if (current != null) current,
-                                ],
-                              ),
-                              transitionBuilder: (child, animation) =>
-                                  FadeTransition(
-                                    opacity: animation,
-                                    child: child,
+          child: isWebVideo(metadata)
+              ? _VideoDeck(
+                  metadata: metadata,
+                  playbackState: widget.playbackState,
+                  hasNext: widget.hasNext,
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: ClipRect(
+                        child: SwipeToSkip(
+                          child: RemoteTap(
+                            // Fingers use the whole bar around it.
+                            onTap: isTv ? _openNowPlaying : null,
+                            child: Row(
+                              children: [
+                                _Artwork(metadata: metadata),
+                                Expanded(
+                                  child: AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 300),
+                                    switchInCurve: Curves.easeIn,
+                                    switchOutCurve: Curves.easeOut,
+                                    layoutBuilder: (current, previous) => Stack(
+                                      alignment: Alignment.centerLeft,
+                                      children: [
+                                        ...previous,
+                                        if (current != null) current,
+                                      ],
+                                    ),
+                                    transitionBuilder: (child, animation) =>
+                                        FadeTransition(
+                                          opacity: animation,
+                                          child: child,
+                                        ),
+                                    child: _Metadata(
+                                      key: ValueKey(metadata.id),
+                                      title: metadata.title,
+                                      artist: metadata.artist,
+                                    ),
                                   ),
-                              child: _Metadata(
-                                key: ValueKey(metadata.id),
-                                title: metadata.title,
-                                artist: metadata.artist,
-                              ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ),
+                    _Controls(
+                      playbackState: widget.playbackState,
+                      fallbackDuration: metadata.duration,
+                      hasNext: widget.hasNext,
+                    ),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The small player of the browser version. YouTube's video has to stay in
+/// view, so the song and its buttons stand beside it.
+class _VideoDeck extends StatelessWidget {
+  const _VideoDeck({
+    required this.metadata,
+    required this.playbackState,
+    required this.hasNext,
+  });
+
+  final MediaItem metadata;
+  final PlaybackState playbackState;
+  final bool hasNext;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        const SizedBox.square(
+          dimension: smallestVideo,
+          child: VideoSlot(radius: 14),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    FluentIcons.chevron_up_24_regular,
+                    size: 22,
+                    color: colors.onSurfaceVariant,
                   ),
+                  const Spacer(),
+                  SizedBox.square(
+                    dimension: 36,
+                    child: IconButton(
+                      padding: EdgeInsets.zero,
+                      tooltip: MaterialLocalizations.of(context)
+                          .closeButtonTooltip,
+                      icon: const Icon(
+                        FluentIcons.dismiss_24_regular,
+                        size: 20,
+                      ),
+                      color: colors.onSurfaceVariant,
+                      onPressed: audioHandler.closePlayer,
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+              SwipeToSkip(
+                child: _Metadata(
+                  key: ValueKey(metadata.id),
+                  title: metadata.title,
+                  artist: metadata.artist,
                 ),
               ),
-              _Controls(
-                playbackState: widget.playbackState,
-                fallbackDuration: metadata.duration,
-                hasNext: widget.hasNext,
+              VideoHint(color: colors.primary),
+              const Spacer(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    onPressed: audioHandler.skipToPrevious,
+                    icon: const Icon(FluentIcons.previous_24_filled, size: 22),
+                  ),
+                  _PlayButton(
+                    playbackState: playbackState,
+                    fallbackDuration: metadata.duration,
+                  ),
+                  IconButton(
+                    onPressed: audioHandler.skipToNext,
+                    icon: const Icon(FluentIcons.next_24_filled, size: 22),
+                  ),
+                ],
               ),
+              const SizedBox(height: 8),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 }

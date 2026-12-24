@@ -20,10 +20,10 @@
  */
 
 import 'dart:convert';
-import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:cryptography/cryptography.dart';
 
 const _alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -94,7 +94,7 @@ class SecureChannel {
 
   Future<String> seal(Map<String, dynamic> message) async {
     final box = await _cipher.encrypt(
-      gzip.encode(utf8.encode(jsonEncode(message))),
+      packText(jsonEncode(message)),
       secretKey: _key,
       aad: utf8.encode(topic),
     );
@@ -125,28 +125,43 @@ class SecureChannel {
   }
 
   static List<int> _inflate(List<int> bytes) {
-    final sink = _LimitedSink();
-    gzip.decoder.startChunkedConversion(sink)
-      ..add(bytes)
-      ..close();
-    return sink.bytes.takeBytes();
+    final output = _LimitedOutput();
+    if (!const GZipDecoder().decodeStream(InputMemoryStream(bytes), output)) {
+      throw const FormatException('Not packed');
+    }
+    return output.getBytes();
   }
 }
 
-/// Stops a small message from unpacking into a huge one.
-class _LimitedSink extends ByteConversionSinkBase {
-  final bytes = BytesBuilder(copy: false);
+/// [text] made smaller, in the format every version of the app reads.
+Uint8List packText(String text) =>
+    const GZipEncoder().encodeBytes(utf8.encode(text));
 
-  @override
-  void add(List<int> chunk) {
-    if (bytes.length + chunk.length > _maxInflatedBytes) {
+/// Stops a small message from unpacking into a huge one.
+class _LimitedOutput extends OutputMemoryStream {
+  void _check() {
+    if (length > _maxInflatedBytes) {
       throw const FormatException('Message too large');
     }
-    bytes.add(chunk);
   }
 
   @override
-  void close() {}
+  void writeByte(int value) {
+    super.writeByte(value);
+    _check();
+  }
+
+  @override
+  void writeBytes(List<int> bytes, {int? length}) {
+    super.writeBytes(bytes, length: length);
+    _check();
+  }
+
+  @override
+  void writeStream(InputStream stream) {
+    super.writeStream(stream);
+    _check();
+  }
 }
 
 /// The keys of one side while two phones get to know each other.

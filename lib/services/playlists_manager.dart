@@ -32,9 +32,11 @@ import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/web/web_music.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/playlist_utils.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
@@ -883,6 +885,20 @@ Future<List> getPlaylists({
       return matchesQuery && matchesType;
     }).toList();
 
+    if (isWeb) {
+      final known = {for (final p in filteredPlaylists) p['ytid']};
+      final catalog = await webCatalog;
+      return [
+        ...filteredPlaylists,
+        for (final isAlbum in [
+          if (type != 'album') false,
+          if (type != 'playlist') true,
+        ])
+          for (final list in catalog.searchLists(query, albums: isAlbum))
+            if (known.add(list['ytid'])) list,
+      ];
+    }
+
     final searchTerm = type == 'album' ? '$query album' : query;
 
     late final Iterable searchResultsIterable;
@@ -1128,6 +1144,15 @@ Future<Map?> _fetchYouTubePlaylist(String id) async {
   // 3. Previously fetched online playlists.
   playlist ??= _findPlaylistById(onlinePlaylists.value, id);
 
+  if (isWeb) {
+    final known = (await webCatalog).listWithSongs(id);
+    if (playlist == null) return known;
+    if ((playlist['list'] as List?)?.isEmpty ?? true) {
+      playlist['list'] = known?['list'] ?? <Map>[];
+    }
+    return playlist;
+  }
+
   // 4. Fetch from YouTube as a last resort.
   if (playlist == null) {
     try {
@@ -1188,6 +1213,10 @@ Future<List> getSongsFromPlaylist(
   dynamic playlistId, {
   String? playlistImage,
 }) async {
+  if (isWeb) {
+    return (await webCatalog).listWithSongs('$playlistId')?['list'] as List? ??
+        [];
+  }
   final songList = await getData('cache', 'playlistSongs$playlistId') ?? [];
 
   if (songList.isEmpty) {

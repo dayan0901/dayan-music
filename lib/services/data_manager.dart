@@ -30,10 +30,16 @@ import 'package:hive_ce/hive_ce.dart';
 // ignore: implementation_imports
 import 'package:hive_ce/src/binary/binary_reader_impl.dart';
 // ignore: implementation_imports
+import 'package:hive_ce/src/binary/binary_writer_impl.dart';
+// ignore: implementation_imports
+import 'package:hive_ce/src/binary/frame.dart';
+// ignore: implementation_imports
 import 'package:hive_ce/src/hive_impl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger;
+import 'package:musify/utilities/platform_utils.dart';
+import 'package:share_plus/share_plus.dart';
 
 // Cache durations for different types of data
 const Duration songCacheDuration = Duration(hours: 1, minutes: 30);
@@ -235,6 +241,7 @@ Future<Box> _openBox(String category) async {
 Future<({String message, bool success})> backupData(
   BuildContext context,
 ) async {
+  if (isWeb) return _backupFromBrowser(context);
   final boxNames = ['user', 'settings'];
 
   try {
@@ -297,10 +304,13 @@ Future<({String message, bool success})> restoreData(
   void Function(bool changed)? onStorageChanged,
 }) async {
   final boxNames = ['user', 'settings'];
-  final result = await FilePicker.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: ['hive'],
-  );
+  final result = isWeb
+      // An iPhone does not let unknown endings be chosen by name.
+      ? await FilePicker.pickFiles()
+      : await FilePicker.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: ['hive'],
+        );
 
   if (result.isEmpty) {
     return (message: '${context.l10n!.chooseBackupFiles}!', success: false);
@@ -312,7 +322,9 @@ Future<({String message, bool success})> restoreData(
         .where(
           (file) =>
               file.name == '$boxName.hive' ||
-              file.name.startsWith('${boxName}_'),
+              file.name.startsWith('${boxName}_') ||
+              // Saved again, such as "user 2.hive" or "user-1.hive".
+              (isWeb && file.name.startsWith(RegExp('$boxName[ .(-]'))),
         )
         .firstOrNull;
     if (backupFile == null) {
@@ -322,6 +334,10 @@ Future<({String message, bool success})> restoreData(
       );
     }
     selectedFiles[boxName] = backupFile;
+  }
+
+  if (isWeb) {
+    return _restoreInBrowser(context, selectedFiles, onStorageChanged);
   }
 
   final boxPaths = <String, String>{};
@@ -441,6 +457,86 @@ Future<({String message, bool success})> restoreData(
       }
     }
   }
+}
+
+/// A browser has no files to copy, so the same files are written here. They
+/// can be restored on a phone, and those of a phone here.
+Future<({String message, bool success})> _backupFromBrowser(
+  BuildContext context,
+) async {
+  final l10n = context.l10n!;
+  try {
+    final files = [
+      for (final name in const ['user', 'settings'])
+        XFile.fromData(
+          writeHiveBackup((await _openBox(name)).toMap()),
+          name: '$name.hive',
+          mimeType: 'application/octet-stream',
+        ),
+    ];
+    // An iPhone offers "Save to Files" for both at once.
+    final result = await SharePlus.instance.share(ShareParams(files: files));
+    if (result.status == ShareResultStatus.dismissed) {
+      return (message: '${l10n.chooseBackupDir}!', success: false);
+    }
+    return (message: '${l10n.backedupSuccess}!', success: true);
+  } catch (e, stackTrace) {
+    logger.log('Backup error', error: e, stackTrace: stackTrace);
+    return (message: '${l10n.backupError}: $e', success: false);
+  }
+}
+
+Future<({String message, bool success})> _restoreInBrowser(
+  BuildContext context,
+  Map<String, PlatformFile> files,
+  void Function(bool changed)? onStorageChanged,
+) async {
+  final l10n = context.l10n!;
+  try {
+    // Everything is read before anything is replaced.
+    final contents = {
+      for (final MapEntry(:key, :value) in files.entries)
+        key: readHiveBackup(key, await value.readAsBytes()),
+    };
+    onStorageChanged?.call(true);
+    for (final MapEntry(:key, :value) in contents.entries) {
+      final box = await _openBox(key);
+      await box.clear();
+      await box.putAll(value);
+    }
+    return (message: '${l10n.restoredSuccess}!', success: true);
+  } catch (e, stackTrace) {
+    logger.log('Restore error', error: e, stackTrace: stackTrace);
+    return (message: '${l10n.restoreError}: $e', success: false);
+  }
+}
+
+/// The content of a box in the format of its file.
+Uint8List writeHiveBackup(Map<dynamic, dynamic> content) {
+  final writer = BinaryWriterImpl(HiveImpl());
+  for (final MapEntry(:key, :value) in content.entries) {
+    writer.writeFrame(Frame(key, value));
+  }
+  return writer.toBytes();
+}
+
+/// Reads the file of a box. Throws when it is damaged.
+Map<dynamic, dynamic> readHiveBackup(String name, Uint8List bytes) {
+  final reader = BinaryReaderImpl(bytes, HiveImpl());
+  final content = <dynamic, dynamic>{};
+  while (reader.availableBytes > 0) {
+    final frame = reader.readFrame();
+    if (frame == null) throw FormatException('Corrupt Hive backup: $name');
+    if (frame.deleted) {
+      content.remove(frame.key);
+    } else {
+      content[frame.key] = frame.value;
+    }
+  }
+  if (name == 'user' && content.isEmpty) {
+    throw const FormatException('Empty backup: user');
+  }
+  return content;
 }
 
 Future<Uint8List> _readPickedFile(PlatformFile file) async {

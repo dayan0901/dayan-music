@@ -20,7 +20,6 @@
  */
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -83,7 +82,7 @@ class _ChatComposerState extends State<ChatComposer> {
       if (picked == null || !mounted) return;
       setState(() => _isBusy = true);
       final original = await picked.readAsBytes();
-      final photo = isAndroidPlatform
+      final photo = isMobilePlatform || isWeb
           ? await NativeBridge.shrinkPhoto(original)
           : (bytes: original, width: 0, height: 0);
       final isSent =
@@ -160,14 +159,12 @@ class _ChatComposerState extends State<ChatComposer> {
     if (voice == null || voice.length < const Duration(milliseconds: 700)) {
       return;
     }
-    final file = File(voice.path);
     await friendsService.sendFile(
       widget.friendId,
       MessageKind.voice,
-      await file.readAsBytes(),
+      voice.bytes,
       seconds: (voice.length.inMilliseconds / 1000).round(),
     );
-    await file.delete();
   }
 
   void _showMore() {

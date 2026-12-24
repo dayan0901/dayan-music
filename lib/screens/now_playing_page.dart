@@ -19,10 +19,13 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:math';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/services/web/web_player.dart';
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/dayan_logo.dart';
 import 'package:musify/widgets/flip_card.dart';
@@ -31,9 +34,11 @@ import 'package:musify/widgets/now_playing/now_playing_artwork.dart';
 import 'package:musify/widgets/now_playing/now_playing_controls.dart';
 import 'package:musify/widgets/now_playing/playback_speed_button.dart';
 import 'package:musify/widgets/now_playing/song_lyrics.dart';
+import 'package:musify/widgets/now_playing/synced_lyrics_view.dart';
 import 'package:musify/widgets/queue_list_view.dart';
 import 'package:musify/widgets/skins/skin_background.dart';
 import 'package:musify/widgets/tv/tv_player.dart';
+import 'package:musify/widgets/web/video_slot.dart';
 
 bool _isOpen = false;
 
@@ -196,11 +201,13 @@ class _DesktopLayout extends StatelessWidget {
                 Expanded(
                   flex: 5,
                   child: Center(
-                    child: NowPlayingArtwork(
-                      size: size,
-                      metadata: metadata,
-                      lyricsController: lyricsController,
-                    ),
+                    child: isWebVideo(metadata)
+                        ? const _WideVideo()
+                        : NowPlayingArtwork(
+                            size: size,
+                            metadata: metadata,
+                            lyricsController: lyricsController,
+                          ),
                   ),
                 ),
                 if (!(metadata.extras?['isLive'] ?? false))
@@ -259,6 +266,7 @@ class _MobileLayout extends StatelessWidget {
 
   Widget _buildPortraitLayout(BuildContext context) {
     final isLive = metadata.extras?['isLive'] ?? false;
+    if (isWebVideo(metadata)) return _buildVideoLayout(context);
 
     return _PlayerWithLyrics(
       metadata: metadata,
@@ -303,6 +311,61 @@ class _MobileLayout extends StatelessWidget {
     );
   }
 
+  /// The video stays at the top while everything else can be scrolled.
+  Widget _buildVideoLayout(BuildContext context) {
+    final width = size.width - 24;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: SizedBox(
+            height: (width * 3 / 4).clamp(
+              smallestVideo,
+              max(smallestVideo, size.height * 0.34),
+            ),
+            child: const VideoSlot(radius: 20),
+          ),
+        ),
+        VideoHint(color: Theme.of(context).colorScheme.primary),
+        Expanded(
+          child: _PlayerWithLyrics(
+            metadata: metadata,
+            showsLines: true,
+            player: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 320),
+                        child: NowPlayingControls(
+                          size: size,
+                          audioId: metadata.extras?['ytid'],
+                          adjustedIconSize: adjustedIconSize,
+                          adjustedMiniIconSize: adjustedMiniIconSize,
+                          metadata: metadata,
+                        ),
+                      ),
+                    ),
+                  ),
+                  BottomActionsRow(
+                    metadata: metadata,
+                    iconSize: adjustedMiniIconSize,
+                    isLargeScreen: isLargeScreen,
+                    lyricsController: lyricsController,
+                    showLyricsButton: false,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildLandscapeLayout(BuildContext context) {
     final isLive = metadata.extras?['isLive'] ?? false;
 
@@ -313,11 +376,13 @@ class _MobileLayout extends StatelessWidget {
           Expanded(
             flex: 4,
             child: Center(
-              child: NowPlayingArtwork(
-                size: size,
-                metadata: metadata,
-                lyricsController: lyricsController,
-              ),
+              child: isWebVideo(metadata)
+                  ? const _WideVideo()
+                  : NowPlayingArtwork(
+                      size: size,
+                      metadata: metadata,
+                      lyricsController: lyricsController,
+                    ),
             ),
           ),
           const SizedBox(width: 24),
@@ -352,14 +417,37 @@ class _MobileLayout extends StatelessWidget {
   }
 }
 
+class _WideVideo extends StatelessWidget {
+  const _WideVideo();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => SizedBox(
+      width: constraints.maxWidth,
+      height: (constraints.maxWidth * 9 / 16).clamp(
+        smallestVideo,
+        max(smallestVideo, constraints.maxHeight),
+      ),
+      child: const VideoSlot(radius: 20),
+    ),
+  );
+}
+
 /// The player with its lyrics below. The page only scrolls when the song has
 /// lyrics; the top of the card then peeks out to show there is more.
 /// Pulling down closes the player.
 class _PlayerWithLyrics extends StatefulWidget {
-  const _PlayerWithLyrics({required this.metadata, required this.player});
+  const _PlayerWithLyrics({
+    required this.metadata,
+    required this.player,
+    this.showsLines = false,
+  });
 
   final MediaItem metadata;
   final Widget player;
+
+  /// Shows the line that is sung above the player as well.
+  final bool showsLines;
 
   @override
   State<_PlayerWithLyrics> createState() => _PlayerWithLyricsState();
@@ -414,6 +502,11 @@ class _PlayerWithLyricsState extends State<_PlayerWithLyrics> {
         builder: (context, constraints) {
           final height = constraints.maxHeight;
           final hasLyrics = lyrics != null;
+          // The buttons need their room first, also on a small screen.
+          final linesHeight = min(
+            height * 0.22,
+            height - LyricsCard.headerHeight - 290,
+          ).clamp(0.0, 120.0);
 
           final content = NotificationListener<ScrollNotification>(
             onNotification: _onScroll,
@@ -430,7 +523,25 @@ class _PlayerWithLyricsState extends State<_PlayerWithLyrics> {
                     height: hasLyrics
                         ? height - LyricsCard.headerHeight - 4
                         : height,
-                    child: widget.player,
+                    child: Column(
+                      children: [
+                        if (widget.showsLines &&
+                            linesHeight >= 44 &&
+                            lyrics?.synced != null)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+                            child: SizedBox(
+                              height: linesHeight,
+                              child: SyncedLyricsView(
+                                lyrics: lyrics!,
+                                isPreview: true,
+                                fontSize: 19,
+                              ),
+                            ),
+                          ),
+                        Expanded(child: widget.player),
+                      ],
+                    ),
                   ),
                   if (hasLyrics)
                     Padding(

@@ -40,8 +40,11 @@ import 'package:musify/services/router_service.dart';
 import 'package:musify/services/speech_service.dart';
 import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/services/taste_profile.dart';
+import 'package:musify/services/web/web_music.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
+import 'package:musify/utilities/platform_utils.dart';
+import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/artist_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
@@ -78,6 +81,7 @@ class _SearchResults {
     this.albums = const [],
     this.playlists = const [],
     this.radios = const [],
+    this.free = const [],
   });
 
   final List<dynamic> songs;
@@ -86,12 +90,16 @@ class _SearchResults {
   final List<dynamic> playlists;
   final List<RadioStation> radios;
 
+  /// Songs from Audius, only in the browser version.
+  final List<Map<String, dynamic>> free;
+
   bool get isEmpty =>
       songs.isEmpty &&
       artists.isEmpty &&
       albums.isEmpty &&
       playlists.isEmpty &&
-      radios.isEmpty;
+      radios.isEmpty &&
+      free.isEmpty;
 
   _SearchResults copyWith({
     List<dynamic>? songs,
@@ -99,6 +107,7 @@ class _SearchResults {
     List<dynamic>? albums,
     List<dynamic>? playlists,
     List<RadioStation>? radios,
+    List<Map<String, dynamic>>? free,
   }) {
     return _SearchResults(
       songs: songs ?? this.songs,
@@ -106,6 +115,7 @@ class _SearchResults {
       albums: albums ?? this.albums,
       playlists: playlists ?? this.playlists,
       radios: radios ?? this.radios,
+      free: free ?? this.free,
     );
   }
 }
@@ -253,6 +263,12 @@ class _SearchPageState extends State<SearchPage> {
       songsFuture.then((v) => update((r) => r.copyWith(songs: v))),
       albumsFuture.then((v) => update((r) => r.copyWith(albums: v))),
       playlistsFuture.then((v) => update((r) => r.copyWith(playlists: v))),
+      if (isWeb)
+        _guard(
+          'free songs',
+          () => searchAudius(query),
+          const <Map<String, dynamic>>[],
+        ).then((v) => update((r) => r.copyWith(free: v))),
     ]);
 
     if (!isStale()) _loading.value = false;
@@ -509,6 +525,22 @@ class _SearchPageState extends State<SearchPage> {
             onPlay: () => _playSong(song as Map, query: _activeQuery),
           ),
         ),
+        if (isWeb) _buildYouTubeHint(),
+        ..._section<Map<String, dynamic>>(
+          title: l10n.alsoWhenLocked,
+          icon: FluentIcons.lock_closed_24_filled,
+          color: primaryColor,
+          items: results.free,
+          limit: results.songs.isEmpty ? _maxItemsPerSection : 5,
+          itemBuilder: (song, index, borderRadius) => SongBar(
+            song,
+            true,
+            key: listItemKey('search_free', index, song),
+            showMusicDuration: true,
+            borderRadius: borderRadius,
+            onPlay: () => _playSong(song, query: _activeQuery),
+          ),
+        ),
         ..._section<dynamic>(
           title: l10n.albums,
           icon: FluentIcons.album_24_filled,
@@ -554,6 +586,27 @@ class _SearchPageState extends State<SearchPage> {
       ],
     );
   }
+
+  /// A browser cannot search all of YouTube, but a link from there plays.
+  Widget _buildYouTubeHint() => ValueListenableBuilder<bool>(
+    valueListenable: _loading,
+    builder: (context, isLoading, _) => isLoading
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: CustomBar(
+              context.l10n!.searchOnYouTube,
+              FluentIcons.open_24_regular,
+              description: context.l10n!.searchOnYouTubeHint,
+              borderRadius: commonCustomBarRadius,
+              onTap: () => launchURL(
+                Uri.https('m.youtube.com', '/results', {
+                  'search_query': _activeQuery,
+                }),
+              ),
+            ),
+          ),
+  );
 
   /// A titled block of results; empty input produces no widgets at all.
   List<Widget> _section<T>({

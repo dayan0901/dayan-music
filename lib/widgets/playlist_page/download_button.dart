@@ -27,6 +27,7 @@ import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/offline_playlist_dialogs.dart';
+import 'package:musify/utilities/platform_utils.dart';
 
 /// Downloads a playlist for offline playback, showing the download progress
 /// and turning into a "remove offline" button once every song is stored.
@@ -90,7 +91,7 @@ class _PlaylistDownloadButtonState extends State<PlaylistDownloadButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (playlistId.isEmpty) return const SizedBox.shrink();
+    if (playlistId.isEmpty || isWeb) return const SizedBox.shrink();
 
     return ValueListenableBuilder<List>(
       valueListenable: userOfflineSongs,

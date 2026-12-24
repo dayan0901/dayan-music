@@ -19,7 +19,6 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
-import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:audio_service/audio_service.dart';
@@ -30,9 +29,9 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/services/lyrics/lyrics_models.dart';
 import 'package:musify/utilities/flutter_toast.dart';
+import 'package:musify/utilities/shared_image.dart';
 import 'package:musify/widgets/dayan_logo.dart';
 import 'package:musify/widgets/song_artwork.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Turns a few lines of a song into a picture to share.
@@ -90,12 +89,11 @@ class _ShareLyricsPageState extends State<ShareLyricsPage> {
       final image = await boundary.toImage(pixelRatio: 3);
       final data = await image.toByteData(format: ui.ImageByteFormat.png);
       image.dispose();
-      final directory = await getTemporaryDirectory();
-      final file = File('${directory.path}/dayan-lyrics.png');
-      await file.writeAsBytes(data!.buffer.asUint8List());
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path, mimeType: 'image/png')]),
+      final file = await imageToShare(
+        data!.buffer.asUint8List(),
+        'dayan-lyrics.png',
       );
+      await SharePlus.instance.share(ShareParams(files: [file]));
     } catch (e, stackTrace) {
       logger.log('Sharing lyrics failed', error: e, stackTrace: stackTrace);
       if (mounted) showToast(context, context.l10n!.error);

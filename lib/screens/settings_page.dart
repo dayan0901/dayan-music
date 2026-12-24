@@ -69,7 +69,7 @@ class SettingsPage extends StatelessWidget {
           inactivatedColor,
         ),
         if (!offlineMode.value) _buildOnlineFeaturesSection(context),
-        const LocalSyncSettingsSection(),
+        if (!isWeb) const LocalSyncSettingsSection(),
         const SizedBox(height: 16),
         // The GPL asks for a visible licence notice in apps that are shared.
         CustomBar(
@@ -143,11 +143,12 @@ class SettingsPage extends StatelessWidget {
           FluentIcons.translate_24_regular,
           onTap: () => _showLanguagePicker(context),
         ),
-        CustomBar(
-          context.l10n!.audioQuality,
-          FluentIcons.music_note_1_24_regular,
-          onTap: () => _showAudioQualityPicker(context),
-        ),
+        if (!isWeb)
+          CustomBar(
+            context.l10n!.audioQuality,
+            FluentIcons.music_note_1_24_regular,
+            onTap: () => _showAudioQualityPicker(context),
+          ),
         if (isAndroidPlatform)
           CustomBar(
             context.l10n!.equalizer,
@@ -172,22 +173,24 @@ class SettingsPage extends StatelessWidget {
             onChanged: (_) => audioHandler.applyAudioOptions(),
           ),
         ],
-        _buildSwitch(
-          setting: smoothFade,
-          storageKey: 'smoothFade',
-          title: context.l10n!.smoothFade,
-          description: context.l10n!.smoothFadeDescription,
-          icon: FluentIcons.data_trending_24_regular,
-          onChanged: (_) => audioHandler.applyAudioOptions(),
-        ),
-        if (isAndroidPlatform) ...[
+        if (!isWeb)
           _buildSwitch(
-            setting: autoDownloadLiked,
-            storageKey: 'autoDownloadLiked',
-            title: context.l10n!.autoDownloadLiked,
-            description: context.l10n!.autoDownloadLikedDescription,
-            icon: FluentIcons.cloud_arrow_down_24_regular,
+            setting: smoothFade,
+            storageKey: 'smoothFade',
+            title: context.l10n!.smoothFade,
+            description: context.l10n!.smoothFadeDescription,
+            icon: FluentIcons.data_trending_24_regular,
+            onChanged: (_) => audioHandler.applyAudioOptions(),
           ),
+        if (isMobilePlatform || isWeb) ...[
+          if (!isWeb)
+            _buildSwitch(
+              setting: autoDownloadLiked,
+              storageKey: 'autoDownloadLiked',
+              title: context.l10n!.autoDownloadLiked,
+              description: context.l10n!.autoDownloadLikedDescription,
+              icon: FluentIcons.cloud_arrow_down_24_regular,
+            ),
           ValueListenableBuilder<SpokenAnnouncements>(
             valueListenable: spokenAnnouncements,
             builder: (context, value, _) => CustomBar(
@@ -198,20 +201,22 @@ class SettingsPage extends StatelessWidget {
             ),
           ),
         ],
-        ValueListenableBuilder<bool>(
-          valueListenable: showAudioQualityBadge,
-          builder: (_, value, __) {
-            return CustomBar(
-              context.l10n!.audioQualityBadge,
-              FluentIcons.badge_24_regular,
-              description: context.l10n!.audioQualityBadgeDescription,
-              trailing: Switch(
-                value: value,
-                onChanged: (value) => _toggleAudioQualityBadge(context, value),
-              ),
-            );
-          },
-        ),
+        if (!isWeb)
+          ValueListenableBuilder<bool>(
+            valueListenable: showAudioQualityBadge,
+            builder: (_, value, __) {
+              return CustomBar(
+                context.l10n!.audioQualityBadge,
+                FluentIcons.badge_24_regular,
+                description: context.l10n!.audioQualityBadgeDescription,
+                trailing: Switch(
+                  value: value,
+                  onChanged: (value) =>
+                      _toggleAudioQualityBadge(context, value),
+                ),
+              );
+            },
+          ),
         ValueListenableBuilder<bool>(
           valueListenable: syncedLyricsEnabled,
           builder: (_, value, __) {
@@ -226,24 +231,25 @@ class SettingsPage extends StatelessWidget {
             );
           },
         ),
-        ValueListenableBuilder<bool>(
-          valueListenable: useProxy,
-          builder: (_, value, __) {
-            return CustomBar(
-              context.l10n!.useProxy,
-              FluentIcons.shield_24_regular,
-              description: context.l10n!.useProxyDescription,
-              trailing: Switch(
-                value: value,
-                onChanged: (value) {
-                  useProxy.value = value;
-                  addOrUpdateData<bool>('settings', 'useProxy', value);
-                  showToast(context, context.l10n!.settingChangedMsg);
-                },
-              ),
-            );
-          },
-        ),
+        if (!isWeb)
+          ValueListenableBuilder<bool>(
+            valueListenable: useProxy,
+            builder: (_, value, __) {
+              return CustomBar(
+                context.l10n!.useProxy,
+                FluentIcons.shield_24_regular,
+                description: context.l10n!.useProxyDescription,
+                trailing: Switch(
+                  value: value,
+                  onChanged: (value) {
+                    useProxy.value = value;
+                    addOrUpdateData<bool>('settings', 'useProxy', value);
+                    showToast(context, context.l10n!.settingChangedMsg);
+                  },
+                ),
+              );
+            },
+          ),
         ValueListenableBuilder<bool>(
           valueListenable: wrappedEnabled,
           builder: (_, value, __) {
@@ -258,23 +264,25 @@ class SettingsPage extends StatelessWidget {
             );
           },
         ),
-        ValueListenableBuilder<bool>(
-          valueListenable: offlineMode,
-          builder: (_, value, __) {
-            return CustomBar(
-              context.l10n!.offlineMode,
-              FluentIcons.cloud_off_24_regular,
-              description: context.l10n!.offlineModeDescription,
-              borderRadius: isOffline && (isFdroidBuild || !hasOwnUpdateServer)
-                  ? commonCustomBarRadiusLast
-                  : BorderRadius.zero,
-              trailing: Switch(
-                value: value,
-                onChanged: (value) => _toggleOfflineMode(context, value),
-              ),
-            );
-          },
-        ),
+        if (!isWeb)
+          ValueListenableBuilder<bool>(
+            valueListenable: offlineMode,
+            builder: (_, value, __) {
+              return CustomBar(
+                context.l10n!.offlineMode,
+                FluentIcons.cloud_off_24_regular,
+                description: context.l10n!.offlineModeDescription,
+                borderRadius:
+                    isOffline && (isFdroidBuild || !hasOwnUpdateServer)
+                    ? commonCustomBarRadiusLast
+                    : BorderRadius.zero,
+                trailing: Switch(
+                  value: value,
+                  onChanged: (value) => _toggleOfflineMode(context, value),
+                ),
+              );
+            },
+          ),
         if (!isFdroidBuild && isMobilePlatform && hasOwnUpdateServer)
           ValueListenableBuilder<bool?>(
             valueListenable: shouldWeCheckUpdates,
@@ -374,20 +382,21 @@ class SettingsPage extends StatelessWidget {
   Widget _buildOnlineFeaturesSection(BuildContext context) {
     return Column(
       children: [
-        ValueListenableBuilder<bool>(
-          valueListenable: sponsorBlockSupport,
-          builder: (_, value, __) {
-            return CustomBar(
-              'SponsorBlock',
-              FluentIcons.cut_24_regular,
-              description: context.l10n!.sponsorBlockDescription,
-              trailing: Switch(
-                value: value,
-                onChanged: (value) => _toggleSponsorBlock(context, value),
-              ),
-            );
-          },
-        ),
+        if (!isWeb)
+          ValueListenableBuilder<bool>(
+            valueListenable: sponsorBlockSupport,
+            builder: (_, value, __) {
+              return CustomBar(
+                'SponsorBlock',
+                FluentIcons.cut_24_regular,
+                description: context.l10n!.sponsorBlockDescription,
+                trailing: Switch(
+                  value: value,
+                  onChanged: (value) => _toggleSponsorBlock(context, value),
+                ),
+              );
+            },
+          ),
         ValueListenableBuilder<bool>(
           valueListenable: playNextSongAutomatically,
           builder: (_, value, __) {
@@ -491,28 +500,29 @@ class SettingsPage extends StatelessWidget {
             },
           ),
         ),
-        CustomBar(
-          context.l10n!.deleteDownloads,
-          FluentIcons.delete_24_regular,
-          onTap: () => _showConfirmationDialog(
-            context: context,
-            confirmationMessage: context.l10n!.deleteDownloadsQuestion,
-            submitMessage: context.l10n!.delete,
-            isDangerous: true,
-            onSubmit: () async {
-              try {
-                await offlinePlaylistService.deleteAllDownloads();
-                if (context.mounted) {
-                  showToast(context, context.l10n!.downloadsDeleted);
+        if (!isWeb)
+          CustomBar(
+            context.l10n!.deleteDownloads,
+            FluentIcons.delete_24_regular,
+            onTap: () => _showConfirmationDialog(
+              context: context,
+              confirmationMessage: context.l10n!.deleteDownloadsQuestion,
+              submitMessage: context.l10n!.delete,
+              isDangerous: true,
+              onSubmit: () async {
+                try {
+                  await offlinePlaylistService.deleteAllDownloads();
+                  if (context.mounted) {
+                    showToast(context, context.l10n!.downloadsDeleted);
+                  }
+                } catch (e) {
+                  if (context.mounted) {
+                    showToast(context, context.l10n!.error);
+                  }
                 }
-              } catch (e) {
-                if (context.mounted) {
-                  showToast(context, context.l10n!.error);
-                }
-              }
-            },
+              },
+            ),
           ),
-        ),
         CustomBar(
           context.l10n!.importSpotifyPlaylist,
           FluentIcons.arrow_upload_24_regular,
@@ -532,7 +542,9 @@ class SettingsPage extends StatelessWidget {
           onTap: () async {
             var storageChanged = false;
             try {
-              await LocalSyncService.instance.pauseForStorageRestore();
+              if (!isWeb) {
+                await LocalSyncService.instance.pauseForStorageRestore();
+              }
               if (!context.mounted) return;
               final result = await restoreData(
                 context,
@@ -580,9 +592,11 @@ class SettingsPage extends StatelessWidget {
                 );
               }
             } finally {
-              await LocalSyncService.instance.resumeAfterStorageRestore(
-                storageChanged: storageChanged,
-              );
+              if (!isWeb) {
+                await LocalSyncService.instance.resumeAfterStorageRestore(
+                  storageChanged: storageChanged,
+                );
+              }
             }
           },
         ),

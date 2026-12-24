@@ -20,7 +20,6 @@
  */
 
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:just_audio/just_audio.dart';
@@ -80,21 +79,23 @@ class PhotoCard extends StatefulWidget {
 }
 
 class _PhotoCardState extends State<PhotoCard> with _Downloads {
-  void _open(File file) => Navigator.of(context, rootNavigator: true).push(
-    PageRouteBuilder<void>(
-      opaque: false,
-      barrierColor: Colors.black,
-      transitionsBuilder: (_, animation, _, child) =>
-          FadeTransition(opacity: animation, child: child),
-      pageBuilder: (context, _, _) => _PhotoPage(file),
-    ),
-  );
+  void _open(ImageProvider photo) =>
+      Navigator.of(context, rootNavigator: true).push(
+        PageRouteBuilder<void>(
+          opaque: false,
+          barrierColor: Colors.black,
+          transitionsBuilder: (_, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
+          pageBuilder: (context, _, _) => _PhotoPage(widget.message.id, photo),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n!;
     final sent = widget.message.file!;
-    final file = friendsService.files.fileOf(widget.message.id, isPhoto: true);
+    final files = friendsService.files;
+    final photo = files.photo(widget.message.id);
     final ratio = sent.width > 0 && sent.height > 0
         ? (sent.width / sent.height).clamp(0.6, 1.8)
         : 1.0;
@@ -107,18 +108,21 @@ class _PhotoCardState extends State<PhotoCard> with _Downloads {
           borderRadius: BorderRadius.circular(12),
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 350),
-            child: file.existsSync()
+            child: files.has(widget.message.id, isPhoto: true)
                 ? RemoteTap(
                     key: const ValueKey('photo'),
-                    onTap: () => _open(file),
+                    onTap: () => _open(photo),
                     child: Hero(
-                      tag: file.path,
-                      child: Image.file(
-                        file,
+                      tag: 'photo-${widget.message.id}',
+                      child: Image(
+                        image: ResizeImage(
+                          photo,
+                          width: 700,
+                          policy: ResizeImagePolicy.fit,
+                        ),
                         width: double.infinity,
                         height: double.infinity,
                         fit: BoxFit.cover,
-                        cacheWidth: 700,
                         errorBuilder: (_, _, _) => Icon(
                           FluentIcons.image_off_24_regular,
                           color: widget.foreground,
@@ -170,9 +174,10 @@ class _PhotoCardState extends State<PhotoCard> with _Downloads {
 }
 
 class _PhotoPage extends StatelessWidget {
-  const _PhotoPage(this.file);
+  const _PhotoPage(this.id, this.photo);
 
-  final File file;
+  final String id;
+  final ImageProvider photo;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -180,7 +185,10 @@ class _PhotoPage extends StatelessWidget {
     child: InteractiveViewer(
       maxScale: 5,
       child: Center(
-        child: Hero(tag: file.path, child: Image.file(file)),
+        child: Hero(
+          tag: 'photo-$id',
+          child: Image(image: photo),
+        ),
       ),
     ),
   );
@@ -195,7 +203,7 @@ class _VoicePlayer extends ChangeNotifier {
   bool isPlaying(String id) => _id == id;
   Stream<Duration> get position => _player.positionStream;
 
-  Future<void> toggle(String id, File file) async {
+  Future<void> toggle(String id) async {
     if (_id == id) return _finish();
     if (_id == null) {
       _resumeMusic = audioHandler.audioPlayer.playing;
@@ -206,7 +214,7 @@ class _VoicePlayer extends ChangeNotifier {
     _id = id;
     notifyListeners();
     try {
-      await _player.setFilePath(file.path);
+      await _player.setUrl(await friendsService.files.voiceAddress(id));
       await _player.play();
       await _player.playerStateStream.firstWhere(
         (state) =>
@@ -246,14 +254,14 @@ class VoiceCard extends StatefulWidget {
 }
 
 class _VoiceCardState extends State<VoiceCard> with _Downloads {
-  File get _file =>
-      friendsService.files.fileOf(widget.message.id, isPhoto: false);
+  bool get _isHere =>
+      friendsService.files.has(widget.message.id, isPhoto: false);
 
   Future<void> _tap() async {
-    if (!_file.existsSync() && !await load(widget.friendId, widget.message)) {
+    if (!_isHere && !await load(widget.friendId, widget.message)) {
       return;
     }
-    await _voicePlayer.toggle(widget.message.id, _file);
+    await _voicePlayer.toggle(widget.message.id);
   }
 
   @override
@@ -267,7 +275,7 @@ class _VoiceCardState extends State<VoiceCard> with _Downloads {
         final isPlaying = _voicePlayer.isPlaying(widget.message.id);
         final icon = isPlaying
             ? FluentIcons.pause_circle_24_filled
-            : _file.existsSync()
+            : _isHere
             ? FluentIcons.play_circle_24_filled
             : FluentIcons.arrow_circle_down_24_filled;
 

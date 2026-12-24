@@ -27,7 +27,9 @@ import 'package:musify/services/content_filter.dart';
 import 'package:musify/services/mood_mixes.dart';
 import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/taste_feedback.dart';
+import 'package:musify/services/web/web_music.dart';
 import 'package:musify/utilities/formatter.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 enum AssistantAction {
@@ -273,6 +275,7 @@ Future<List<Map<String, dynamic>>> findSongs(
   String query, {
   int limit = 6,
 }) async {
+  if (isWeb) return (await searchWebSongs(query)).take(limit).toList();
   final videos = await _search(query);
   final order = rankSongCandidates(query, videos.map(_candidate).toList());
   return [
@@ -296,6 +299,7 @@ Future<List<Map<String, dynamic>>> findMix(
   String query, {
   int limit = 25,
 }) async {
+  if (isWeb) return (await searchWebSongs(query)).take(limit).toList();
   final results = await Future.wait([
     _search(query),
     _search('$query official video'),
@@ -311,6 +315,7 @@ Future<List<Map<String, dynamic>>> findMix(
 
 /// Single songs for [query] in the order YouTube returned them.
 Future<List<Map<String, dynamic>>> findSingleSongs(String query) async {
+  if (isWeb) return searchWebSongs(query);
   final videos = (await _search(query))
       .where((video) => isSingleSong(_candidate(video)))
       .toList();

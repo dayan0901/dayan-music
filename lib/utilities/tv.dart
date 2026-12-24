@@ -35,7 +35,7 @@ Future<void> detectTv() async {
   _isTv = isAndroidPlatform
       ? await NativeBridge.isTelevision()
       // For trying the television look on a computer.
-      : Platform.environment['DAYAN_TV'] == '1';
+      : !isWeb && Platform.environment['DAYAN_TV'] == '1';
 }
 
 /// Only for tests.

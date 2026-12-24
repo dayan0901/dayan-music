@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
@@ -8,8 +8,10 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/services/artist_service.dart' show ytMusicClient;
 import 'package:musify/services/playlists_manager.dart';
+import 'package:musify/services/web/web_music.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/url_launcher.dart';
 import 'package:musify/widgets/mini_player.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
@@ -56,9 +58,10 @@ class _ImportSpotifyPlaylistPageState extends State<ImportSpotifyPlaylistPage> {
     if (result.isEmpty || !mounted) return;
 
     final file = result.single;
-    final path = file.path;
-    if (path == null) return;
-    _csvController.text = await File(path).readAsString();
+    _csvController.text = utf8.decode(
+      await file.readAsBytes(),
+      allowMalformed: true,
+    );
     if (!mounted) return;
     setState(() => _fileName = file.name);
   }
@@ -246,6 +249,9 @@ class _ImportSpotifyPlaylistPageState extends State<ImportSpotifyPlaylistPage> {
     String? expectedArtist,
     String? expectedTitle,
   }) async {
+    if (isWeb) {
+      return ((await searchWebSongs(query)).firstOrNull, false);
+    }
     const maxAttempts = 2;
     for (var attempt = 0; attempt < maxAttempts; attempt++) {
       try {

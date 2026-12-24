@@ -37,6 +37,7 @@ import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/offline_playlist_dialogs.dart';
+import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/playlist_dialogs.dart';
 import 'package:musify/utilities/playlist_utils.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
@@ -307,13 +308,15 @@ class _LibraryPageState extends State<LibraryPage> {
                     cubeIcon: icon,
                     showBuildActions: false,
                   ),
-                PlaylistBar(
-                  context.l10n!.offlineSongs,
-                  onPressed: () =>
-                      NavigationManager.router.go('/library/userSongs/offline'),
-                  cubeIcon: FluentIcons.cloud_off_24_regular,
-                  showBuildActions: false,
-                ),
+                if (!isWeb)
+                  PlaylistBar(
+                    context.l10n!.offlineSongs,
+                    onPressed: () => NavigationManager.router.go(
+                      '/library/userSongs/offline',
+                    ),
+                    cubeIcon: FluentIcons.cloud_off_24_regular,
+                    showBuildActions: false,
+                  ),
                 PlaylistBar(
                   context.l10n!.radioStations,
                   onPressed: () =>

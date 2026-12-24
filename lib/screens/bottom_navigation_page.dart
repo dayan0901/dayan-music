@@ -37,6 +37,7 @@ import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/friends/invite_links.dart';
 import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/web/web_player.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
 import 'package:musify/utilities/tv.dart';
@@ -56,8 +57,9 @@ class BottomNavigationPage extends StatefulWidget {
 
 class _BottomNavigationPageState extends State<BottomNavigationPage> {
   late final _miniPlayerVisibilityStream = audioHandler.mediaItem
-      .map((mediaItem) => mediaItem != null)
-      .distinct();
+      .map((mediaItem) => (mediaItem != null, isWebVideo(mediaItem)))
+      .distinct()
+      .map((state) => state.$1);
 
   bool? _previousOfflineMode;
 
@@ -190,6 +192,8 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
                                   ? mediaQuery.padding.bottom + bannerHeight
                                   : mediaQuery.padding.bottom +
                                         miniPlayerTotalHeight +
+                                        MiniPlayer.heightNow -
+                                        MiniPlayer.playerHeight +
                                         bannerHeight;
 
                               // Nothing may hide below the small player, as

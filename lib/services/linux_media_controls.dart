@@ -111,7 +111,7 @@ class LinuxMediaControls extends DBusObject {
   );
 
   int get _position => (position?.call() ?? _state.position).inMicroseconds
-      .clamp(0, _item?.duration?.inMicroseconds ?? 0x7fffffffffffffff);
+      .clamp(0, _item?.duration?.inMicroseconds ?? 9007199254740991);
 
   Map<String, DBusValue> get _rootProperties => {
     'CanQuit': const DBusBoolean(false),

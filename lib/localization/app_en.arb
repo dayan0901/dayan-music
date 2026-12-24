@@ -576,6 +576,22 @@
   "audioQualityAuto": "Automatic (fits your internet speed)",
   "songRefused": "YouTube isn’t giving out “{title}” right now. Try again in a while.",
   "@songRefused": {"placeholders": {"title": {"type": "String"}}},
+  "notPlayableNow": "“{title}” can’t be played right now. Check your internet, or try another one.",
+  "@notPlayableNow": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "songNotPlayable": "“{title}” can only be watched on YouTube itself, so the next song plays.",
+  "@songNotPlayable": {"placeholders": {"title": {"type": "String"}}},
+  "tapVideoOnce": "Tap the video once to start",
+  "alsoWhenLocked": "Also play when locked",
+  "searchOnYouTube": "Not found? Look on YouTube",
+  "searchOnYouTubeHint": "Copy the link of a song there and paste it here into the search.",
+  "putOnHomeScreen": "Put Dayan on your Home Screen",
+  "putOnHomeScreenHint": "Tap Share, then “Add to Home Screen”. It then opens like every other app and keeps your music safe.",
   "slowConnection": "Your internet is too slow for “{name}”. Press play to try again.",
   "@slowConnection": {"placeholders": {"name": {"type": "String"}}},
   "friends": "Friends",

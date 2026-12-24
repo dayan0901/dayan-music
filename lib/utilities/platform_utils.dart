@@ -1,14 +1,40 @@
+/*
+ *     Copyright (C) 2026 Valeri Gokadze
+ *
+ *     Musify is free software: you can redistribute it and/or modify
+ *     it under the terms of the GNU General Public License as published by
+ *     the Free Software Foundation, either version 3 of the License, or
+ *     (at your option) any later version.
+ *
+ *     Musify is distributed in the hope that it will be useful,
+ *     but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *     MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *     GNU General Public License for more details.
+ *
+ *     You should have received a copy of the GNU General Public License
+ *     along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ *
+ *     For more information about Musify, including how to contribute,
+ *     please visit: https://github.com/gokadzev/Musify
+ */
+
 import 'dart:io';
 
-bool get isAndroidPlatform => Platform.isAndroid;
+import 'package:flutter/foundation.dart';
 
-bool get isIosPlatform => Platform.isIOS;
+/// The app runs in a browser, where there are no files and no phone features.
+const bool isWeb = kIsWeb;
+
+bool get isAndroidPlatform => !isWeb && Platform.isAndroid;
+
+bool get isIosPlatform => !isWeb && Platform.isIOS;
 
 bool get isMobilePlatform => isAndroidPlatform || isIosPlatform;
 
-bool get isLinuxPlatform => Platform.isLinux;
+bool get isLinuxPlatform => !isWeb && Platform.isLinux;
 
-bool get isWindowsPlatform => Platform.isWindows;
+bool get isWindowsPlatform => !isWeb && Platform.isWindows;
 
 bool get isDesktopPlatform =>
-    Platform.isLinux || Platform.isWindows || Platform.isMacOS;
+    !isWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
