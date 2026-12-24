@@ -13,12 +13,13 @@ Needs Flutter 3.50.4, Java 17 or newer, Android platform 36, build-tools
 3. Build:
 
 ```bash
-flutter build apk --release --split-per-abi --target-platform=android-arm64 --flavor github
+flutter build apk --release --flavor github --target-platform=android-arm,android-arm64,android-x64
 ```
 
-Always use `--split-per-abi`: it adds 2000 to the build number, so an APK
-without it counts as older and will not install. Never change the application
-ID or the key of an app that people already use.
+This makes one APK for all processors. Do not split it: a phone with a 32-bit
+Android refuses an app that has only 64-bit code. Build numbers are above 2200
+since 5.6. Never change the application ID or the key of an app that people
+already use.
 
 If you publish your own version, use your own application ID, name, logo and
 repair key.
@@ -26,8 +27,8 @@ repair key.
 ## Publishing a version
 
 1. Update `CHANGELOG.md` and `CITATION.cff`, and push the code.
-2. Under Releases, make a new release with a new tag (`v10.13.1`) and a short
-   title (`Dayan 5.5`), and attach the APK.
+2. Under Releases, make a new release with a new tag (`v10.13.2`) and a short
+   title (`Dayan 5.6`), and attach the APK.
 
 The website, `docs/index.html`, finds the newest release by itself: its button
 shows the title and downloads the first `.apk` file. It needs no change.

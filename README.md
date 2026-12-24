@@ -58,7 +58,7 @@ and extends it with its own playback engine, design and features.
 
 1. Download the newest APK from
    [Releases](https://github.com/dayan0901/dayan-music/releases/latest).
-2. Open it on your phone (Android 7.0 or newer, 64-bit ARM).
+2. Open it on your phone (Android 7.0 or newer).
 3. If Android asks, allow installing from this source.
 
 New versions install over the old one, and your playlists stay.
