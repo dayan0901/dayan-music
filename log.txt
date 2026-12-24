@@ -1,0 +1,7 @@
+ 31.9 session {"value":{"error":"session not created","message":"Could not create a session: The session timed out while connecting to a Safari instance. The following asynchronous operation timed out: Finding or launching a compatible remote Safari and waiting for its RWIApplication to appear.","stacktrace":""}}
+ 54.5 {'safari:deviceName': 'iPhone 17 Pro', 'safari:platformVersion': '26.2', 'safari:automaticInspection': False, 'webkit:WebRTC': {'DisableICECandidateFiltering': False, 'DisableInsecureMediaCapture': False}, 'webkit:alwaysAllowAutoplay': False, 'browserVersion': '26.2', 'safari:deviceType': 'iPhone', 'strictFileInteractability': False, 'browserName': 'Safari', 'safari:useSimulator': True, 'safari:platformBuildVersion': '23C54', 'setWindowRect': False, 'safari:deviceUDID': 'CDF303BA-CCBD-4A0B-B61C-30FBBF502EE2', 'safari:automaticProfiling': False, 'acceptInsecureCerts': False, 'safari:experimentalWebSocketUrl': False, 'platformName': 'iOS', 'safari:diagnose': False}
+329.8 FAILED go timed out
+509.8 FAILED home timed out
+689.9 FAILED search timed out
+870.0 FAILED play timed out
+1050.0 FAILED next timed out
