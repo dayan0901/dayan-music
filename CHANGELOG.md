@@ -2,6 +2,14 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.3 (10.17.0)
+- Fixed: sometimes songs that are not downloaded stayed silent until the app
+  was closed and opened again
+- A song that breaks off after a long pause, or when the phone changes between
+  Wi-Fi and mobile data, goes on where it was
+- When YouTube changes something, the app looks for another way by itself
+- Search no longer waits forever on a dead connection
+
 ## 6.2 (10.16.0)
 - Fixed: after opening a friend's invitation, the small player and the message
   to listen together stayed hidden

@@ -125,6 +125,18 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   /// has to load it again, as the player holds an older one.
   bool _needsReload = false;
 
+  /// Where to go on when the song has to be loaded again.
+  ({String ytid, Duration position})? _resumeAt;
+  int _breakdowns = 0;
+  DateTime _brokeDownAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Duration? _resumePositionOf(Map? song) {
+    final resumeAt = _resumeAt;
+    return resumeAt != null && resumeAt.ytid == song?['ytid']
+        ? resumeAt.position
+        : null;
+  }
+
   /// Set while a friend's phone decides what is played.
   bool isFollowingFriend = false;
 
@@ -230,7 +242,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   /// The player's own position still belongs to the previous song.
   PositionData get _loadingPosition => PositionData(
-    Duration.zero,
+    _resumePositionOf(currentSong) ?? Duration.zero,
     Duration.zero,
     mediaItem.valueOrNull?.duration ?? Duration.zero,
   );
@@ -318,6 +330,14 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
             _logStreamError('Playback event stream error', error, stackTrace);
           },
         );
+
+    audioPlayer.errorStream.listen((error) async {
+      try {
+        await _recoverFromBreakdown();
+      } catch (e, stackTrace) {
+        _logStreamError('Could not load the song again', e, stackTrace);
+      }
+    });
 
     audioPlayer.processingStateStream.distinct().listen(
       _handleProcessingStateChange,
@@ -807,7 +827,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       final now = DateTime.now();
       final isAwaitingSource = _isAwaitingSource;
       final currentPosition = isAwaitingSource
-          ? Duration.zero
+          ? _resumePositionOf(currentSong) ?? Duration.zero
           : audioPlayer.position;
       final playerProcessingState = switch (isAwaitingSource) {
         true when _needsReload => ProcessingState.ready,
@@ -958,6 +978,49 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       (repeatNotifier.value == AudioServiceRepeatMode.all &&
           _queueList.isNotEmpty) ||
       playNextSongAutomatically.value;
+
+  /// Loads the song again when its address died while it was in the player:
+  /// after a long pause, or because the phone changed networks. The player
+  /// stays silent after that, whichever button is pressed.
+  Future<void> _recoverFromBreakdown() async {
+    final song = currentSong;
+    final ytid = song?['ytid']?.toString() ?? '';
+    // While a song loads, its errors are handled there.
+    if (song == null ||
+        ytid.isEmpty ||
+        song['isLive'] == true ||
+        isLoadingSong ||
+        audioPlayer.processingState != ProcessingState.idle ||
+        !_playerSourceMatchesCurrentSong()) {
+      return;
+    }
+    final wasPlaying = audioPlayer.playing;
+    final now = DateTime.now();
+    final isRepeated =
+        _resumeAt?.ytid == ytid ||
+        now.difference(_brokeDownAt) < const Duration(minutes: 1);
+    _breakdowns = isRepeated ? _breakdowns + 1 : 1;
+    _brokeDownAt = now;
+    _resumeAt = (ytid: ytid, position: audioPlayer.position);
+
+    await invalidateSongStreamCache(ytid);
+    songEngine.startFresh();
+    // A new address broke down as well: YouTube may have changed something.
+    if (_breakdowns == 2) await songEngine.repairIfBroken();
+    if (currentSong?['ytid'] != ytid || isLoadingSong) return;
+
+    if (wasPlaying && audioPlayer.playing && _breakdowns <= 3) {
+      await _playFromQueue(_currentQueueIndex);
+      return;
+    }
+    // Pressing play loads it again.
+    _needsReload = true;
+    if (audioPlayer.playing) {
+      await audioPlayer.pause();
+      loadProblems.add(song['title']?.toString() ?? '');
+    }
+    _updatePlaybackState(force: true);
+  }
 
   void _handlePlaybackError() {
     _consecutiveErrors++;
@@ -2302,8 +2365,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       // From here on the player holds the new song. Radio has its own path.
       _pendingSourceRequest = null;
       final loadedDuration = await audioPlayer
-          .setAudioSource(audioSource)
+          .setAudioSource(audioSource, initialPosition: _resumePositionOf(song))
           .timeout(_songTransitionTimeout);
+      _resumeAt = null;
 
       // Check once more after the async setAudioSource: a fast offline song
       // could have loaded and started playing while we were buffering/setting up.
@@ -2409,8 +2473,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
       if (!isOffline) {
         await invalidateSongStreamCache('${song['ytid']}');
-        // Two addresses in a row did not work: maybe there is a repair.
-        unawaited(songEngine.onTrouble?.call());
+        // Two addresses in a row did not work: YouTube may have changed
+        // something. If so, the next try goes another way.
+        if (e is! TimeoutException) await songEngine.repairIfBroken();
       }
       _lastError = e.toString();
       return false;
@@ -2428,6 +2493,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     if (songId == null || songId.isEmpty) return false;
 
     if (invalidateCache) await invalidateSongStreamCache(songId);
+    // Addresses only work for the connection they were asked over.
+    songEngine.startFresh();
 
     final freshUrl = await fetchSongStreamUrl(
       songId,

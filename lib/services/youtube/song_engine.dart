@@ -22,6 +22,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
@@ -59,6 +60,28 @@ class _SessionRefusedException extends SongUnavailableException {
   bool get isTemporary => true;
 }
 
+/// YouTube answered with an error.
+class _ErrorStatusException extends http.ClientException {
+  _ErrorStatusException(this.status, [Uri? uri]) : super('HTTP $status', uri);
+
+  final int status;
+
+  /// Asked too often. This passes without a repair.
+  bool get isPassing => status == 429;
+}
+
+/// Whether [error] says nothing about how YouTube works today.
+bool _isPassing(Object error) =>
+    error is SocketException ||
+    error is TimeoutException ||
+    error is TlsException ||
+    (error is _ErrorStatusException
+        ? error.isPassing
+        : error is http.ClientException);
+
+/// What trying out a way to YouTube showed.
+enum _Trial { works, broken, refused, unknown }
+
 /// What YouTube knows about one song.
 typedef SongLookup = ({
   List<AudioOnlyStreamInfo> streams,
@@ -73,21 +96,20 @@ class SongEngine {
     this.secondTryAfter = const Duration(milliseconds: 2500),
     this.stallTimeout = const Duration(seconds: 12),
     this.pause = const Duration(milliseconds: 400),
-  }) : _createClient = createClient ?? _defaultClient;
+    DateTime Function()? now,
+  }) : _createClient = createClient ?? _defaultClient,
+       _now = now ?? DateTime.now;
 
-  /// How to talk to YouTube; replaced by an online repair.
-  EngineSettings get settings => _settings;
-  EngineSettings _settings = builtInEngineSettings;
-  set settings(EngineSettings value) {
-    _settings = value;
-    _session = null;
-  }
+  /// How to talk to YouTube; replaced by [repairIfBroken].
+  EngineSettings settings = builtInEngineSettings;
 
-  /// Asked for help when YouTube's answers make no sense. Returns whether
-  /// [settings] changed, so that trying again is worth it.
-  Future<bool> Function()? onTrouble;
+  /// Other settings to try when the current ones stop working, best first.
+  Stream<EngineSettings> Function()? otherWays;
 
-  String get userAgent => _settings.userAgent;
+  /// Told which of [otherWays] works, after it was put to use.
+  void Function(EngineSettings settings)? onNewWay;
+
+  String get userAgent => settings.userAgent;
 
   /// Sent with every request for audio.
   ///
@@ -104,6 +126,14 @@ class SongEngine {
   static const _songsOnly = 'EgWKAQIIAWoKEAkQBRAKEAMQBA==';
   static const _sessionLifetime = Duration(hours: 6);
 
+  /// Known to everyone and online for ten years: when even these can not be
+  /// found, it is not about the song.
+  static const _knownSongs = ['kJQP7kiw5Fk', 'YQHsXMglC9A'];
+
+  /// How long to wait before looking for another way again.
+  static const _checkPause = Duration(minutes: 5);
+  static const _fruitlessPause = Duration(minutes: 30);
+
   final Duration requestTimeout;
 
   /// A request that takes longer than this gets a second one beside it. On
@@ -113,12 +143,22 @@ class SongEngine {
   final Duration pause;
 
   final http.Client Function() _createClient;
-  // Kept open, so later songs skip setting up a connection.
-  late final http.Client _client = _createClient();
+  final DateTime Function() _now;
 
+  // Kept open, so later songs skip setting up a connection.
+  http.Client get _client => _openClient ??= _createClient();
+  http.Client? _openClient;
+
+  /// The pass YouTube gives to visitors. Without one it declines.
   String? _session;
   DateTime _sessionAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime _sessionReplacedAt = DateTime.fromMillisecondsSinceEpoch(0);
   Future<String?>? _sessionRequest;
+
+  /// Whether the last song was found.
+  bool _isWorking = false;
+  DateTime _nextCheckAt = DateTime.fromMillisecondsSinceEpoch(0);
+  Future<bool>? _check;
 
   final _lookups = <String, Future<SongLookup>>{};
 
@@ -127,6 +167,13 @@ class SongEngine {
       ..connectionTimeout = const Duration(seconds: 8)
       ..idleTimeout = const Duration(minutes: 2),
   );
+
+  /// Leaves the connections behind, as closing and opening the app would.
+  ///
+  /// They die unnoticed when the phone sleeps or changes networks: requests
+  /// are sent, and answers never come. Downloads that still run go on, and
+  /// idle connections close by themselves.
+  void startFresh() => _openClient = null;
 
   /// Connects before the first song is chosen.
   Future<void> warmUp() async {
@@ -139,8 +186,7 @@ class SongEngine {
 
   Future<String?> _getSession() {
     final isUsable =
-        _session != null &&
-        DateTime.now().difference(_sessionAt) < _sessionLifetime;
+        _session != null && _now().difference(_sessionAt) < _sessionLifetime;
     if (isUsable) return Future.value(_session);
     return _sessionRequest ??= _loadSession().whenComplete(
       () => _sessionRequest = null,
@@ -148,38 +194,60 @@ class SongEngine {
   }
 
   Future<String?> _loadSession() async {
-    final body = await _twice(() async {
-      final response = await _client
+    for (final load in [_sessionFromWebsite, _sessionFromApi]) {
+      try {
+        _session = await load();
+        _sessionAt = _now();
+        return _session;
+      } catch (error) {
+        if (error is SocketException || error is TimeoutException) rethrow;
+        // Gone or changed: the next place may still have one.
+      }
+    }
+    return _session = null;
+  }
+
+  Future<String> _sessionFromWebsite() async {
+    final body = await _twice((client) async {
+      final response = await client
           .get(
             Uri.parse('https://www.youtube.com/sw.js_data'),
             headers: {'User-Agent': userAgent},
           )
           .timeout(requestTimeout);
-      _check(response);
+      _expectSuccess(response);
       return response.body;
     });
-    try {
-      final start = body.indexOf('[');
-      final data = jsonDecode(body.substring(start));
-      _session = data[0][2][0][0][13] as String;
-      _sessionAt = DateTime.now();
-    } catch (_) {
-      // Many songs also work without a session.
-      _session = null;
+    final data = jsonDecode(body.substring(body.indexOf('[')));
+    return data[0][2][0][0][13] as String;
+  }
+
+  Future<String> _sessionFromApi() async {
+    final data = await _post('visitor_id', settings.player, const {}, null);
+    return data['responseContext']['visitorData'] as String;
+  }
+
+  /// Some passes are never accepted, and none forever. Kept for hours, a bad
+  /// one would stop every song until the app is closed. At most one a minute
+  /// is replaced, so a refusal that is meant stays one.
+  void _replaceSession(String? refused) {
+    if (_session != refused ||
+        _now().difference(_sessionReplacedAt) < const Duration(minutes: 1)) {
+      return;
     }
-    return _session;
+    _sessionReplacedAt = _now();
+    _session = null;
   }
 
-  void _check(http.Response response) {
+  void _expectSuccess(http.Response response) {
     if (response.statusCode == 200) return;
-    throw http.ClientException(
-      'HTTP ${response.statusCode}',
-      response.request?.url,
-    );
+    throw _ErrorStatusException(response.statusCode, response.request?.url);
   }
 
-  /// Runs [request], and once more beside it when it is slow or fails.
-  Future<T> _twice<T>(Future<T> Function() request) {
+  /// Runs [request], and once more beside it when it is slow or fails. The
+  /// second one gets a new connection, as the old one may be dead.
+  Future<T> _twice<T>(Future<T> Function(http.Client client) request) {
+    final client = _client;
     final result = Completer<T>();
     var running = 0;
     var started = 0;
@@ -192,7 +260,8 @@ class SongEngine {
       running++;
       timer?.cancel();
       timer = Timer(secondTryAfter, start);
-      request().then(
+      if (started == 2 && identical(client, _openClient)) startFresh();
+      request(started == 1 ? client : _client).then(
         (value) {
           if (!result.isCompleted) result.complete(value);
           timer?.cancel();
@@ -218,12 +287,12 @@ class SongEngine {
     Map<String, Object> client,
     Map<String, dynamic> body,
     String? session,
-  ) => _twice(() async {
-    final response = await _client
+  ) => _twice((connection) async {
+    final response = await connection
         .post(
           Uri.parse('$_api/$action?prettyPrint=false'),
           headers: {
-            'User-Agent': userAgent,
+            'User-Agent': client['userAgent'] as String? ?? userAgent,
             'Content-Type': 'application/json',
             'Origin': 'https://www.youtube.com',
             'X-Goog-Visitor-Id': ?session,
@@ -234,7 +303,7 @@ class SongEngine {
           }),
         )
         .timeout(requestTimeout);
-    _check(response);
+    _expectSuccess(response);
     return jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
   });
 
@@ -248,22 +317,111 @@ class SongEngine {
       );
 
   Future<SongLookup> _lookUp(String songId) async {
-    Future<SongLookup> ask() async => _readPlayer(
-      songId,
-      await _post('player', _settings.player, {
-        'videoId': songId,
-      }, await _getSession()),
-    );
-
     try {
-      return await ask();
+      final song = await _ask(songId, settings);
+      _isWorking = true;
+      return song;
     } catch (error) {
-      // Without internet a repair can not be fetched either.
-      final canBeRepaired =
-          error is! SocketException && error is! TimeoutException;
-      if (!canBeRepaired || !(await onTrouble?.call() ?? false)) rethrow;
-      return ask();
+      if (_isPassing(error)) rethrow;
+      // Another song was just found, so this is about one song. If the next
+      // one fails too, it may not be.
+      if (_isWorking && error is SongUnavailableException) {
+        _isWorking = false;
+        rethrow;
+      }
+      if (!await repairIfBroken()) rethrow;
+      return _ask(songId, settings);
     }
+  }
+
+  /// Asks YouTube for a song.
+  ///
+  /// It now and then declines a request that it accepts a second later, so a
+  /// refusal is not taken for an answer at once. The third one is: YouTube
+  /// decides, and the user can try again later.
+  Future<SongLookup> _ask(
+    String songId,
+    EngineSettings settings, {
+    int tries = 3,
+  }) async {
+    for (var i = 1; ; i++) {
+      final session = await _getSession();
+      try {
+        return _readPlayer(
+          songId,
+          await _post('player', settings.player, {'videoId': songId}, session),
+        );
+      } on _SessionRefusedException {
+        if (i == tries) rethrow;
+        _replaceSession(session);
+        await Future<void>.delayed(pause * i);
+      }
+    }
+  }
+
+  /// Checks whether songs can still be found and played to their end, and
+  /// changes to one of [otherWays] when not. Returns whether it changed.
+  ///
+  /// Without [isWanted] this happens only now and then.
+  Future<bool> repairIfBroken({bool isWanted = false}) {
+    if (!isWanted && _check == null && _now().isBefore(_nextCheckAt)) {
+      return Future.value(false);
+    }
+    return _check ??= _repairIfBroken().whenComplete(() => _check = null);
+  }
+
+  Future<bool> _repairIfBroken() async {
+    _nextCheckAt = _now().add(_checkPause);
+    final trial = await _tryOut(settings, _knownSongs);
+    // Without internet nothing was learned.
+    if (trial == _Trial.unknown) _nextCheckAt = _now();
+    if (trial == _Trial.unknown || trial == _Trial.works) return false;
+
+    _nextCheckAt = _now().add(_fruitlessPause);
+    var refusals = 0;
+    await for (final other in otherWays?.call() ?? const Stream.empty()) {
+      switch (await _tryOut(other, _knownSongs.take(1))) {
+        case _Trial.works:
+          settings = other;
+          _nextCheckAt = _now().add(_checkPause);
+          onNewWay?.call(other);
+          return true;
+        case _Trial.refused:
+          // Refused whichever way: YouTube limits this connection. That is
+          // its decision, and no reason to try everything there is.
+          if (++refusals == 2) return false;
+        case _Trial.broken || _Trial.unknown:
+      }
+    }
+    return false;
+  }
+
+  /// Whether whole songs come this way. Some ways give addresses that stop
+  /// after the first minute, so the end of the song is asked for.
+  Future<_Trial> _tryOut(
+    EngineSettings settings,
+    Iterable<String> songIds,
+  ) async {
+    var result = _Trial.broken;
+    for (final songId in songIds) {
+      try {
+        final streams = (await _ask(songId, settings, tries: 2)).streams;
+        if (streams.isEmpty) continue;
+        final size = streams.first.size.totalBytes;
+        final request = http.Request('GET', streams.first.url)
+          ..headers['User-Agent'] = settings.userAgent
+          ..headers['Range'] = 'bytes=${max(0, size - 1000)}-${size - 1}';
+        final response = await _client.send(request).timeout(requestTimeout);
+        unawaited(response.stream.listen(null).cancel());
+        if (response.statusCode == 206) return _Trial.works;
+        if (response.statusCode >= 500) return _Trial.unknown;
+      } on _SessionRefusedException {
+        result = _Trial.refused;
+      } catch (error) {
+        if (_isPassing(error)) return _Trial.unknown;
+      }
+    }
+    return result;
   }
 
   SongLookup _readPlayer(String songId, Map<String, dynamic> data) {
@@ -328,7 +486,7 @@ class SongEngine {
 
   /// Songs that go well with [songId], best first: YouTube Music's radio.
   Future<List<RelatedSong>> related(String songId) async {
-    final data = await _post('next', _settings.music, {
+    final data = await _post('next', settings.music, {
       'videoId': songId,
       'playlistId': 'RDAMVM$songId',
       'isAudioOnly': true,
@@ -357,7 +515,7 @@ class SongEngine {
   Future<List<({String id, String title, String artist})>> explicitSongs(
     String query,
   ) async {
-    final data = await _post('search', _settings.music, {
+    final data = await _post('search', settings.music, {
       'query': query,
       'params': _songsOnly,
     }, await _getSession());

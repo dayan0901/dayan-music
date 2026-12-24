@@ -49,7 +49,7 @@ Future<void> _contact(BuildContext context) async {
 
 Future<void> _checkForRepair(BuildContext context) async {
   final l10n = context.l10n!;
-  final result = await engineRepair.check();
+  final result = await engineRepair.repairNow();
   if (!context.mounted) return;
   showToast(context, switch (result) {
     RepairResult.repaired => l10n.repairDone,

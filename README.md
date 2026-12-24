@@ -91,7 +91,7 @@ New versions install over the old one, and your playlists stay.
 |---|---|
 | Songs took long to start, or never did | [A small engine](lib/services/youtube/song_engine.dart) that needs one light request per song instead of web pages of over a megabyte |
 | On slow internet the screen showed one song while another was heard | [Explicit loading states](lib/services/audio_service.dart), guarded by [tests with a slow server](test/desktop/slow_network_native_test.dart) |
-| A change at the music source would need an app update | [Online repair](lib/services/youtube/engine_repair.dart): a small settings file, accepted only with a valid Ed25519 signature |
+| A change at the music source would need an app update | [Online repair](lib/services/youtube/engine_repair.dart): the app finds another way by itself, from built-in spares, a small settings file with a valid Ed25519 signature, or [the client list of yt-dlp](lib/services/youtube/community_ways.dart), and takes only what brings whole songs |
 | Friends without accounts or an own server | [Encrypted mailboxes](lib/services/friends/friend_crypto.dart) (X25519, HKDF, AES-GCM) on [several public relays](lib/services/friends/relay_pool.dart) that cannot read them |
 | Two phones playing in step | [Clock offsets](lib/services/friends/listen_together.dart), with a message only when something changes |
 
@@ -126,6 +126,7 @@ Signed release builds, tests and repairs are explained in
 - [Valeri Gokadze](https://github.com/gokadzev) and all contributors to
   [Musify](https://github.com/gokadzev/Musify), the app Dayan is built on
 - [youtube_explode_dart](https://github.com/Hexer10/youtube_explode_dart),
+  [yt-dlp](https://github.com/yt-dlp/yt-dlp),
   [just_audio](https://github.com/ryanheise/just_audio),
   [ntfy](https://github.com/binwiederhier/ntfy) and
   [Flutter](https://github.com/flutter/flutter)

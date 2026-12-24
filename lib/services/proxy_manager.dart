@@ -30,6 +30,7 @@ import 'package:musify/constants/clients.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/proxy_model.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/youtube/fresh_client.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
 
 class _ProxyResources {
@@ -52,7 +53,9 @@ class ProxyManager {
   // Singleton
   factory ProxyManager() => _instance;
   ProxyManager._internal() {
-    _defaultYt = YoutubeExplode();
+    _defaultYt = YoutubeExplode(
+      httpClient: YoutubeHttpClient(searchConnection),
+    );
     _sharedYt = _defaultYt;
     if (useProxy.value) {
       unawaited(_initSharedProxyClient());

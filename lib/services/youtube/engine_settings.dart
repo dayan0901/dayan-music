@@ -19,6 +19,8 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'package:flutter/foundation.dart';
+
 /// How the app introduces itself to YouTube. This is what YouTube changes most
 /// often, so it can be replaced from outside; see `engine_repair.dart`.
 class EngineSettings {
@@ -27,6 +29,7 @@ class EngineSettings {
     required this.player,
     required this.music,
     required this.webVersion,
+    this.spares = const [],
   });
 
   /// Reads settings from a repair file. Returns null unless every part is
@@ -46,13 +49,38 @@ class EngineSettings {
         !_isPlain(webVersion)) {
       return null;
     }
+    final spares = data['spares'];
     return EngineSettings(
       revision: revision,
       player: player,
       music: music,
       webVersion: webVersion,
+      spares: [
+        if (spares is List)
+          for (final spare in spares.take(10).map(_readClient))
+            if (spare != null && spare['userAgent'] is String) spare,
+      ],
     );
   }
+
+  Map<String, Object> toJson() => {
+    'revision': revision,
+    'player': player,
+    'music': music,
+    'webVersion': webVersion,
+    'spares': spares,
+  };
+
+  EngineSettings withPlayer(Map<String, Object> player) => EngineSettings(
+    revision: revision,
+    player: player,
+    music: music,
+    webVersion: webVersion,
+    spares: spares,
+  );
+
+  /// Whether both ask YouTube for songs in the same way.
+  bool isSameWay(EngineSettings other) => mapEquals(player, other.player);
 
   static Map<String, Object>? _readClient(Object? data) {
     if (data is! Map || data.length > 30) return null;
@@ -80,6 +108,9 @@ class EngineSettings {
 
   /// The client that songs are asked for with.
   final Map<String, Object> player;
+
+  /// Clients to ask with when [player] stops working, best first.
+  final List<Map<String, Object>> spares;
 
   /// The client that related songs are asked for with.
   final Map<String, Object> music;
@@ -116,4 +147,21 @@ const builtInEngineSettings = EngineSettings(
     'hl': 'en',
   },
   webVersion: '2.20260708.00.00',
+  // Whole songs, tested in December 2026.
+  spares: [
+    {
+      'clientName': 'IOS_PRODUCER',
+      'clientVersion': '0.147.945',
+      'deviceMake': 'Apple',
+      'deviceModel': 'iPhone16,2',
+      'userAgent':
+          'com.google.ios.youtubeproducer/0.147.945 '
+          '(iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)',
+      'osName': 'iPhone',
+      'osVersion': '18.3.2.22D82',
+      'hl': 'en',
+      'timeZone': 'UTC',
+      'utcOffsetMinutes': 0,
+    },
+  ],
 );

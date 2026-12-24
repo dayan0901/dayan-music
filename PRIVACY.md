@@ -13,7 +13,7 @@ girl). Only your name is sent, to friends you add yourself. Deleting the app del
 |---|---|
 | YouTube and Google servers | search, songs, covers, recommendations |
 | Lyrics services | title and artist of the current song |
-| GitHub and jsDelivr | the public repair file |
+| GitHub and jsDelivr | the public repair file and, only when songs stop working, the public client list of the yt-dlp project. Nothing about you is sent. |
 | ntfy.adminforge.de, ntfy.envs.net, ntfy.hostux.net, ntfy.sh | only with friends: encrypted messages kept for 12 hours, and encrypted photos and voices kept for 3 hours. These public servers cannot read them. |
 | SponsorBlock, radio stations, Spotify | only when you use those features |
 

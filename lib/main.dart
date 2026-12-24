@@ -61,6 +61,7 @@ import 'package:musify/services/web/web_music.dart';
 import 'package:musify/services/web/web_player.dart';
 import 'package:musify/services/windows_media_controls.dart';
 import 'package:musify/services/youtube/engine_repair.dart';
+import 'package:musify/services/youtube/fresh_client.dart';
 import 'package:musify/services/youtube/song_engine.dart';
 import 'package:musify/theme/app_themes.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -234,15 +235,30 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     },
   );
 
+  DateTime? _leftAt;
+
+  /// While the app was away the phone may have slept or changed networks,
+  /// which leaves dead connections behind.
+  void _connectAgain() {
+    final leftAt = _leftAt;
+    if (leftAt == null || offlineMode.value) return;
+    if (DateTime.now().difference(leftAt) < const Duration(seconds: 30)) return;
+    searchConnection.startFresh();
+    songEngine.startFresh();
+    unawaited(songEngine.warmUp());
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       if (!isWeb) {
+        _connectAgain();
         unawaited(engineRepair.checkRegularly());
         unawaited(LocalSyncService.instance.syncOnResume());
       }
       onFriendsVisibilityChange(isVisible: true);
     } else if (state == AppLifecycleState.paused) {
+      _leftAt = DateTime.now();
       onFriendsVisibilityChange(isVisible: false);
     }
     super.didChangeAppLifecycleState(state);

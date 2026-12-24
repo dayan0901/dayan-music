@@ -17,5 +17,19 @@
     "clientVersion": "1.20260707.12.00",
     "hl": "en"
   },
-  "webVersion": "2.20260708.00.00"
+  "webVersion": "2.20260708.00.00",
+  "spares": [
+    {
+      "clientName": "IOS_PRODUCER",
+      "clientVersion": "0.147.945",
+      "deviceMake": "Apple",
+      "deviceModel": "iPhone16,2",
+      "userAgent": "com.google.ios.youtubeproducer/0.147.945 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+      "osName": "iPhone",
+      "osVersion": "18.3.2.22D82",
+      "hl": "en",
+      "timeZone": "UTC",
+      "utcOffsetMinutes": 0
+    }
+  ]
 }

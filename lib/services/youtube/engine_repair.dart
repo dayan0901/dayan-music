@@ -26,6 +26,7 @@ import 'package:cryptography/cryptography.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:http/http.dart' as http;
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/youtube/community_ways.dart';
 import 'package:musify/services/youtube/engine_settings.dart';
 import 'package:musify/services/youtube/song_engine.dart';
 import 'package:youtube_explode_dart/youtube_explode_dart.dart';
@@ -44,11 +45,16 @@ final engineRepair = EngineRepair();
 
 enum RepairResult { repaired, upToDate, unreachable }
 
-/// Lets a small signed file bring song playback back to life after a change at
-/// YouTube, without a new version of the app.
+/// Brings song playback back to life after a change at YouTube, without a new
+/// version of the app and without anybody doing anything.
 ///
-/// The file can only change how the app introduces itself to YouTube. Where
-/// requests go is fixed in the app.
+/// When songs can not be found any more, [otherWays] offers in this order:
+/// spare ways that are built in, a small file signed by the owner, and what
+/// the open yt-dlp project uses, which is usually up to date within days.
+/// The engine only takes one that brings whole songs.
+///
+/// All of these can only change how the app introduces itself to YouTube.
+/// Where requests go is fixed in the app.
 class EngineRepair {
   EngineRepair({
     http.Client? client,
@@ -59,9 +65,13 @@ class EngineRepair {
        _now = now ?? DateTime.now;
 
   static const _storageKey = 'engineRepair';
+  static const _foundWayKey = 'engineFoundWay';
   static const _maxBytes = 32 * 1024;
   static const _regularly = Duration(hours: 12);
-  static const _inTrouble = Duration(minutes: 5);
+
+  /// How long a way that was found is used before the usual one gets another
+  /// chance.
+  static const _foundWayLifetime = Duration(days: 7);
 
   final http.Client _client;
   final List<String> addresses;
@@ -71,11 +81,19 @@ class EngineRepair {
   DateTime? _checkedAt;
   Future<RepairResult>? _running;
 
+  /// The newest settings by the owner: built in, or from a repair file.
+  EngineSettings _official = builtInEngineSettings;
+
   /// Uses the last repair again.
   Future<void> start() async {
-    songEngine.onTrouble = repairAfterTrouble;
-    final stored = Hive.box('settings').get(_storageKey);
+    _official = songEngine.settings;
+    songEngine
+      ..otherWays = otherWays
+      ..onNewWay = _keepWay;
+    final box = Hive.box('settings');
+    final stored = box.get(_storageKey);
     if (stored is String) _apply(await read(stored));
+    _useKeptWay(box.get(_foundWayKey));
   }
 
   /// Looks for a newer repair now and then.
@@ -83,10 +101,90 @@ class EngineRepair {
     if (!offlineMode.value && _isDue(_regularly)) await check();
   }
 
-  /// Called when songs can not be looked up. Whether trying again makes sense.
-  Future<bool> repairAfterTrouble() async {
-    if (offlineMode.value || !_isDue(_inTrouble)) return false;
-    return await check() == RepairResult.repaired;
+  /// For the user who asks for a repair: looks for one, then tries whether
+  /// songs play, and finds another way if they do not.
+  Future<RepairResult> repairNow() async {
+    songEngine.startFresh();
+    final result = await check();
+    final hasChanged = await songEngine.repairIfBroken(isWanted: true);
+    return hasChanged ? RepairResult.repaired : result;
+  }
+
+  /// Settings to try when songs can not be found, best first.
+  Stream<EngineSettings> otherWays() async* {
+    final tried = [songEngine.settings];
+    bool isNew(EngineSettings way) {
+      if (tried.any(way.isSameWay)) return false;
+      tried.add(way);
+      return true;
+    }
+
+    Iterable<EngineSettings> official() => [
+      _official,
+      for (final spare in _official.spares) _official.withPlayer(spare),
+    ].where(isNew);
+
+    if (offlineMode.value) return;
+    yield* Stream.fromIterable(official());
+    if (await check() == RepairResult.repaired) {
+      yield* Stream.fromIterable(official());
+    }
+    final list = await _loadCommunityList();
+    if (list == null) return;
+    yield* Stream.fromIterable(readCommunityWays(list, _official).where(isNew));
+  }
+
+  Future<String?> _loadCommunityList() async {
+    for (final address in communityAddresses) {
+      try {
+        final response = await _client
+            .get(Uri.parse(address))
+            .timeout(const Duration(seconds: 10));
+        if (response.statusCode == 200) return response.body;
+      } catch (_) {
+        continue;
+      }
+    }
+    return null;
+  }
+
+  /// Remembers a way that works, for when the app is opened again.
+  void _keepWay(EngineSettings way) {
+    _use(way);
+    final box = Hive.box('settings');
+    if (way.isSameWay(_official)) {
+      unawaited(box.delete(_foundWayKey));
+      return;
+    }
+    unawaited(
+      box.put(
+        _foundWayKey,
+        jsonEncode({
+          'until': _now().add(_foundWayLifetime).millisecondsSinceEpoch,
+          'way': way.toJson(),
+        }),
+      ),
+    );
+  }
+
+  void _useKeptWay(Object? stored) {
+    if (stored is! String) return;
+    try {
+      final data = jsonDecode(stored) as Map;
+      final way = EngineSettings.tryRead(data['way']);
+      final isCurrent =
+          _now().millisecondsSinceEpoch < (data['until'] as int) &&
+          // Newer settings by the owner are better.
+          way?.revision == _official.revision;
+      if (way != null && isCurrent) _use(way);
+    } catch (_) {
+      // Damaged: the usual way is used.
+    }
+  }
+
+  void _use(EngineSettings settings) {
+    songEngine.settings = settings;
+    YoutubeHttpClient.webClientVersion = settings.webVersion;
   }
 
   bool _isDue(Duration interval) {
@@ -124,11 +222,13 @@ class EngineRepair {
   }
 
   bool _apply(EngineSettings? settings) {
-    if (settings == null || settings.revision <= songEngine.settings.revision) {
+    if (settings == null ||
+        settings.revision <= _official.revision ||
+        settings.revision <= songEngine.settings.revision) {
       return false;
     }
-    songEngine.settings = settings;
-    YoutubeHttpClient.webClientVersion = settings.webVersion;
+    _official = settings;
+    _use(settings);
     return true;
   }
 
