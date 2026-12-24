@@ -130,6 +130,10 @@ class AppearancePage extends StatelessWidget {
       AppSkin.cassette => l10n.skinCassette,
       AppSkin.minimal => l10n.skinMinimal,
       AppSkin.nimi => l10n.skinNimi,
+      AppSkin.aurora => l10n.skinAurora,
+      AppSkin.dusk => l10n.skinDusk,
+      AppSkin.galaxy => l10n.skinGalaxy,
+      AppSkin.pop => l10n.skinPop,
     };
   }
 

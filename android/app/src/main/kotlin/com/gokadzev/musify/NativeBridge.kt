@@ -2,9 +2,12 @@ package com.gokadzev.musify
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.os.Handler
+import android.os.Looper
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executors
 
 /**
  * Phone features used from Dart. It belongs to the process rather than to the
@@ -15,6 +18,9 @@ object NativeBridge {
     private var activity: MainActivity? = null
     private var speaker: Speaker? = null
     private val leveller = VolumeLeveller()
+    private var recorder: VoiceRecorder? = null
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
 
     /** Whether the player is running and can react to widget buttons. */
     val isRunning: Boolean get() = channel != null
@@ -72,6 +78,45 @@ object NativeBridge {
                     coverPath = call.argument<String>("coverPath"),
                 )
                 result.success(null)
+            }
+            "startRecording" -> {
+                val activity = activity
+                if (activity == null) {
+                    result.error("unavailable", "The app is not open", null)
+                } else {
+                    activity.askForMicrophone { isAllowed ->
+                        if (!isAllowed) {
+                            result.success(false)
+                        } else {
+                            try {
+                                val recorder =
+                                    recorder ?: VoiceRecorder(context).also { recorder = it }
+                                recorder.start()
+                                result.success(true)
+                            } catch (e: Exception) {
+                                result.error("failed", e.message, null)
+                            }
+                        }
+                    }
+                }
+            }
+            "stopRecording" -> result.success(recorder?.stop())
+            "cancelRecording" -> {
+                recorder?.cancel()
+                result.success(null)
+            }
+            "shrinkPhoto" -> {
+                val bytes = call.argument<ByteArray>("bytes") ?: ByteArray(0)
+                val maxSide = call.argument<Int>("maxSide") ?: 1600
+                worker.execute {
+                    val photo = try {
+                        PhotoShrinker.shrink(bytes, maxSide)
+                    } catch (e: Throwable) {
+                        // Also when a huge picture does not fit in memory.
+                        null
+                    }
+                    main.post { result.success(photo) }
+                }
             }
             else -> result.notImplemented()
         }

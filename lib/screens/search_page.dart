@@ -30,19 +30,23 @@ import 'package:musify/database/radio_stations.db.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/radio_model.dart';
+import 'package:musify/services/assistant_activities.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
+import 'package:musify/services/mood_mixes.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/recent_searches.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/speech_service.dart';
 import 'package:musify/services/taste_feedback.dart';
+import 'package:musify/services/taste_profile.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/artist_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/custom_search_bar.dart';
+import 'package:musify/widgets/home/mood_style.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/playlist_bar.dart';
 import 'package:musify/widgets/radio_station_card.dart';
@@ -221,8 +225,9 @@ class _SearchPageState extends State<SearchPage> {
     final songsFuture = _guard<List<dynamic>>('songs', () async {
       final songs = await fetchSongsList(query);
       if (songs.isNotEmpty) {
-        unawaited(prepareSongs(songs));
-        return songs;
+        final ranked = personalised(songs);
+        unawaited(prepareSongs(ranked));
+        return ranked;
       }
 
       final artists = await artistsFuture;
@@ -371,6 +376,7 @@ class _SearchPageState extends State<SearchPage> {
 
         return Column(
           children: [
+            if (isHistory) _buildForYou(),
             if (isHistory) _buildRecentSongs(),
             for (var i = 0; i < items.length; i++)
               CustomBar(
@@ -385,6 +391,43 @@ class _SearchPageState extends State<SearchPage> {
           ],
         );
       },
+    );
+  }
+
+  /// Artists and moods from the user's own taste, as a starting point.
+  Widget _buildForYou() {
+    final artists = rankArtists(loadSongTaste()).take(6).toList();
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        SectionTitle(
+          context.l10n!.forYou,
+          colors.primary,
+          icon: FluentIcons.sparkle_24_filled,
+        ),
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              for (final artist in artists)
+                ActionChip(
+                  avatar: const Icon(FluentIcons.person_24_filled, size: 18),
+                  label: Text(artist),
+                  onPressed: () => _submit(artist),
+                ),
+              for (final mood in Mood.values.take(artists.isEmpty ? 7 : 3))
+                ActionChip(
+                  avatar: Icon(mood.icon, size: 18),
+                  label: Text(mood.label(context)),
+                  onPressed: () => _submit(mood.search),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 

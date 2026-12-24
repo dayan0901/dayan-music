@@ -99,6 +99,9 @@ class SongEngine {
   };
 
   static const _api = 'https://www.youtube.com/youtubei/v1';
+
+  /// Limits a music search to songs.
+  static const _songsOnly = 'EgWKAQIIAWoKEAkQBRAKEAMQBA==';
   static const _sessionLifetime = Duration(hours: 6);
 
   final Duration requestTimeout;
@@ -350,6 +353,56 @@ class SongEngine {
     return songs;
   }
 
+  /// Songs that the music catalogue marks as explicit, for a search.
+  Future<List<({String id, String title, String artist})>> explicitSongs(
+    String query,
+  ) async {
+    final data = await _post('search', _settings.music, {
+      'query': query,
+      'params': _songsOnly,
+    }, await _getSession());
+
+    String text(Object? node, int column) {
+      if (node is! Map) return '';
+      final columns = node['flexColumns'];
+      if (columns is! List || columns.length <= column) return '';
+      final runs =
+          columns[column]['musicResponsiveListItemFlexColumnRenderer']?['text']?['runs'];
+      return runs is List && runs.isNotEmpty
+          ? runs.first['text']?.toString() ?? ''
+          : '';
+    }
+
+    final songs = <({String id, String title, String artist})>[];
+    void visit(Object? node) {
+      if (node is List) {
+        node.forEach(visit);
+      } else if (node is Map) {
+        final item = node['musicResponsiveListItemRenderer'];
+        if (item is! Map) {
+          node.values.forEach(visit);
+        } else if (_isExplicit(item['badges'])) {
+          songs.add((
+            id: item['playlistItemData']?['videoId']?.toString() ?? '',
+            title: text(item, 0),
+            artist: text(item, 1),
+          ));
+        }
+      }
+    }
+
+    visit(data['contents']);
+    return songs;
+  }
+
+  static bool _isExplicit(Object? badges) =>
+      badges is List &&
+      badges.any(
+        (badge) =>
+            badge['musicInlineBadgeRenderer']?['icon']?['iconType'] ==
+            'MUSIC_EXPLICIT_BADGE',
+      );
+
   /// Saves [stream] to [file], continuing where it stopped when the
   /// connection drops. [renew] looks the song up again.
   Future<void> download(
@@ -418,6 +471,7 @@ class RelatedSong {
     required this.artist,
     this.artistId,
     this.duration,
+    this.isExplicit = false,
   });
 
   static RelatedSong? _read(Map panel) {
@@ -441,6 +495,7 @@ class RelatedSong {
                   as Map?)?['navigationEndpoint']?['browseEndpoint']?['browseId']
               as String?,
       duration: _parseLength(text(panel['lengthText'])),
+      isExplicit: SongEngine._isExplicit(panel['badges']),
     );
   }
 
@@ -460,4 +515,5 @@ class RelatedSong {
   final String artist;
   final String? artistId;
   final Duration? duration;
+  final bool isExplicit;
 }

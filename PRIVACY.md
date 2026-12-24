@@ -3,8 +3,9 @@
 Dayan has no accounts, no ads and no tracking. We do not run a server and
 receive no data about you.
 
-**On your phone:** likes, playlists, history, taste, settings, chats and
-downloads. Deleting the app deletes them.
+**On your phone:** likes, playlists, history, taste, settings, chats, photos,
+voice messages, downloads, and what you enter about yourself (name, age, boy or
+girl). Only your name is sent, to friends you add yourself. Deleting the app deletes them.
 
 **Services the app connects to**, which see your IP address as any website does:
 
@@ -13,10 +14,17 @@ downloads. Deleting the app deletes them.
 | YouTube and Google servers | search, songs, covers, recommendations |
 | Lyrics services | title and artist of the current song |
 | GitHub and jsDelivr | the public repair file |
-| ntfy.sh | only with friends: encrypted messages it cannot read, kept for 12 hours |
+| ntfy.adminforge.de, ntfy.envs.net, ntfy.hostux.net, ntfy.sh | only with friends: encrypted messages kept for 12 hours, and encrypted photos and voices kept for 3 hours. These public servers cannot read them. |
 | SponsorBlock, radio stations, Spotify | only when you use those features |
 
-**Microphone:** speaking to the assistant uses the speech recognition of your
+**Invite links** carry a one-time code behind the `#`, a part of the address
+that browsers do not send to any server.
+
+**Photos** are made smaller before they are sent, without details such as the
+place where they were taken.
+
+**Microphone:** used only while you record a voice message. Speaking to the
+assistant uses the speech recognition of your
 phone, which may be provided by Google.
 
 Questions: dayan09012006@gmail.com

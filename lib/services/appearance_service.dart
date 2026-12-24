@@ -71,6 +71,10 @@ AppPalette _resolvePalette() {
   return findPalette(id) ?? appPalettes.first;
 }
 
+/// The colours [skin] was designed with, for showing it before it is chosen.
+AppPalette paletteOfSkin(AppSkin skin) =>
+    findPalette(skin.paletteId) ?? appPalettes.first;
+
 /// Applies a look together with the palette designed for it.
 void selectSkin(AppSkin skin) {
   appSkin.value = skin;

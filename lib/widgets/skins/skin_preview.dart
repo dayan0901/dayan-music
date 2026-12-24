@@ -206,6 +206,119 @@ class _SkinPreviewPainter extends CustomPainter {
               Paint()..color = const Color(0xFFF1E3C6),
             );
         }
+      case AppSkin.aurora:
+        glow(Offset(w * 0.15, h * 0.45), palette.accent);
+        glow(Offset(w * 0.85, h * 0.15), palette.highlight);
+        canvas
+          ..drawRRect(
+            round(art.inflate(4), 18),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..shader = SweepGradient(
+                colors: [palette.accent, palette.highlight, palette.accent],
+              ).createShader(art),
+          )
+          ..drawRRect(round(art, 15), cover);
+      case AppSkin.dusk:
+        canvas.drawRect(
+          bounds,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(palette.background, palette.highlight, 0.45)!,
+                Color.lerp(palette.background, palette.accent, 0.4)!,
+                palette.background,
+              ],
+            ).createShader(bounds),
+        );
+        canvas
+          ..save()
+          ..clipPath(Path()..addOval(art))
+          ..drawRect(art, cover);
+        for (var i = 0; i < 4; i++) {
+          canvas.drawRect(
+            Rect.fromLTWH(
+              art.left,
+              art.top + art.height * (0.66 + i * 0.09),
+              art.width,
+              1.5 + i,
+            ),
+            Paint()
+              ..color = Color.lerp(palette.background, palette.accent, 0.3)!,
+          );
+        }
+        canvas.restore();
+      case AppSkin.galaxy:
+        final stars = math.Random(3);
+        for (var i = 0; i < 34; i++) {
+          canvas.drawCircle(
+            Offset(stars.nextDouble() * w, stars.nextDouble() * h),
+            0.5 + stars.nextDouble(),
+            Paint()..color = Colors.white70,
+          );
+        }
+        final planet = Rect.fromCenter(
+          center: art.center,
+          width: art.width * 0.74,
+          height: art.height * 0.74,
+        );
+        void ring(double start, double alpha) => canvas
+          ..save()
+          ..translate(art.center.dx, art.center.dy)
+          ..rotate(-0.36)
+          ..drawArc(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: art.width * 1.1,
+              height: art.height * 0.32,
+            ),
+            start,
+            math.pi,
+            false,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..color = palette.accent.withValues(alpha: alpha),
+          )
+          ..restore();
+        ring(math.pi, 0.5);
+        canvas.drawOval(planet, cover);
+        ring(0, 1);
+      case AppSkin.pop:
+        for (var row = 0; row < 7; row++) {
+          for (var column = 0; column < 9; column++) {
+            canvas.drawCircle(
+              Offset(w - column * 9.0, row * 9.0),
+              math.max(0, 3.4 - (row + column) * 0.36),
+              Paint()..color = palette.accent.withValues(alpha: 0.5),
+            );
+          }
+        }
+        canvas
+          ..save()
+          ..translate(art.center.dx, art.center.dy)
+          ..rotate(-0.07);
+        final sticker = Rect.fromCenter(
+          center: Offset.zero,
+          width: art.width * 0.86,
+          height: art.height * 0.86,
+        );
+        canvas
+          ..drawRRect(round(sticker.shift(const Offset(5, 5)), 6), accent)
+          ..drawRRect(round(sticker, 6), Paint()..color = Colors.white)
+          ..drawRect(
+            sticker.deflate(5),
+            Paint()
+              ..shader = LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [palette.highlight, palette.deep],
+              ).createShader(sticker),
+          )
+          ..restore();
       case AppSkin.nimi:
         glow(Offset.zero, palette.accent);
         glow(Offset(w, h * 0.8), palette.highlight);
@@ -307,7 +420,19 @@ class _SkinPreviewPainter extends CustomPainter {
         );
       case AppSkin.nimi:
         canvas.drawPath(heartPath(buttonRect.inflate(r * 0.3)), accent);
-      case AppSkin.dayan || AppSkin.glass || AppSkin.vinyl:
+      case AppSkin.pop:
+        canvas
+          ..drawRRect(
+            round(buttonRect.shift(const Offset(3, 3)), 6),
+            Paint()..color = palette.highlight,
+          )
+          ..drawRRect(round(buttonRect, 6), accent);
+      case AppSkin.dayan ||
+          AppSkin.glass ||
+          AppSkin.vinyl ||
+          AppSkin.aurora ||
+          AppSkin.dusk ||
+          AppSkin.galaxy:
         canvas.drawOval(buttonRect, accent);
     }
     canvas.drawPath(

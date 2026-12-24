@@ -39,6 +39,7 @@ import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/desktop_media_artwork.dart';
 import 'package:musify/services/friends/friends_app.dart';
+import 'package:musify/services/friends/invite_links.dart';
 import 'package:musify/services/home_widget_service.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:musify/services/linux_media_controls.dart';
@@ -460,6 +461,11 @@ Future<void> initializeLinuxMediaControls() async {
 }
 
 void handleIncomingLink(Uri? uri) async {
+  final invite = uri == null ? null : codeFromLink(uri);
+  if (invite != null) {
+    pendingInvite.value = invite;
+    return;
+  }
   if (uri == null || uri.scheme != 'musify' || uri.host != 'playlist') return;
 
   if (uri.pathSegments.length < 2 || uri.pathSegments[0] != 'custom') return;

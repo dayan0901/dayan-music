@@ -26,8 +26,11 @@ import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/main.dart' show logger;
 import 'package:musify/services/friends/friend_crypto.dart';
+import 'package:musify/services/friends/friend_files.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/relay_client.dart';
+import 'package:musify/services/friends/relay_pool.dart';
+import 'package:musify/services/io_service.dart';
 
 /// Where friends and chats are kept.
 abstract class FriendStorage {
@@ -52,8 +55,14 @@ class HiveFriendStorage implements FriendStorage {
 
 final friendsService = FriendsService(
   storage: HiveFriendStorage(),
-  relay: RelayClient(),
+  files: FriendFileStore(() => '$applicationDirPath/friends'),
+  relay: const String.fromEnvironment('DAYAN_RELAY') == ''
+      ? RelayPool()
+      // A test server can be set when building the app.
+      : RelayClient(server: const String.fromEnvironment('DAYAN_RELAY')),
 );
+
+enum FileResult { done, asked, failed }
 
 /// A signal for listening together, which is not part of the chat.
 typedef FriendSignal = ({Friend friend, Map<String, dynamic> data});
@@ -64,7 +73,9 @@ class FriendsService extends ChangeNotifier {
   FriendsService({
     required this._storage,
     required this._relay,
+    this.files = const FriendFileStore(_noFolder),
     this._retryDelay = const Duration(seconds: 3),
+    this.joinEvery = const Duration(seconds: 12),
   }) {
     final stored = _storage.read();
     _myId = stored?['myId'] is String ? stored!['myId'] as String : randomId();
@@ -75,21 +86,33 @@ class FriendsService extends ChangeNotifier {
     }
     final invite = stored?['invite'];
     if (invite is Map) _invite = _Invite.fromMap(invite);
+    final used = stored?['used'];
+    if (used is Map) _used = _Invite.fromMap(used);
     final since = stored?['since'];
     if (since is int) _since = DateTime.fromMillisecondsSinceEpoch(since);
   }
 
   final FriendStorage _storage;
-  final RelayClient _relay;
+  final Relay _relay;
+
+  /// Photos and recordings on this phone.
+  final FriendFileStore files;
+
+  static String _noFolder() => throw StateError('No folder for files');
+
   final Duration _retryDelay;
+
+  /// How often a phone that wants to join knocks again.
+  final Duration joinEvery;
 
   static const maxFriends = 20;
   static const maxSongsInPlaylist = 200;
   static const maxTextLength = 1000;
   static const _maxStoredMessages = 300;
 
-  /// The relay forgets messages after 12 hours, so they are sent again before.
-  static const _resendAfter = Duration(hours: 10);
+  /// Messages the friend's phone did not confirm are sent again after this
+  /// time, whenever the app connects.
+  static const _resendAfter = Duration(minutes: 30);
   static const _giveUpAfter = Duration(days: 14);
   static const _inviteLifetime = Duration(hours: 12);
 
@@ -100,6 +123,12 @@ class FriendsService extends ChangeNotifier {
   String _myName = '';
   List<Friend> _friends = const [];
   _Invite? _invite;
+
+  /// The last code that was used, to answer the friend again if our first
+  /// answer got lost.
+  _Invite? _used;
+  Timer? _joinTimer;
+  Timer? _outboxTimer;
   DateTime? _since;
 
   final Map<String, SecureChannel> _channels = {};
@@ -157,6 +186,12 @@ class FriendsService extends ChangeNotifier {
     if (_connection == null) await _connect();
   }
 
+  /// Connects anew. While an app sleeps its connections die without a sign.
+  Future<void> refresh() async {
+    _shouldRun = true;
+    await _reconnect();
+  }
+
   Future<void> stop() async {
     _shouldRun = false;
     await _disconnect();
@@ -165,6 +200,8 @@ class FriendsService extends ChangeNotifier {
   Future<void> _disconnect() async {
     _run++;
     _reconnectTimer?.cancel();
+    _joinTimer?.cancel();
+    _outboxTimer?.cancel();
     final connection = _connection;
     _connection = null;
     await connection?.cancel();
@@ -183,26 +220,35 @@ class FriendsService extends ChangeNotifier {
     final run = ++_run;
     final invite = _invite;
     if (invite != null && invite.isExpired) _invite = null;
+    if (_used?.isExpired ?? false) _used = null;
 
     final channels = <SecureChannel>[
       for (final friend in _friends) await _channelOf(friend),
       if (_invite != null) await SecureChannel.fromInvite(_invite!.code),
+      if (_used != null) await SecureChannel.fromInvite(_used!.code),
     ];
     if (channels.isEmpty || run != _run || !_shouldRun) return;
 
     final limit = DateTime.now().subtract(const Duration(hours: 12));
-    final since = _since == null || _since!.isBefore(limit) ? limit : _since!;
+    // Relays may have been unreachable while others were not, and messages
+    // that were seen before are recognised.
+    final last = _since?.subtract(const Duration(minutes: 10));
+    final since = last == null || last.isBefore(limit) ? limit : last;
     _connection = _relay
         .listen(
           [for (final channel in channels) channel.topic],
-          // The relay counts in whole seconds.
-          since: since.subtract(const Duration(seconds: 5)),
+          since: since,
           onConnected: () {
             if (run != _run) return;
             _failures = 0;
             _isConnected = true;
             notifyListeners();
             unawaited(_resendOldMessages());
+          },
+          onDisconnected: () {
+            if (run != _run) return;
+            _isConnected = false;
+            notifyListeners();
           },
         )
         .listen(
@@ -216,6 +262,14 @@ class FriendsService extends ChangeNotifier {
           onDone: () => _scheduleReconnect(run),
           cancelOnError: false,
         );
+    if (isJoining) {
+      unawaited(_knock());
+      _joinTimer = Timer.periodic(joinEvery, (_) => _knock());
+    }
+    _outboxTimer = Timer.periodic(
+      const Duration(seconds: 25),
+      (_) => _sendOutbox(),
+    );
   }
 
   void _scheduleReconnect(int run) {
@@ -269,43 +323,80 @@ class FriendsService extends ChangeNotifier {
       seed: keys.seed,
     );
     await _save();
+    // Knocks as soon as it is connected, and again until there is an answer.
+    _shouldRun = true;
     await _reconnect();
-    final channel = await SecureChannel.fromInvite(code);
+  }
+
+  /// Tells the friend's phone that we have its code. Once is not enough: the
+  /// friend may just be in another app, or a relay may be busy.
+  Future<void> _knock() async {
+    final invite = _invite;
+    if (invite == null || invite.isMine) return;
+    try {
+      final keys = await PairingKeys.restore(invite.seed);
+      final channel = await SecureChannel.fromInvite(invite.code);
+      await _relay.publish(
+        channel.topic,
+        await channel.seal({
+          'from': _myId,
+          'kind': 'join',
+          'key': keys.publicKey,
+          'name': _myName,
+        }),
+      );
+      _setProblem(null);
+    } catch (e, stackTrace) {
+      logger.log('Knocking failed', error: e, stackTrace: stackTrace);
+      _setProblem(e);
+    }
+  }
+
+  /// Why the last attempt to reach a relay failed, or null.
+  Object? get problem => _problem;
+  Object? _problem;
+
+  void _setProblem(Object? problem) {
+    if (_problem.runtimeType == problem.runtimeType) return;
+    _problem = problem;
+    notifyListeners();
+  }
+
+  Future<void> _answer(_Invite invite, String to) async {
+    final keys = await PairingKeys.restore(invite.seed);
+    final channel = await SecureChannel.fromInvite(invite.code);
     await _relay.publish(
       channel.topic,
       await channel.seal({
         'from': _myId,
-        'kind': 'join',
+        'to': to,
+        'kind': 'welcome',
         'key': keys.publicKey,
         'name': _myName,
       }),
     );
   }
 
-  Future<void> _receivePairing(Map<String, dynamic> message) async {
-    final invite = _invite;
+  Future<void> _receivePairing(
+    _Invite invite,
+    Map<String, dynamic> message,
+  ) async {
     final from = message['from'];
     final key = message['key'];
-    if (invite == null || from is! String || key is! String) return;
+    if (from is! String || key is! String) return;
     final expected = invite.isMine ? 'join' : 'welcome';
     if (message['kind'] != expected) return;
     if (!invite.isMine && message['to'] != _myId) return;
 
+    if (invite.usedBy != null) {
+      // Knocking again means that our answer did not arrive. Only the phone
+      // that used the code first is answered.
+      if (invite.usedBy == '$from/$key') await _answer(invite, from);
+      return;
+    }
+
     final keys = await PairingKeys.restore(invite.seed);
     final secret = await keys.agree(key, invite.code);
-    if (invite.isMine) {
-      final channel = await SecureChannel.fromInvite(invite.code);
-      await _relay.publish(
-        channel.topic,
-        await channel.seal({
-          'from': _myId,
-          'to': from,
-          'kind': 'welcome',
-          'key': keys.publicKey,
-          'name': _myName,
-        }),
-      );
-    }
 
     final name = message['name']?.toString().trim() ?? '';
     _channels.remove(from);
@@ -321,15 +412,30 @@ class FriendsService extends ChangeNotifier {
         messages: friend(from)?.messages ?? const [],
       ),
     ];
-    // The first one to use the code gets it. From now on it is worthless.
+    // The first one to use the code gets it. For others it is worthless now.
     _invite = null;
+    if (invite.isMine) _used = invite.withUser('$from/$key');
+    _setProblem(null);
     await _save();
+    if (invite.isMine) {
+      try {
+        await _answer(invite, from);
+      } catch (e, stackTrace) {
+        // They will knock again.
+        logger.log('Answer not sent', error: e, stackTrace: stackTrace);
+      }
+    }
     // Not awaited, as this runs inside the connection it closes.
     unawaited(_reconnect());
   }
 
   /// Forgets the friend, the chat and its key. Nothing they send arrives.
   Future<void> removeFriend(String id) async {
+    for (final message in friend(id)?.messages ?? const <ChatMessage>[]) {
+      if (message.file != null) {
+        unawaited(files.delete(message.id, isPhoto: message.isPhoto));
+      }
+    }
     _friends = _friends.where((friend) => friend.id != id).toList();
     _channels.remove(id);
     await _save();
@@ -361,6 +467,98 @@ class FriendsService extends ChangeNotifier {
         songs: songs.take(maxSongsInPlaylist).toList(),
       );
 
+  /// Sends a photo or a recording. Returns false when it is too large.
+  Future<bool> sendFile(
+    String friendId,
+    MessageKind kind,
+    Uint8List bytes, {
+    int seconds = 0,
+    int width = 0,
+    int height = 0,
+  }) async {
+    if (bytes.isEmpty || bytes.length > maxFriendFileBytes) return false;
+    final message = ChatMessage(
+      id: randomId(),
+      isMine: true,
+      kind: kind,
+      sentAt: DateTime.now(),
+      file: FriendFile(
+        key: createFileKey(),
+        size: bytes.length,
+        seconds: seconds,
+        width: width,
+        height: height,
+      ),
+    );
+    await files.save(message.id, bytes, isPhoto: message.isPhoto);
+    _updateFriend(
+      friendId,
+      (friend) => friend.copyWith(messages: _withMessage(friend, message)),
+    );
+    await _transmit(friendId, message);
+    return true;
+  }
+
+  /// Brings the file of [message] to a relay, unless one still has it.
+  Future<ChatMessage?> _upload(String friendId, ChatMessage message) async {
+    final file = message.file;
+    if (file == null || file.isUploaded) return message;
+    try {
+      final bytes = await files
+          .fileOf(message.id, isPhoto: message.isPhoto)
+          .readAsBytes();
+      final address = await _relay.upload(await sealFile(bytes, file.key));
+      final uploaded = message.copyWith(file: file.uploadedTo(address));
+      _replaceMessage(friendId, uploaded);
+      return uploaded;
+    } catch (e, stackTrace) {
+      logger.log('File not sent', error: e, stackTrace: stackTrace);
+      return null;
+    }
+  }
+
+  final Set<String> _wanted = {};
+
+  /// Loads a photo or recording the friend sent. When no relay has it any
+  /// more, the friend's phone is asked for it and it arrives later.
+  Future<FileResult> download(String friendId, String messageId) async {
+    final message = friend(friendId)?.messages
+        .where((message) => message.id == messageId)
+        .firstOrNull;
+    final file = message?.file;
+    if (message == null || file == null) return FileResult.failed;
+    try {
+      final address = file.address;
+      if (address == null) throw const FileGoneException();
+      final sealed = await _relay.download(
+        address,
+        maxBytes: maxFriendFileBytes + 1024,
+      );
+      final bytes = await openFile(sealed, file.key);
+      await files.save(messageId, bytes, isPhoto: message.isPhoto);
+      _wanted.remove(messageId);
+      notifyListeners();
+      return FileResult.done;
+    } on FileGoneException {
+      _wanted.add(messageId);
+      await _post(friendId, {'kind': 'want', 'id': messageId});
+      return FileResult.asked;
+    } catch (e, stackTrace) {
+      logger.log('File not loaded', error: e, stackTrace: stackTrace);
+      return FileResult.failed;
+    }
+  }
+
+  void _replaceMessage(String friendId, ChatMessage message) => _updateFriend(
+    friendId,
+    (friend) => friend.copyWith(
+      messages: [
+        for (final other in friend.messages)
+          if (other.id == message.id) message else other,
+      ],
+    ),
+  );
+
   Future<void> _send(
     String friendId,
     MessageKind kind, {
@@ -380,6 +578,17 @@ class FriendsService extends ChangeNotifier {
       (friend) => friend.copyWith(messages: _withMessage(friend, message)),
     );
     await _transmit(friendId, message);
+  }
+
+  /// Sends what could not be sent before.
+  Future<void> _sendOutbox() async {
+    for (final friend in _friends) {
+      for (final message in friend.messages) {
+        if (message.isMine && message.lastTry == null) {
+          await _transmit(friend.id, message);
+        }
+      }
+    }
   }
 
   /// Sends again what the friend's phone did not confirm.
@@ -406,7 +615,21 @@ class FriendsService extends ChangeNotifier {
     if (message != null) await _transmit(friendId, message);
   }
 
-  Future<void> _transmit(String friendId, ChatMessage message) async {
+  final Set<String> _onTheWay = {};
+
+  Future<void> _transmit(String friendId, ChatMessage original) async {
+    // A big file may still be uploading when the outbox looks again.
+    if (!_onTheWay.add(original.id)) return;
+    try {
+      final message = await _upload(friendId, original);
+      if (message != null) await _transmitNow(friendId, message);
+    } finally {
+      _onTheWay.remove(original.id);
+    }
+  }
+
+  Future<void> _transmitNow(String friendId, ChatMessage message) async {
+    final file = message.file;
     final sent = await _post(friendId, {
       'kind': message.kind.name,
       'id': message.id,
@@ -414,6 +637,7 @@ class FriendsService extends ChangeNotifier {
       if (message.text.isNotEmpty) 'text': message.text,
       if (message.songs.isNotEmpty)
         'songs': message.songs.map(compactSong).toList(),
+      if (file != null) 'file': file.toMap()..remove('uploadedAt'),
     });
     if (!sent) return;
     _updateFriend(
@@ -467,7 +691,11 @@ class FriendsService extends ChangeNotifier {
 
   Future<void> _receive(RelayMessage message) async {
     try {
-      if (!_seenRelayIds.add(message.id)) return;
+      // The same message comes through several relays. No two messages are
+      // equal, as sealing makes each one different.
+      if (!_seenRelayIds.add('${message.topic}/${message.body.hashCode}')) {
+        return;
+      }
       if (_seenRelayIds.length > 2000) {
         _seenRelayIds.remove(_seenRelayIds.first);
       }
@@ -488,13 +716,14 @@ class FriendsService extends ChangeNotifier {
         return;
       }
 
-      final invite = _invite;
-      if (invite == null) return;
-      final channel = await SecureChannel.fromInvite(invite.code);
-      if (channel.topic != message.topic) return;
-      final content = await channel.open(body);
-      if (content != null && content['from'] != _myId) {
-        await _receivePairing(content);
+      for (final invite in [?_invite, ?_used]) {
+        final channel = await SecureChannel.fromInvite(invite.code);
+        if (channel.topic != message.topic) continue;
+        final content = await channel.open(body);
+        if (content != null && content['from'] != _myId) {
+          await _receivePairing(invite, content);
+        }
+        return;
       }
     } catch (e, stackTrace) {
       logger.log('Message not read', error: e, stackTrace: stackTrace);
@@ -543,6 +772,24 @@ class FriendsService extends ChangeNotifier {
             ],
           ),
         );
+      case 'want':
+        // The file is gone from the relay, and the friend wants to see it.
+        final wanted = friend(friendId)?.messages
+            .where(
+              (message) =>
+                  message.isMine &&
+                  message.file != null &&
+                  message.id == content['id'],
+            )
+            .firstOrNull;
+        final isFresh =
+            DateTime.now().difference(time).abs() < const Duration(hours: 12);
+        if (wanted != null && isFresh) {
+          await _transmit(
+            friendId,
+            wanted.copyWith(file: wanted.file!.withoutAddress()),
+          );
+        }
       case 'signal':
         final data = content['data'];
         // The relay's clock and this one may differ a little.
@@ -559,12 +806,23 @@ class FriendsService extends ChangeNotifier {
           'sentAt': content['at'],
           'text': _limited(content['text']),
           'songs': content['songs'],
+          'file': content['file'],
         });
         if (message == null) return;
         _confirm(friendId, message.id);
         final current = friend(friendId);
-        if (current == null ||
-            current.messages.any((other) => other.id == message.id)) {
+        if (current == null) return;
+        final known = current.messages
+            .where((other) => other.id == message.id && !other.isMine)
+            .firstOrNull;
+        if (known != null) {
+          // Sent again: a file may have a new address now.
+          if (known.file != null && message.file != null) {
+            _replaceMessage(friendId, known.copyWith(file: message.file));
+            if (_wanted.contains(message.id)) {
+              unawaited(download(friendId, message.id));
+            }
+          }
           return;
         }
         final isOpen = openChatId == friendId;
@@ -627,6 +885,7 @@ class FriendsService extends ChangeNotifier {
       'myName': _myName,
       'friends': [for (final friend in _friends) friend.toMap()],
       'invite': _invite?.toMap(),
+      'used': _used?.toMap(),
       'since': _since?.millisecondsSinceEpoch,
     };
     return _saving = _saving.then((_) => _storage.write(value)).catchError((
@@ -637,10 +896,21 @@ class FriendsService extends ChangeNotifier {
     });
   }
 
+  bool _isDisposed = false;
+
+  /// Work that was under way may end after the service was closed.
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) super.notifyListeners();
+  }
+
   @override
   void dispose() {
+    _isDisposed = true;
     _shouldRun = false;
     _receiptTimer?.cancel();
+    _joinTimer?.cancel();
+    _outboxTimer?.cancel();
     _reconnectTimer?.cancel();
     _run++;
     unawaited(_connection?.cancel());
@@ -656,6 +926,7 @@ class _Invite {
     required this.isMine,
     required this.createdAt,
     required this.seed,
+    this.usedBy,
   });
 
   static _Invite? fromMap(Map map) {
@@ -668,13 +939,25 @@ class _Invite {
       isMine: map['isMine'] == true,
       createdAt: DateTime.fromMillisecondsSinceEpoch(createdAt),
       seed: map['seed'] as String,
+      usedBy: map['usedBy'] as String?,
     );
   }
+
+  _Invite withUser(String user) => _Invite(
+    code: code,
+    isMine: isMine,
+    createdAt: createdAt,
+    seed: seed,
+    usedBy: user,
+  );
 
   final String code;
   final bool isMine;
   final DateTime createdAt;
   final String seed;
+
+  /// Who joined with this code: their id and key.
+  final String? usedBy;
 
   bool get isExpired =>
       DateTime.now().difference(createdAt) > FriendsService._inviteLifetime;
@@ -684,5 +967,6 @@ class _Invite {
     'isMine': isMine,
     'createdAt': createdAt.millisecondsSinceEpoch,
     'seed': seed,
+    'usedBy': usedBy,
   };
 }

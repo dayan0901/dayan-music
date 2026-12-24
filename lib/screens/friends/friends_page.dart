@@ -25,11 +25,12 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
-import 'package:musify/main.dart';
 import 'package:musify/screens/friends/chat_page.dart';
 import 'package:musify/services/friends/friend_crypto.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/friends_service.dart';
+import 'package:musify/services/friends/invite_links.dart';
+import 'package:musify/services/friends/relay_client.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:share_plus/share_plus.dart';
@@ -62,6 +63,55 @@ class FriendAvatar extends StatelessWidget {
   }
 }
 
+/// Opens the phone's share sheet with a link that adds the user as a friend.
+Future<void> shareInvite(BuildContext context) async {
+  final code = friendsService.inviteCode;
+  if (code == null) return;
+  await SharePlus.instance.share(
+    ShareParams(text: context.l10n!.inviteText(inviteLink(code))),
+  );
+}
+
+/// Asks before a link that was opened adds a friend.
+Future<void> answerInvite(BuildContext context, String code) async {
+  final l10n = context.l10n!;
+  if (code == friendsService.inviteCode) {
+    showToast(context, l10n.ownInvite);
+    return;
+  }
+  final isAccepted = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(FluentIcons.people_add_24_filled),
+      title: Text(l10n.inviteQuestion),
+      content: Text(l10n.inviteQuestionDescription),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.addFriend),
+        ),
+      ],
+    ),
+  );
+  if (!(isAccepted ?? false) || !context.mounted) return;
+  if (friendsService.myName.isEmpty) {
+    final name = await _askText(
+      context,
+      title: l10n.yourName,
+      hint: l10n.yourNameHint,
+      maxLength: 30,
+    );
+    if (name == null) return;
+    await friendsService.setName(name);
+  }
+  await friendsService.join(code);
+  if (context.mounted) await openFriends(context);
+}
+
 /// The user's friends, and the way to add one.
 class FriendsPage extends StatelessWidget {
   const FriendsPage({super.key});
@@ -82,9 +132,10 @@ class FriendsPage extends StatelessWidget {
     if (name != null) await friendsService.setName(name);
   }
 
-  Future<void> _createCode(BuildContext context) async {
+  Future<void> _invite(BuildContext context) async {
     if (!await _ensureName(context)) return;
     await friendsService.createInvite();
+    if (context.mounted) await shareInvite(context);
   }
 
   Future<void> _enterCode(BuildContext context) async {
@@ -101,13 +152,7 @@ class FriendsPage extends StatelessWidget {
       showToast(context, l10n.codeInvalid);
       return;
     }
-    try {
-      await friendsService.join(code);
-    } catch (e, stackTrace) {
-      logger.log('Joining failed', error: e, stackTrace: stackTrace);
-      await friendsService.cancelInvite();
-      if (context.mounted) showToast(context, l10n.noConnection);
-    }
+    await friendsService.join(code);
   }
 
   @override
@@ -144,7 +189,15 @@ class FriendsPage extends StatelessWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
                     const SizedBox(width: 16),
-                    Expanded(child: Text(l10n.joiningFriend)),
+                    Expanded(
+                      child: Text(
+                        friendsService.problem is RelayBusyException
+                            ? l10n.relaysBusy
+                            : friendsService.problem != null
+                            ? l10n.noConnection
+                            : l10n.joiningFriend,
+                      ),
+                    ),
                     TextButton(
                       onPressed: friendsService.cancelInvite,
                       child: Text(l10n.cancel),
@@ -170,22 +223,19 @@ class FriendsPage extends StatelessWidget {
                       style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: () => _createCode(context),
-                            child: Text(l10n.createCode),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: FilledButton.tonal(
-                            onPressed: () => _enterCode(context),
-                            child: Text(l10n.enterCode),
-                          ),
-                        ),
-                      ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        icon: const Icon(FluentIcons.link_24_filled),
+                        onPressed: () => _invite(context),
+                        label: Text(l10n.inviteWithLink),
+                      ),
+                    ),
+                    Center(
+                      child: TextButton(
+                        onPressed: () => _enterCode(context),
+                        child: Text(l10n.haveACode),
+                      ),
                     ),
                   ],
                 ),
@@ -294,10 +344,8 @@ class _InviteCard extends StatelessWidget {
               Expanded(
                 child: FilledButton.icon(
                   icon: const Icon(FluentIcons.share_24_regular),
-                  label: Text(l10n.share),
-                  onPressed: () => SharePlus.instance.share(
-                    ShareParams(text: l10n.inviteText(code)),
-                  ),
+                  label: Text(l10n.sendLink),
+                  onPressed: () => shareInvite(context),
                 ),
               ),
               const SizedBox(width: 8),
@@ -336,6 +384,8 @@ class _FriendTile extends StatelessWidget {
       MessageKind.text => last!.text,
       MessageKind.song => '🎵 ${last!.songs.firstOrNull?['title'] ?? ''}',
       MessageKind.playlist => '🎶 ${last!.text}',
+      MessageKind.photo => '📷 ${context.l10n!.photo}',
+      MessageKind.voice => '🎤 ${context.l10n!.voiceMessage}',
     };
 
     return ListTile(

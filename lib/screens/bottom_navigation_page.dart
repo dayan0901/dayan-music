@@ -19,6 +19,8 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:async';
+
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -27,7 +29,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/screens/friends/friends_page.dart';
+import 'package:musify/screens/welcome/welcome_page.dart';
 import 'package:musify/services/friends/friends_app.dart';
+import 'package:musify/services/friends/invite_links.dart';
+import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
@@ -52,6 +58,38 @@ class _BottomNavigationPageState extends State<BottomNavigationPage> {
 
   /// Track the previously selected shell branch to detect reselects.
   int? _previousShellIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    pendingInvite.addListener(_answerInvite);
+    // After the startup animation.
+    Timer(const Duration(milliseconds: 1900), _welcome);
+  }
+
+  @override
+  void dispose() {
+    pendingInvite.removeListener(_answerInvite);
+    super.dispose();
+  }
+
+  bool _isWelcomed = false;
+
+  /// New users introduce themselves first. A link that opened the app waits
+  /// until then, as the friend should see a name.
+  Future<void> _welcome() async {
+    if (!mounted) return;
+    if (userProfile.value == null) await showWelcome(context);
+    _isWelcomed = true;
+    _answerInvite();
+  }
+
+  void _answerInvite() {
+    final code = pendingInvite.value;
+    if (code == null || !_isWelcomed || !mounted) return;
+    pendingInvite.value = null;
+    unawaited(answerInvite(context, code));
+  }
 
   @override
   Widget build(BuildContext context) {

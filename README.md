@@ -15,9 +15,9 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Dayan is a music app for Android with seven complete themes, live lyrics, a
-song assistant, recommendations from your own taste, and listening together
-with a friend. No account, no ads, no tracking.
+Dayan is a music app for Android with eleven complete themes, live lyrics, an
+interactive assistant, recommendations from your own taste, and listening
+together with a friend. No account, no ads, no tracking.
 
 It is based on [Musify](https://github.com/gokadzev/Musify) by Valeri Gokadze
 and extends it with its own playback engine, design and features.
@@ -29,6 +29,8 @@ and extends it with its own playback engine, design and features.
 | ![Home screen](docs/images/home.webp) | ![Player](docs/images/player.webp) | ![Chat with a friend](docs/images/friends.webp) | ![Glass theme](docs/images/glass.webp) |
 | **Neon** | **Vinyl** | **Cassette** | **Nimi** |
 | ![Neon theme](docs/images/neon.webp) | ![Vinyl theme](docs/images/vinyl.webp) | ![Cassette theme](docs/images/cassette.webp) | ![Nimi theme](docs/images/nimi.webp) |
+| **Aurora** | **Dusk** | **Galaxy** | **Pop** |
+| ![Aurora theme](docs/images/aurora.webp) | ![Dusk theme](docs/images/dusk.webp) | ![Galaxy theme](docs/images/galaxy.webp) | ![Pop theme](docs/images/pop.webp) |
 
 <sub>Covers in the screenshots are samples.</sub>
 
@@ -42,17 +44,22 @@ and extends it with its own playback engine, design and features.
 
 **Discover**
 - Mood pages and daily mixes worked out on the phone from your own taste
-- Song assistant: type, say, or remember a few words of the lyrics
+- Ask Dayan: find a song from half a line, create a mix or playlist, discover
+  artists and podcasts, or look back at your listening. It works on the phone,
+  without a paid service.
 - "Not for me" to teach it what you do not like
 
 **Make it yours**
-- Seven themes that change shapes, fonts and the whole player, not only colours
-- Eleven palettes, your own colour, or colours from the current cover
+- Eleven themes that change shapes, fonts and the whole player, not only colours
+- Fifteen palettes, your own colour, or colours from the current cover
 - Live lyrics, playlist editor, shareable lyric cards
 
 **Together**
-- Chat with a friend, send songs and playlists, and hear the same song at the
-  same moment. End-to-end encrypted, joined with a one-time code.
+- Invite a friend with a link, chat, send songs, playlists, photos and voice
+  messages, and hear the same song at the same moment. End-to-end encrypted.
+
+**For everyone**
+- A filter for explicit songs, on by default for users under 18
 
 ## Install
 
@@ -70,7 +77,7 @@ New versions install over the old one, and your playlists stay.
 | Songs took long to start, or never did | [A small engine](lib/services/youtube/song_engine.dart) that needs one light request per song instead of web pages of over a megabyte |
 | On slow internet the screen showed one song while another was heard | [Explicit loading states](lib/services/audio_service.dart), guarded by [tests with a slow server](test/desktop/slow_network_native_test.dart) |
 | A change at the music source would need an app update | [Online repair](lib/services/youtube/engine_repair.dart): a small settings file, accepted only with a valid Ed25519 signature |
-| Friends without accounts or an own server | [Encrypted mailboxes](lib/services/friends/friend_crypto.dart) (X25519, HKDF, AES-GCM) on a public relay that cannot read them |
+| Friends without accounts or an own server | [Encrypted mailboxes](lib/services/friends/friend_crypto.dart) (X25519, HKDF, AES-GCM) on [several public relays](lib/services/friends/relay_pool.dart) that cannot read them |
 | Two phones playing in step | [Clock offsets](lib/services/friends/listen_together.dart), with a message only when something changes |
 
 More in [How it works](docs/ARCHITECTURE.md).

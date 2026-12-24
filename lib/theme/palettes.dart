@@ -34,6 +34,7 @@ class AppPalette {
     required this.cardHigh,
     required this.accent,
     required this.highlight,
+    this.deepColor,
   });
 
   /// Builds a full dark set around one colour, e.g. one the user picked or
@@ -82,11 +83,15 @@ class AppPalette {
   /// A second colour for gradients and small details.
   final Color highlight;
 
+  /// Replaces [deep] where darkening [accent] gives a dull colour.
+  final Color? deepColor;
+
   /// Text and icons on [accent].
   Color get onAccent => _readableOn(accent);
 
   /// A deep version of [accent] that white text stays readable on.
   Color get deep {
+    if (deepColor case final color?) return color;
     final hsl = HSLColor.fromColor(accent);
     return hsl
         .withLightness(hsl.saturation < 0.08 ? 0.2 : 0.23)
@@ -230,6 +235,43 @@ const appPalettes = <AppPalette>[
     cardHigh: Color(0xFF45241F),
     accent: Color(0xFFFF9266),
     highlight: Color(0xFFFF9EC5),
+  ),
+  AppPalette(
+    id: 'aurora',
+    name: 'Aurora',
+    background: Color(0xFF09070F),
+    card: Color(0xFF17131F),
+    cardHigh: Color(0xFF272034),
+    accent: Color(0xFFC68CFF),
+    highlight: Color(0xFFFF8E9E),
+  ),
+  AppPalette(
+    id: 'dusk',
+    name: 'Dusk',
+    background: Color(0xFF0F0A18),
+    card: Color(0xFF1F1527),
+    cardHigh: Color(0xFF35223B),
+    accent: Color(0xFFFF9A5C),
+    highlight: Color(0xFFB58CFF),
+  ),
+  AppPalette(
+    id: 'cosmos',
+    name: 'Cosmos',
+    background: Color(0xFF04050F),
+    card: Color(0xFF0F1126),
+    cardHigh: Color(0xFF1D2041),
+    accent: Color(0xFF9DA8FF),
+    highlight: Color(0xFF6FF0E0),
+  ),
+  AppPalette(
+    id: 'pop',
+    name: 'Pop',
+    background: Color(0xFF120C1C),
+    card: Color(0xFF21172F),
+    cardHigh: Color(0xFF352648),
+    accent: Color(0xFFFFE04A),
+    highlight: Color(0xFFFF5D8F),
+    deepColor: Color(0xFF86214F),
   ),
   AppPalette(
     id: 'mono',

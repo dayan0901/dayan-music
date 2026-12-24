@@ -78,6 +78,43 @@ class NativeBridge {
     }
   }
 
+  /// Starts recording a voice message, after asking for the microphone the
+  /// first time. Returns false when the user does not allow it.
+  static Future<bool> startRecording() async =>
+      await _channel.invokeMethod<bool>('startRecording') ?? false;
+
+  /// Ends the recording. Null when it was too short to be anything.
+  static Future<({String path, Duration length})?> stopRecording() async {
+    final result = await _channel.invokeMapMethod<String, Object>(
+      'stopRecording',
+    );
+    if (result == null) return null;
+    return (
+      path: result['path']! as String,
+      length: Duration(milliseconds: result['milliseconds']! as int),
+    );
+  }
+
+  static Future<void> cancelRecording() =>
+      _channel.invokeMethod<void>('cancelRecording');
+
+  /// A smaller JPEG of a photo, without details such as where it was taken.
+  static Future<({Uint8List bytes, int width, int height})?> shrinkPhoto(
+    Uint8List bytes, {
+    int maxSide = 1600,
+  }) async {
+    final result = await _channel.invokeMapMethod<String, Object>(
+      'shrinkPhoto',
+      {'bytes': bytes, 'maxSide': maxSide},
+    );
+    if (result == null) return null;
+    return (
+      bytes: result['bytes']! as Uint8List,
+      width: result['width']! as int,
+      height: result['height']! as int,
+    );
+  }
+
   static Future<void> updateWidget({
     required String title,
     required String artist,

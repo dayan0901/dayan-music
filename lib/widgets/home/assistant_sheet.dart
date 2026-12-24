@@ -27,15 +27,20 @@ import 'package:hive_ce/hive_ce.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/services/appearance_service.dart';
+import 'package:musify/services/assistant_activities.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/native_bridge.dart';
+import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/recent_searches.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/song_assistant.dart';
 import 'package:musify/services/speech_service.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/mediaitem.dart';
+import 'package:musify/widgets/home/assistant_activity_panel.dart';
 import 'package:musify/widgets/now_playing/playback_speed_button.dart';
+import 'package:musify/widgets/skins/moving_glow.dart';
 import 'package:musify/widgets/song_bar.dart';
 
 class _Outcome {
@@ -60,7 +65,8 @@ Future<void> showAssistantSheet(
     context: context,
     isScrollControlled: true,
     useRootNavigator: true,
-    showDragHandle: true,
+    useSafeArea: true,
+    clipBehavior: Clip.antiAlias,
     builder: (_) => AssistantSheet(startListening: startListening),
   );
 }
@@ -90,6 +96,8 @@ class _AssistantSheetState extends State<AssistantSheet> {
   bool _isListening = false;
   List<Map<String, dynamic>> _alternatives = const [];
   int _requestId = 0;
+  AssistantActivity? _activity;
+  String _activityRequest = '';
 
   @override
   void initState() {
@@ -154,12 +162,18 @@ class _AssistantSheetState extends State<AssistantSheet> {
 
   Future<void> _submit(String input) async {
     if (input.trim().isEmpty) return;
+    final activity = AssistantActivity.fromRequest(input);
+    if (activity != null) {
+      _open(activity, request: input);
+      return;
+    }
     final l10n = context.l10n!;
     final requestId = ++_requestId;
     bool isStale() => !mounted || requestId != _requestId;
 
     _focusNode.unfocus();
     setState(() {
+      _activity = null;
       _isBusy = true;
       _status = l10n.assistantSearching;
       _alternatives = const [];
@@ -285,6 +299,25 @@ class _AssistantSheetState extends State<AssistantSheet> {
     );
   }
 
+  void _open(AssistantActivity activity, {String request = ''}) {
+    _focusNode.unfocus();
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _requestId++;
+      _isBusy = false;
+      _status = null;
+      _alternatives = const [];
+      _activity = activity;
+      _activityRequest = request;
+    });
+  }
+
+  void _goBack() => setState(() {
+    _activity = null;
+    _status = null;
+    _alternatives = const [];
+  });
+
   void _tryExample(String request) {
     _controller.text = request;
     unawaited(_submit(request));
@@ -298,145 +331,346 @@ class _AssistantSheetState extends State<AssistantSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n!;
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
+    final isHome = _activity == null && _status == null && !_isBusy;
 
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          16,
-          0,
-          16,
-          16 + MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.75,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.assistantTitle,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: _controller,
-                  focusNode: _focusNode,
-                  autofocus: !widget.startListening,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: _submit,
-                  decoration: InputDecoration(
-                    hintText: l10n.assistantHint,
-                    filled: true,
-                    fillColor: colorScheme.surfaceContainerHighest,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
-                    ),
-                    suffixIcon: IconButton(
-                      tooltip: l10n.speak,
-                      icon: Icon(
-                        FluentIcons.mic_24_filled,
-                        color: colorScheme.primary,
-                      ),
-                      onPressed: _isListening ? null : _listen,
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.92,
+      child: PopScope(
+        canPop: isHome,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _goBack();
+        },
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const MovingGlow(strength: 0.85),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                10,
+                20,
+                12 + MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: Column(
+                children: [
+                  Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.white38,
+                      borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final (tag, label) in [
-                      ('', l10n.voiceLanguageAuto),
-                      ('en-IN', 'English'),
-                      ('hi-IN', 'हिन्दी'),
-                    ])
-                      ChoiceChip(
-                        label: Text(label),
-                        showCheckmark: false,
-                        selected: _language == tag,
-                        onSelected: (_) => _setLanguage(tag),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Semantics(
-                  liveRegion: true,
-                  child: Row(
-                    children: [
-                      if (_isBusy) ...[
-                        const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 48,
+                    child: Row(
+                      children: [
+                        if (!isHome)
+                          IconButton(
+                            tooltip: MaterialLocalizations.of(context)
+                                .backButtonTooltip,
+                            icon: const Icon(FluentIcons.arrow_left_24_regular),
+                            onPressed: _goBack,
+                          ),
+                        Text(
+                          _activity?.label(context) ?? l10n.askTitle,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(width: 12),
                       ],
-                      Expanded(
-                        child: Text(
-                          _status ?? l10n.assistantExamples,
-                          style: TextStyle(color: colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 320),
+                      layoutBuilder: (child, previous) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [...previous, ?child],
+                      ),
+                      switchInCurve: Curves.easeOutCubic,
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: SlideTransition(
+                          position: animation.drive(
+                            Tween(
+                              begin: const Offset(0, 0.04),
+                              end: Offset.zero,
+                            ),
+                          ),
+                          child: child,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                if (_alternatives.isEmpty && !_isBusy) ...[
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final (label, request) in [
-                        (l10n.surpriseMe, 'surprise me'),
-                        (l10n.moreLikeThis, 'more like this'),
-                        (l10n.whatSongIsThis, 'what song is this'),
-                        (l10n.sleepIn30, 'sleep timer 30 minutes'),
-                      ])
-                        ActionChip(
-                          label: Text(label),
-                          onPressed: () => _tryExample(request),
-                        ),
-                    ],
-                  ),
-                ],
-                if (_alternatives.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.assistantNotThisOne,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: colorScheme.primary,
+                      child: SingleChildScrollView(
+                        key: ValueKey((_activity, _activityRequest, isHome)),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        child: switch (_activity) {
+                          final activity? => AssistantActivityPanel(
+                            activity: activity,
+                            request: _activityRequest,
+                          ),
+                          null when isHome => _buildHome(context),
+                          null => _buildAnswer(context),
+                        },
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  for (final (index, song) in _alternatives.indexed)
-                    SongBar(
-                      song,
-                      true,
-                      key: ValueKey('assistant_${song['ytid']}'),
-                      showMusicDuration: true,
-                      showQueueActions: false,
-                      backgroundColor: colorScheme.surfaceContainerHigh,
-                      borderRadius: getItemBorderRadius(
-                        index,
-                        _alternatives.length,
-                      ),
-                      onPlay: () {
-                        unawaited(audioHandler.playNow(song));
-                        Navigator.pop(context);
-                      },
-                    ),
+                  _buildInput(context),
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
+
+  Widget _buildHome(BuildContext context) {
+    final l10n = context.l10n!;
+    final colors = Theme.of(context).colorScheme;
+    final name = userProfile.value?.firstName ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 24),
+        TypedText(
+          name.isEmpty ? l10n.askWelcome : l10n.askWelcomeName(name),
+          style: appSkin.value
+              .heading(36, colors.onSurface)
+              .copyWith(height: 1.15),
+        ),
+        const SizedBox(height: 36),
+        for (final (index, activity) in AssistantActivity.values.indexed)
+          _Appearing(
+            delay: Duration(milliseconds: 60 * index),
+            child: InkWell(
+              onTap: () => _open(activity),
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      color: colors.onSurface.withValues(alpha: 0.18),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(activity.icon, color: colors.primary, size: 22),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        activity.label(context),
+                        style: TextStyle(
+                          color: colors.onSurface,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 18),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: [
+            for (final (label, request) in [
+              (l10n.surpriseMe, 'surprise me'),
+              (l10n.moreLikeThis, 'more like this'),
+              (l10n.whatSongIsThis, 'what song is this'),
+              (l10n.sleepIn30, 'sleep timer 30 minutes'),
+            ])
+              ActionChip(
+                label: Text(label),
+                onPressed: () => _tryExample(request),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAnswer(BuildContext context) {
+    final l10n = context.l10n!;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              if (_isBusy) ...[
+                const SizedBox.square(
+                  dimension: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2.5),
+                ),
+                const SizedBox(width: 14),
+              ],
+              Expanded(
+                child: TypedText(
+                  _status ?? '',
+                  style: TextStyle(
+                    fontFamily: 'Outfit',
+                    color: colors.onSurface,
+                    fontSize: 22,
+                    height: 1.3,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (_alternatives.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Text(
+            l10n.assistantNotThisOne,
+            style: theme.textTheme.titleSmall?.copyWith(color: colors.primary),
+          ),
+          const SizedBox(height: 8),
+          for (final (index, song) in _alternatives.indexed)
+            SongBar(
+              song,
+              true,
+              key: ValueKey('assistant_${song['ytid']}'),
+              showMusicDuration: true,
+              showQueueActions: false,
+              backgroundColor: colors.surfaceContainerHigh.withValues(
+                alpha: 0.75,
+              ),
+              borderRadius: getItemBorderRadius(index, _alternatives.length),
+              onPlay: () {
+                unawaited(audioHandler.playNow(song));
+                Navigator.pop(context);
+              },
+            ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildInput(BuildContext context) {
+    final l10n = context.l10n!;
+    final colors = Theme.of(context).colorScheme;
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          textInputAction: TextInputAction.search,
+          onSubmitted: _submit,
+          decoration: InputDecoration(
+            hintText: l10n.askAnything,
+            filled: true,
+            fillColor: Colors.white.withValues(alpha: 0.12),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 22,
+              vertical: 16,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(30),
+              borderSide: BorderSide.none,
+            ),
+            suffixIcon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PopupMenuButton<String>(
+                  tooltip: l10n.language,
+                  initialValue: _language,
+                  onSelected: _setLanguage,
+                  icon: Text(
+                    switch (_language) {
+                      'hi-IN' => 'हि',
+                      'en-IN' => 'EN',
+                      'ur-PK' => 'اُ',
+                      _ => 'A',
+                    },
+                    style: TextStyle(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  itemBuilder: (_) => [
+                    for (final (tag, label) in [
+                      ('', l10n.voiceLanguageAuto),
+                      ('en-IN', 'English'),
+                      ('hi-IN', 'हिन्दी'),
+                      ('ur-PK', 'اُردُو'),
+                    ])
+                      PopupMenuItem(value: tag, child: Text(label)),
+                  ],
+                ),
+                IconButton(
+                  tooltip: l10n.speak,
+                  icon: Icon(FluentIcons.mic_24_filled, color: colors.primary),
+                  onPressed: _isListening ? null : _listen,
+                ),
+                const SizedBox(width: 6),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.askPrivacy,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+        ),
+      ],
+    );
+  }
+}
+
+/// Slides its child in once, a moment after the one before it.
+class _Appearing extends StatefulWidget {
+  const _Appearing({required this.delay, required this.child});
+
+  final Duration delay;
+  final Widget child;
+
+  @override
+  State<_Appearing> createState() => _AppearingState();
+}
+
+class _AppearingState extends State<_Appearing> {
+  bool _isVisible = false;
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(
+      widget.delay + const Duration(milliseconds: 250),
+      () => setState(() => _isVisible = true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSlide(
+    duration: const Duration(milliseconds: 420),
+    curve: Curves.easeOutCubic,
+    offset: _isVisible ? Offset.zero : const Offset(0.06, 0),
+    child: AnimatedOpacity(
+      duration: const Duration(milliseconds: 420),
+      opacity: _isVisible ? 1 : 0,
+      child: widget.child,
+    ),
+  );
 }
