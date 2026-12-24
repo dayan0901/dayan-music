@@ -1,0 +1,82 @@
+name: iPhone
+
+# Builds the iPhone app and uses it on a simulated iPhone. The results go to
+# the branch "iphone-build". The app is not signed: whoever installs it signs it
+# with their own Apple ID.
+
+on:
+  push:
+    branches: [iphone]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Pack the app
+        run: |
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          cd out && zip -qry Dayan.ipa Payload && ls -la Dayan.ipa
+          /usr/libexec/PlistBuddy -c Print Payload/Runner.app/Info.plist > info.txt
+          find Payload/Runner.app -maxdepth 2 | sort >> info.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: |
+            out/Dayan.ipa
+            out/info.txt
+
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --simulator --debug -t tool/iphone/check.dart
+      - name: Use the app
+        run: bash tool/iphone/check.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: check
+
+  publish:
+    needs: [app, check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          path: results
+      - name: Put the results on their own branch
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd results && git init -q -b iphone-build
+          git config user.name "Dayan build" && git config user.email "actions@users.noreply.github.com"
+          echo "$GITHUB_SHA app=${{ needs.app.result }} check=${{ needs.check.result }}" > status.txt
+          git add -A && git commit -qm "iPhone build of $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" iphone-build

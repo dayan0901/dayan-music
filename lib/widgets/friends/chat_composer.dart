@@ -83,7 +83,7 @@ class _ChatComposerState extends State<ChatComposer> {
       if (picked == null || !mounted) return;
       setState(() => _isBusy = true);
       final original = await picked.readAsBytes();
-      final photo = isAndroidPlatform
+      final photo = isMobilePlatform
           ? await NativeBridge.shrinkPhoto(original)
           : (bytes: original, width: 0, height: 0);
       final isSent =

@@ -22,7 +22,7 @@
 import 'package:flutter/services.dart';
 import 'package:musify/utilities/platform_utils.dart';
 
-/// Android features without a plugin: speech in and out, volume levelling,
+/// Features of the phone without a plugin: speech in and out, volume levelling,
 /// network type and the home screen widget. All of them use what the phone
 /// already has, so none needs a paid service.
 class NativeBridge {
@@ -35,10 +35,19 @@ class NativeBridge {
   ///
   /// Throws a [PlatformException] or [MissingPluginException] when the device
   /// has no speech recogniser.
-  static Future<String?> listen({String? languageTag, String? prompt}) async {
+  /// [done] and [cancel] name the buttons on an iPhone, which has no dialog of
+  /// its own for this.
+  static Future<String?> listen({
+    String? languageTag,
+    String? prompt,
+    String? done,
+    String? cancel,
+  }) async {
     final text = await _channel.invokeMethod<String>('listen', {
       'language': languageTag,
       'prompt': prompt,
+      'done': done,
+      'cancel': cancel,
     });
     final trimmed = text?.trim() ?? '';
     return trimmed.isEmpty ? null : trimmed;
@@ -47,7 +56,7 @@ class NativeBridge {
   /// Speaks [text] and completes when it is finished. Returns false when the
   /// phone could not speak it.
   static Future<bool> speak(String text, {required String languageTag}) async {
-    if (!isAndroidPlatform) return false;
+    if (!isMobilePlatform) return false;
     return await _channel.invokeMethod<bool>('speak', {
           'text': text,
           'language': languageTag,

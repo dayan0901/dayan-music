@@ -51,6 +51,7 @@ import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/speech_service.dart';
+import 'package:musify/services/stored_paths.dart';
 import 'package:musify/services/update_manager.dart';
 import 'package:musify/services/windows_media_controls.dart';
 import 'package:musify/services/youtube/engine_repair.dart';
@@ -145,7 +146,7 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       showIncomingPairingDialog,
     );
 
-    if (isMobilePlatform) {
+    if (isAndroidPlatform) {
       sharingIntentSubscription = ReceiveSharingIntent.getTextStream().listen(
         _playSharedLink,
         onError: (err) {
@@ -327,6 +328,7 @@ Future<void> initialisation() async {
       Hive.openBox('userNoBackup'),
       Hive.openBox('cache'),
     ]);
+    await moveStoredPaths();
 
     // Nothing else removes cache entries nobody asks for again.
     unawaited(cleanupOldCacheEntries());

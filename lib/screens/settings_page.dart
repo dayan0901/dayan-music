@@ -180,7 +180,7 @@ class SettingsPage extends StatelessWidget {
           icon: FluentIcons.data_trending_24_regular,
           onChanged: (_) => audioHandler.applyAudioOptions(),
         ),
-        if (isAndroidPlatform) ...[
+        if (isMobilePlatform) ...[
           _buildSwitch(
             setting: autoDownloadLiked,
             storageKey: 'autoDownloadLiked',
