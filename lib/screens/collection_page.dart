@@ -49,6 +49,7 @@ class CollectionPage extends StatefulWidget {
     required this.colors,
     required this.load,
     this.subtitle,
+    this.mix = 'mix',
   });
 
   final String title;
@@ -56,6 +57,9 @@ class CollectionPage extends StatefulWidget {
   final IconData icon;
   final (Color, Color) colors;
   final Future<SongCollection> Function({bool refresh}) load;
+
+  /// Names the kind of page, so that the app learns what fits it.
+  final String mix;
 
   @override
   State<CollectionPage> createState() => _CollectionPageState();
@@ -93,6 +97,7 @@ class _CollectionPageState extends State<CollectionPage> {
       replace: true,
       startIndex: shuffle ? null : index,
       shuffle: shuffle,
+      mix: widget.mix,
     );
   }
 

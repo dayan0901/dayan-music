@@ -44,6 +44,7 @@ import 'package:musify/utilities/flutter_bottom_sheet.dart'
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/friends/listen_banner.dart';
 import 'package:musify/widgets/home/coffee_sheet.dart';
+import 'package:musify/widgets/home/update_notice.dart';
 import 'package:musify/widgets/mini_player.dart';
 import 'package:musify/widgets/song_artwork.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
@@ -73,6 +74,7 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
   void initState() {
     super.initState();
     pendingInvite.addListener(_answerInvite);
+    pendingChat.addListener(_openChat);
     WidgetsBinding.instance.addObserver(this);
     // After the startup animation.
     Timer(const Duration(milliseconds: 1900), _welcome);
@@ -81,6 +83,7 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
   @override
   void dispose() {
     pendingInvite.removeListener(_answerInvite);
+    pendingChat.removeListener(_openChat);
     WidgetsBinding.instance.removeObserver(this);
     _railFocus.dispose();
     super.dispose();
@@ -104,6 +107,7 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
           .firstOrNull
           ?.requestFocus();
     }
+    _openChat();
     _answerInvite();
     unawaited(_offerCoffee(isNew: isNew));
   }
@@ -130,6 +134,13 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
     } finally {
       _isOfferingCoffee = false;
     }
+  }
+
+  void _openChat() {
+    final friendId = pendingChat.value;
+    if (friendId == null || !_isWelcomed || !mounted) return;
+    pendingChat.value = null;
+    unawaited(openChat(context, friendId));
   }
 
   void _answerInvite() {
@@ -184,8 +195,8 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
                             destinations: items
                                 .map(
                                   (item) => NavigationRailDestination(
-                                    icon: Icon(item.icon),
-                                    selectedIcon: Icon(item.selectedIcon),
+                                    icon: item.show(item.icon),
+                                    selectedIcon: item.show(item.selectedIcon),
                                     label: Text(item.label),
                                   ),
                                 )
@@ -284,8 +295,8 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
                         destinations: items
                             .map(
                               (item) => NavigationDestination(
-                                icon: Icon(item.icon),
-                                selectedIcon: Icon(item.selectedIcon),
+                                icon: item.show(item.icon),
+                                selectedIcon: item.show(item.selectedIcon),
                                 label: item.label,
                               ),
                             )
@@ -432,4 +443,8 @@ class _NavigationItem {
   final IconData selectedIcon;
   final String label;
   final int shellIndex;
+
+  /// Settings get a dot while there is a new version.
+  Widget show(IconData icon) =>
+      shellIndex == 3 ? UpdateDot(child: Icon(icon)) : Icon(icon);
 }

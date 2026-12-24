@@ -29,26 +29,28 @@ import 'package:musify/widgets/home/mood_style.dart';
 import 'package:musify/widgets/playlist_artwork.dart';
 import 'package:musify/widgets/section_header.dart';
 
+/// Opens the page of [mood], or of a surprise.
+void openMood(BuildContext context, Mood? mood) {
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (context) => CollectionPage(
+        title: mood.label(context),
+        subtitle: context.l10n!.moodSubtitle,
+        icon: mood.icon,
+        colors: mood.colors,
+        mix: mood?.name ?? 'mix',
+        load: ({refresh = false}) => mood == null
+            ? loadSurprise(refresh: refresh)
+            : loadMood(mood, refresh: refresh),
+      ),
+    ),
+  );
+}
+
 /// Opens a page of songs for each mood, below the shortcuts on the home
 /// screen.
 class MoodRow extends StatelessWidget {
   const MoodRow({super.key});
-
-  void _open(BuildContext context, Mood? mood) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => CollectionPage(
-          title: mood.label(context),
-          subtitle: context.l10n!.moodSubtitle,
-          icon: mood.icon,
-          colors: mood.colors,
-          load: ({refresh = false}) => mood == null
-              ? loadSurprise(refresh: refresh)
-              : loadMood(mood, refresh: refresh),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +89,7 @@ class MoodRow extends StatelessWidget {
                 color: isFirst ? foreground : colorScheme.primary,
               ),
               label: Text(mood.label(context)),
-              onPressed: () => _open(context, mood),
+              onPressed: () => openMood(context, mood),
             ),
           );
         },

@@ -234,6 +234,10 @@ final _alternateVersion = RegExp(
   caseSensitive: false,
 );
 
+/// Whether [song] is a cover, a karaoke track or something of that kind.
+bool isAlternateVersion(Map song) =>
+    _alternateVersion.hasMatch('${song['title']} ${song['artist']}');
+
 typedef SongCandidate = ({String title, Duration? duration, bool isLive});
 
 /// Orders search hits for [query], best first. Keeps the search engine's own
@@ -330,14 +334,14 @@ Future<int> playMix(String query) async {
   final songs = mood == null
       ? await findMix(query)
       : (await loadMood(mood)).without(tasteFeedback.value).all;
-  if (songs.isNotEmpty) _startPlaying(songs);
+  if (songs.isNotEmpty) _startPlaying(songs, mix: mood?.name ?? 'mix');
   return songs.length;
 }
 
 /// Plays songs picked from the user's own taste. Returns how many.
 Future<int> playSurprise() async {
   final songs = (await loadSurprise()).without(tasteFeedback.value).all;
-  if (songs.isNotEmpty) _startPlaying(songs);
+  if (songs.isNotEmpty) _startPlaying(songs, mix: 'mix');
   return songs.length;
 }
 
@@ -354,11 +358,12 @@ Future<int?> queueSimilarSongs() async {
 }
 
 // Not awaited: the player's future completes only when playback ends.
-void _startPlaying(List<Map> songs) => unawaited(
+void _startPlaying(List<Map> songs, {required String mix}) => unawaited(
   audioHandler.addPlaylistToQueue(
     songs,
     replace: true,
     startIndex: 0,
     shuffle: false,
+    mix: mix,
   ),
 );

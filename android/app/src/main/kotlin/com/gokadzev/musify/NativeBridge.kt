@@ -74,6 +74,68 @@ object NativeBridge {
             "installedAt" -> result.success(
                 context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime,
             )
+            "installApp" -> result.success(
+                UpdateFiles.install(context, call.argument<String>("path").orEmpty()),
+            )
+            "saveFriendMail" -> {
+                val mail = call.argument<String>("mail")
+                worker.execute {
+                    // Never worth a crash: the app itself has every message.
+                    val isSaved = runCatching { FriendMail.save(context, mail) }.isSuccess
+                    main.post { result.success(isSaved) }
+                }
+            }
+            "checkFriendMail" -> {
+                worker.execute { runCatching { FriendMail.check(context) } }
+                result.success(null)
+            }
+            "askForNotifications" ->
+                activity?.askForNotifications { result.success(it) } ?: result.success(false)
+            "readAlarm" -> {
+                val alarm = WakeAlarm.read(context)
+                val next = WakeAlarm.nextTime(context)
+                result.success(
+                    mapOf(
+                        // While it waits for ten more minutes it can be switched off.
+                        "isOn" to (next != null),
+                        "hour" to alarm.hour,
+                        "minute" to alarm.minute,
+                        "days" to alarm.days,
+                        "title" to alarm.title,
+                        "artist" to alarm.artist,
+                        "path" to alarm.path,
+                        "next" to next,
+                    ),
+                )
+            }
+            "saveAlarm" -> {
+                val alarm = WakeAlarm.read(context)
+                fun text(name: String, old: String) = call.argument<String>(name) ?: old
+                WakeAlarm.save(
+                    context,
+                    alarm.copy(
+                        isOn = call.argument<Boolean>("isOn") ?: alarm.isOn,
+                        hour = call.argument<Int>("hour") ?: alarm.hour,
+                        minute = call.argument<Int>("minute") ?: alarm.minute,
+                        days = call.argument<Int>("days") ?: alarm.days,
+                        title = text("title", alarm.title),
+                        artist = text("artist", alarm.artist),
+                        path = text("path", alarm.path),
+                        stopLabel = text("stopLabel", alarm.stopLabel),
+                        snoozeLabel = text("snoozeLabel", alarm.snoozeLabel),
+                        channelLabel = text("channelLabel", alarm.channelLabel),
+                    ),
+                )
+                result.success(WakeAlarm.nextTime(context))
+            }
+            "testAlarm" -> {
+                AlarmService.start(context, isTest = true)
+                result.success(null)
+            }
+            "stopAlarm" -> {
+                AlarmService.send(context, AlarmService.STOP)
+                result.success(null)
+            }
             "isUnmetered" -> {
                 val manager = context.getSystemService(ConnectivityManager::class.java)
                 result.success(manager.activeNetwork != null && !manager.isActiveNetworkMetered)

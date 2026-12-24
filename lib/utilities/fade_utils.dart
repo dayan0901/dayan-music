@@ -19,6 +19,14 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:math' as math;
+
+/// Volume for falling asleep, while [left] goes from 1 to 0. The ear hears a
+/// straight line as nothing, nothing, and then gone, so this falls faster at
+/// first and lets the end die away.
+double sleepFadeVolume(double left) =>
+    math.pow(left.clamp(0.0, 1.0), 1.8).toDouble();
+
 /// Volume from 0 to 1 at [position], rising at the start of a song and
 /// falling at its end.
 double songEdgeVolume({

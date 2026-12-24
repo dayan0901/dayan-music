@@ -198,6 +198,7 @@ class _AssistantActivityPanelState extends State<AssistantActivityPanel> {
       replace: true,
       startIndex: 0,
       shuffle: false,
+      mix: 'mix',
     ),
   );
 

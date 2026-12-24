@@ -2,6 +2,21 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.5 (10.19.0)
+- The next songs follow your mood of the moment: skip one kind and it goes away,
+  stay with sad songs and more of the same kind come, now and then with one
+  other song as a taster
+- A row on Home with songs for now, and mood pages with songs like yours
+- Search shows your own songs while you type and forgives spelling mistakes
+- The sleep timer ends softly, with the end of the song when that is near
+- Listening together: both of you can choose, add and skip songs, and send
+  feelings that fly over the player. Both need 6.5 for this
+- A notification for messages of friends while the app is closed (Android).
+  The phone looks about every 15 minutes, as there is no server
+- Follow artists; their new songs appear on Home
+- Wake up with a song of yours, soft at first and then louder (Android)
+- A small line on Home when there is a new version, installed from there
+
 ## 6.4 (10.18.0)
 - Listening together is much more exact: two friends hear the same moment of a
   song, also after a jump, a pause or the next song. In the iPhone version it

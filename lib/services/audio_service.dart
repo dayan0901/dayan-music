@@ -21,6 +21,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
@@ -31,8 +32,11 @@ import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/services/audio_service_android_auto.dart';
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/current_mood.dart';
 import 'package:musify/services/data_manager.dart';
+import 'package:musify/services/friends/listen_together.dart';
 import 'package:musify/services/listening_stats_service.dart';
+import 'package:musify/services/mood_guide.dart';
 import 'package:musify/services/native_bridge.dart';
 import 'package:musify/services/network_quality.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -140,6 +144,13 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   /// Set while a friend's phone decides what is played.
   bool isFollowingFriend = false;
 
+  /// Whether the friend's phone does what the user asks for here.
+  bool _canAskFriend = false;
+
+  /// The song the user started although a friend's phone leads.
+  Map? chosenWhileFollowing;
+  String? _friendSong;
+
   /// Set while listening together, when both phones have to run at the same
   /// pace.
   bool _isInSharedSession = false;
@@ -153,8 +164,16 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   Future<void> setSharedSession({
     required bool isActive,
     required bool isFollowing,
+    bool canAsk = false,
   }) async {
+    final hasFollowed = isFollowingFriend;
     isFollowingFriend = isActive && isFollowing;
+    if (hasFollowed && !isFollowingFriend && playNextSongAutomatically.value) {
+      // From now on this phone needs a next song of its own.
+      unawaited(_backgroundAddSongsToQueue());
+    }
+    _canAskFriend = isFollowingFriend && canAsk;
+    if (!isFollowingFriend) chosenWhileFollowing = null;
     if (_isInSharedSession == isActive) return;
     _isInSharedSession = isActive;
     if (isActive && playbackSpeed.value != 1) await setSpeed(1);
@@ -171,13 +190,52 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   /// Starts [song] where a friend is hearing it.
   Future<void> playWithFriend(Map song, Duration position) {
-    _resumeAt = (ytid: song['ytid'].toString(), position: position);
+    _friendSong = song['ytid'].toString();
+    chosenWhileFollowing = null;
+    _resumeAt = (ytid: _friendSong!, position: position);
     return addPlaylistToQueue(
       [song],
       replace: true,
       startIndex: 0,
       shuffle: false,
     );
+  }
+
+  /// Set to let a friend's phone that leads do what the user asks for here.
+  /// Returns false when this phone has to do it itself.
+  bool Function(Wish wish, {Map? song, Duration? position})? askFriend;
+
+  bool _isUpToFriend(Wish wish, {Map? song, Duration? position}) =>
+      _canAskFriend &&
+      (askFriend?.call(wish, song: song, position: position) ?? false);
+
+  /// The rest of the queue, as far as the user chose it.
+  List<Map> get songsAfterCurrent => [
+    for (final song in _queueList.skip(_currentQueueIndex + 1))
+      if (song['isAutoPicked'] != true) song,
+  ];
+
+  /// Plays what a friend chose. The queue goes on after it.
+  Future<void> insertAndPlay(List<Map> songs) async {
+    final first = _currentQueueIndex + 1;
+    var index = first;
+    for (final song in songs) {
+      await _insertSongToQueueInternal(
+        song,
+        math.min(index++, _queueList.length),
+        flagName: 'isManuallyAdded',
+      );
+    }
+    if (index > first) {
+      await _playFromQueue(math.min(first, _queueList.length - 1));
+      // Says nothing about what this user likes.
+      _hearing = null;
+    }
+  }
+
+  Future<void> skipForFriend({required bool isBack}) {
+    _hearing = null;
+    return isBack ? skipToPrevious() : skipToNext();
   }
 
   Map? get upcomingSong => _currentQueueIndex + 1 < _queueList.length
@@ -192,6 +250,18 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   bool _completionHandlerLoadStarted = false;
   String? _lastError;
   int _consecutiveErrors = 0;
+
+  /// The song that is heard now, for learning what fits the user's mood.
+  ({Map song, bool isChosen, bool isTester, String? mood})? _hearing;
+
+  /// Takes the place of the song chosen by the app when this one is skipped.
+  Map? _ifSkipped;
+
+  /// Set while the queue is a mix made by the app, whose order may change.
+  String? _mix;
+
+  /// The user asked for the next song before there was one.
+  bool _isNextWanted = false;
 
   // Timers and sleep-timer state.
   Timer? _sleepTimer;
@@ -220,7 +290,11 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   static const int _maxConcurrentPreloads = 2;
   static const Duration _errorRetryDelay = Duration(seconds: 2);
   static const Duration _songTransitionTimeout = Duration(seconds: 10);
-  static const Duration _sleepFadeLength = Duration(seconds: 30);
+  static const Duration _sleepFadeLength = Duration(seconds: 60);
+
+  /// The sleep timer waits this long for the end of a song.
+  static const Duration _sleepWaitForSong = Duration(seconds: 120);
+  static const Duration _sleepEndOfSongFade = Duration(seconds: 30);
   static const Duration _songFadeOut = Duration(seconds: 4);
   static const Duration _songFadeIn = Duration(milliseconds: 1500);
   static const Duration _debounceInterval = Duration(milliseconds: 150);
@@ -307,11 +381,13 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   bool get shouldContinuePlayback =>
       _currentLoadingIndex >= 0 ? _queuePlayWhenReady : audioPlayer.playing;
 
-  bool get hasPrevious => _currentQueueIndex > 0 || _historyList.isNotEmpty;
+  bool get hasPrevious =>
+      _canAskFriend || _currentQueueIndex > 0 || _historyList.isNotEmpty;
 
   bool get canSkipToNext =>
       _hasCurrentQueueIndex &&
-      (hasNext ||
+      (_canAskFriend ||
+          hasNext ||
           repeatNotifier.value == AudioServiceRepeatMode.all ||
           (playNextSongAutomatically.value &&
               audioPlayer.playing &&
@@ -955,7 +1031,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         if (sleepTimerEndOfSong) {
           sleepTimerExpired = true;
           sleepTimerEndOfSong = false;
-          stop();
+          // The volume goes up again only when nothing can be heard.
+          unawaited(stop().whenComplete(_stopSleepFade));
           sleepTimerNotifier.value = null;
           return;
         }
@@ -1052,6 +1129,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   }
 
   void _handlePlaybackError() {
+    // The friend hears it and must not lose the song.
+    if (isFollowingFriend) return;
     _consecutiveErrors++;
     logger.log(
       'Playback error occurred. Consecutive errors: $_consecutiveErrors',
@@ -1107,6 +1186,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     // Repeat modes keep the queue cycling, so extending it would corrupt it.
     if (offlineMode.value ||
         hasNext ||
+        // The friend's phone finds the next one, for both.
+        isFollowingFriend ||
         repeatNotifier.value != AudioServiceRepeatMode.none) {
       return;
     }
@@ -1123,7 +1204,10 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         if (song['ytid'] != null) knownYtids.add(song['ytid'].toString());
       }
 
+      final fitting = await _findFittingSongs(baseYtid);
       final recommended =
+          (_isNextWanted ? fitting?.ifSkipped : null) ??
+          fitting?.ifHeard ??
           await getSimilarSong(baseYtid, excludedYtIds: knownYtids).timeout(
             const Duration(seconds: 10),
             onTimeout: () {
@@ -1140,6 +1224,11 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       if (recommended == null || !isStillRelevant) return;
 
       await _insertRecommendedSong(recommended);
+      final ifSkipped = fitting?.ifSkipped;
+      if (ifSkipped != null && !identical(ifSkipped, recommended)) {
+        _ifSkipped = ifSkipped;
+        prepareSong(ifSkipped);
+      }
     } catch (e, stackTrace) {
       logger.log(
         'Error in background song addition',
@@ -1147,6 +1236,93 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         stackTrace: stackTrace,
       );
     }
+  }
+
+  /// Asks for songs that fit the mood after the song [baseYtid].
+  Future<NextSongs?> _findFittingSongs(String baseYtid) async {
+    final song = currentSong;
+    if (!canLearnMood || song?['ytid'] != baseYtid) return null;
+    try {
+      return await moodGuide
+          .next(
+            song!,
+            isChosen: _hearing?.isChosen ?? false,
+            isTester: _hearing?.isTester ?? false,
+            heard: [..._queueList, ..._historyList],
+          )
+          .timeout(const Duration(seconds: 12));
+    } catch (e, stackTrace) {
+      logger.log('Mood pick failed', error: e, stackTrace: stackTrace);
+      return null;
+    }
+  }
+
+  /// Notes how much of the current song was heard. [byNext] means that it gave
+  /// way to the next one, rather than to a song the user picked.
+  HeardSong? _endHearing({required bool byNext}) {
+    final hearing = _hearing;
+    _hearing = null;
+    if (hearing == null || isFollowingFriend || !canLearnMood) return null;
+
+    final length = audioPlayer.duration ?? Duration.zero;
+    final share =
+        _completionEventPending ||
+            audioPlayer.processingState == ProcessingState.completed
+        ? 1.0
+        : _isAwaitingSource || length == Duration.zero
+        ? 0.0
+        : (audioPlayer.position.inMilliseconds / length.inMilliseconds).clamp(
+            0.0,
+            1.0,
+          );
+    // Wanting to hear something else is not a verdict on this song.
+    if (!byNext && share < 0.4) return null;
+
+    final heard = HeardSong(
+      hearing.song,
+      share: share,
+      at: DateTime.now(),
+      wasChosen: hearing.isChosen,
+      isTester: hearing.isTester,
+      mood: hearing.mood,
+    );
+    moodGuide.record(heard);
+    return heard;
+  }
+
+  /// Changes what comes next after a song was skipped.
+  void _reactToSkip(Map skipped) {
+    final index = _currentQueueIndex + 1;
+    final other = _ifSkipped;
+    _ifSkipped = null;
+    if (other != null &&
+        index == _queueList.length - 1 &&
+        _queueList[index]['isAutoPicked'] == true) {
+      final song = _queueEntryIds.createSong(other);
+      song['isAutoPicked'] = true;
+      _queueList[index] = song;
+      _updateQueueMediaItems();
+    } else if (_mix != null) {
+      unawaited(_steerMix(skipped));
+    }
+  }
+
+  Future<void> _steerMix(Map skipped) async {
+    final mix = _mix;
+    await moodGuide.relatedTo(skipped);
+    final start = _currentQueueIndex + 1;
+    if (_mix != mix || start >= _queueList.length) return;
+    final upcoming = _queueList.sublist(start);
+    final manual = upcoming
+        .where((song) => song['isManuallyAdded'] == true)
+        .toList();
+    final steered = moodGuide.steer(
+      upcoming.where((song) => song['isManuallyAdded'] != true).toList(),
+    );
+    if (steered == null) return;
+    _queueList.replaceRange(start, _queueList.length, [...manual, ...steered]);
+    _updateQueueMediaItems();
+    _preloadUpcomingSongs();
   }
 
   Map? _getCurrentSongForRecommendations() {
@@ -1184,6 +1360,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         return;
       }
 
+      if (_isUpToFriend(playNext ? Wish.soon : Wish.add, song: song)) return;
+
       final insertIndex = playNext
           ? (_currentQueueIndex + 1).clamp(0, _queueList.length)
           : _queueList.length;
@@ -1210,6 +1388,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         logger.log('Invalid song data for queue');
         return;
       }
+      if (_isUpToFriend(Wish.soon, song: song)) return;
 
       final isFirstSong = await _insertSongToQueueInternal(
         song,
@@ -1266,8 +1445,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
           audioPlayer.processingState == ProcessingState.completed &&
           isCurrentSongAtEnd;
 
-      if (shouldPlayInsertedSong) {
-        await _playFromQueue(insertIndex);
+      if (shouldPlayInsertedSong || (_isNextWanted && isCurrentSongAtEnd)) {
+        await _playFromQueue(insertIndex, isChoice: false);
       } else if (isFirstSong) {
         await _playFromQueue(0);
       }
@@ -1325,8 +1504,12 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     bool replace = false,
     int? startIndex,
     bool? shuffle,
+    String? mix,
   }) async {
     try {
+      if (replace) _mix = mix;
+      // The first song of a mix was not picked by the user.
+      final isChoice = startIndex != null && (mix == null || startIndex > 0);
       final manuallyAddedSongs = replace ? _getUnplayedManualSongs() : <Map>[];
       final shuffleAfterReplace = shuffle ?? shuffleNotifier.value;
       if (replace) {
@@ -1402,11 +1585,11 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       _updateQueueMediaItems();
 
       if (targetQueueIndex != null) {
-        await _playFromQueue(targetQueueIndex);
+        await _playFromQueue(targetQueueIndex, isChoice: isChoice);
       } else if (appendedStartQueueIndex != null) {
         await _playFromQueue(appendedStartQueueIndex);
       } else if (replace && _queueList.isNotEmpty) {
-        await _playFromQueue(0);
+        await _playFromQueue(0, isChoice: isChoice);
       }
     } catch (e, stackTrace) {
       logger.log(
@@ -1609,7 +1792,11 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     }
   }
 
-  Future<void> _playFromQueue(int index, {bool playWhenReady = true}) async {
+  Future<void> _playFromQueue(
+    int index, {
+    bool playWhenReady = true,
+    bool isChoice = true,
+  }) async {
     if (index < 0 || index >= _queueList.length) {
       logger.log('Invalid queue index: $index');
       return;
@@ -1639,11 +1826,23 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     _queuePlayWhenReady = playWhenReady;
 
     try {
+      _endHearing(byNext: !isChoice);
+      _ifSkipped = null;
+      _isNextWanted = false;
       final previousQueueIndex = _currentQueueIndex;
       final previousMediaItem = mediaItem.valueOrNull;
       _currentQueueIndex = index;
 
       final currentSong = _queueList[_currentQueueIndex];
+      if (isFollowingFriend && currentSong['ytid'] != _friendSong) {
+        chosenWhileFollowing = cloneMap(currentSong);
+      }
+      _hearing = (
+        song: cloneMap(currentSong),
+        isChosen: isChoice,
+        isTester: currentSong['isTester'] == true,
+        mood: _mix,
+      );
       final currentMediaItem = _getMediaItemForQueue(currentSong);
       final uniqueId = currentMediaItem.id;
 
@@ -1688,10 +1887,12 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         } else if (lastStreamFailedOnNetwork) {
           // Skipping would only fail again. The song stays and can be retried
           // with the play button.
+          _hearing = null;
           _needsReload = true;
           _updatePlaybackState(force: true);
           loadProblems.add(currentSong['title']?.toString() ?? '');
         } else {
+          _hearing = null;
           _currentQueueIndex = previousQueueIndex;
           if (previousMediaItem != null) {
             mediaItem.add(previousMediaItem);
@@ -2102,7 +2303,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
   }
 
   @override
-  Future<void> seek(Duration position) async {
+  Future<void> seek(Duration position, {bool isForFriend = false}) async {
+    if (!isForFriend && _isUpToFriend(Wish.seek, position: position)) return;
     try {
       listeningStatsService.recordListeningSessionProgress(
         wasPlaying: audioPlayer.playing,
@@ -2572,6 +2774,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     Map<dynamic, dynamic>? playlist,
     required int songIndex,
     bool? shuffle,
+    String? mix,
   }) async {
     try {
       if (playlist != null && playlist['list'] != null) {
@@ -2580,6 +2783,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
           replace: true,
           startIndex: songIndex,
           shuffle: shuffle,
+          mix: mix,
         );
       }
     } catch (e, stackTrace) {
@@ -2596,6 +2800,8 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     String? genre,
   }) async {
     try {
+      _endHearing(byNext: false);
+      _mix = null;
       // Create a song-like map for the radio stream
       final radioSong = {
         'id': id,
@@ -2846,18 +3052,23 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> skipToNext({bool playWhenReady = true}) async {
+    if (_isUpToFriend(Wish.next)) return;
     try {
+      final heard = _endHearing(byNext: true);
+      if (heard != null && heard.wasSkipped) _reactToSkip(heard.song);
       if (_currentQueueIndex < _queueList.length - 1) {
         await _playFromQueue(
           _currentQueueIndex + 1,
           playWhenReady: playWhenReady,
+          isChoice: false,
         );
       } else if (repeatNotifier.value == AudioServiceRepeatMode.all &&
           _queueList.isNotEmpty) {
-        await _playFromQueue(0, playWhenReady: playWhenReady);
+        await _playFromQueue(0, playWhenReady: playWhenReady, isChoice: false);
       } else if (playNextSongAutomatically.value &&
           _currentLoadingIndex == -1) {
         // At end of queue with auto-play enabled - trigger background fetch
+        _isNextWanted = playWhenReady;
         unawaited(_backgroundAddSongsToQueue());
       } else {
         if (audioPlayer.processingState != ProcessingState.completed) {
@@ -2877,6 +3088,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   @override
   Future<void> skipToPrevious({bool playWhenReady = true}) async {
+    if (_isUpToFriend(Wish.back)) return;
     try {
       if (_currentQueueIndex > 0) {
         await _playFromQueue(
@@ -2909,6 +3121,9 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
         countCurrentTick: true,
         wasPlaying: audioPlayer.playing,
       );
+      final hearing = _hearing;
+      _endHearing(byNext: true);
+      _hearing = hearing;
       await audioPlayer.seek(Duration.zero);
       final song = currentSong;
       if (song != null) {
@@ -3077,10 +3292,30 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
       final fade = duration > _sleepFadeLength * 2
           ? _sleepFadeLength
           : duration ~/ 2;
-      _sleepTimer = Timer(duration - fade, () => _startSleepFade(fade));
+      _sleepTimer = Timer(
+        duration - fade,
+        () => _startSleepFade(_withEndOfSong(fade, duration ~/ 6)),
+      );
     } catch (e, stackTrace) {
       logger.log('Error setting sleep timer', error: e, stackTrace: stackTrace);
     }
+  }
+
+  /// [fade], or the time to the end of the song when that is near: silence in
+  /// the middle of a chorus is not a good night.
+  ///
+  /// Never longer than [patience], so that a short timer stays short.
+  Duration _withEndOfSong(Duration fade, Duration patience) {
+    final longest = patience < _sleepWaitForSong ? patience : _sleepWaitForSong;
+    final length = audioPlayer.duration;
+    if (length == null || !audioPlayer.playing || _isAwaitingSource) {
+      return fade;
+    }
+    final left = (length - audioPlayer.position) * (1 / audioPlayer.speed);
+    return left > fade * 0.4 && left <= longest
+        // Stops just before the next song would begin.
+        ? left - const Duration(milliseconds: 400)
+        : fade;
   }
 
   /// Turns the sound down slowly over [length], then stops.
@@ -3091,7 +3326,7 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
     ) async {
       final left = 1 - watch.elapsedMilliseconds / length.inMilliseconds;
       if (left > 0) {
-        _sleepVolume = left;
+        _sleepVolume = sleepFadeVolume(left);
         await _applyVolume();
         return;
       }
@@ -3127,6 +3362,21 @@ class MusifyAudioHandler extends BaseAudioHandler implements AndroidAutoHost {
 
   void _updateEdgeFade(Duration position) {
     final duration = audioPlayer.duration;
+    if (sleepTimerEndOfSong &&
+        duration != null &&
+        duration > Duration.zero &&
+        !_isAwaitingSource) {
+      final left = duration - position;
+      final volume = left < _sleepEndOfSongFade
+          ? sleepFadeVolume(
+              left.inMilliseconds / _sleepEndOfSongFade.inMilliseconds,
+            )
+          : 1.0;
+      if (volume != _sleepVolume) {
+        _sleepVolume = volume;
+        unawaited(_applyVolume());
+      }
+    }
     var volume = 1.0;
     // Clips and jingles are too short to fade.
     if (smoothFade.value &&

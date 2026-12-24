@@ -65,9 +65,8 @@ String formatSongTitle(String title) {
 
 /// Where YouTube keeps the pictures of a video. Its older address does not
 /// let websites use them.
-String coversOf(String id) => isWeb
-    ? 'https://i.ytimg.com/vi/$id'
-    : 'https://img.youtube.com/vi/$id';
+String coversOf(String id) =>
+    isWeb ? 'https://i.ytimg.com/vi/$id' : 'https://img.youtube.com/vi/$id';
 
 Map<String, dynamic> returnSongLayout(
   int index,

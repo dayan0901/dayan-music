@@ -26,6 +26,7 @@ import 'package:musify/main.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/lyrics/lyrics_query.dart';
+import 'package:musify/services/mood_guide.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/song_assistant.dart';
 import 'package:musify/services/taste_feedback.dart';
@@ -171,6 +172,7 @@ SongCollection buildCollection({
   required List<Weighted<Map>> taste,
   required Map<String, List<Map>> found,
   Set<String> words = const {},
+  Set<String> fittingIds = const {},
   bool keepAllKnown = false,
 }) {
   final foundIds = <String>{};
@@ -181,7 +183,10 @@ SongCollection buildCollection({
   }
 
   bool fits(Map song) {
-    if (keepAllKnown || foundIds.contains(song['ytid'].toString())) return true;
+    final id = song['ytid'].toString();
+    if (keepAllKnown || foundIds.contains(id) || fittingIds.contains(id)) {
+      return true;
+    }
     final title = _titleKey(song);
     return (title.length > 2 && foundTitles.contains(title)) ||
         title.split(' ').any(words.contains);
@@ -300,7 +305,7 @@ Future<SongCollection> _cached(
   Future<SongCollection> Function() build, {
   required bool refresh,
 }) async {
-  final cacheKey = 'collection_v1_$key';
+  final cacheKey = 'collection_v2_$key';
   if (!refresh) {
     final stored = await getData('cache', cacheKey, cachingDuration: _cacheAge);
     if (stored is Map) return SongCollection.fromStorage(stored);
@@ -321,12 +326,39 @@ Future<SongCollection> loadMood(Mood mood, {bool refresh = false}) =>
         // Nothing is known about a new user yet.
         return SongCollection(discover: await findMix(mood.search));
       }
-      return buildCollection(
+      final page = buildCollection(
         taste: loadSongTaste(),
         found: found,
         words: mood.words,
+        fittingIds: moodGuide.habits.enjoyedIn(mood.name),
       );
+      return _withMoreLikeYours(page, mood);
     });
+
+/// Adds new songs like those the user plays for this [mood]: someone's sad
+/// songs may be slow ghazals and someone else's loud rock.
+Future<SongCollection> _withMoreLikeYours(
+  SongCollection page,
+  Mood mood,
+) async {
+  if (!canLearnMood || page.yours.isEmpty) return page;
+  final enjoyed = moodGuide.habits.enjoyedIn(mood.name);
+  final seeds = [
+    ...page.yours.where((song) => enjoyed.contains(song['ytid'].toString())),
+    ...page.yours.where((song) => !enjoyed.contains(song['ytid'].toString())),
+  ];
+  final alike = await moodGuide.songsLike(
+    seeds,
+    knownIds: {for (final song in page.yours) song['ytid'].toString()},
+  );
+  return SongCollection(
+    yours: page.yours,
+    discover: _uniqueTitles(takeTurns([alike, page.discover]))
+        .take(36)
+        .toList(),
+    mixes: page.mixes,
+  );
+}
 
 /// A blend of everything the user likes, new on every visit.
 Future<SongCollection> loadSurprise({bool refresh = false}) async {
@@ -342,9 +374,15 @@ Future<SongCollection> loadSurprise({bool refresh = false}) async {
     found: found,
     keepAllKnown: true,
   );
+  // What fits right now comes first.
+  final now = canLearnMood ? await moodGuide.songsForNow() : null;
   return SongCollection(
     yours: pickWeighted(taste, 20),
-    discover: takeTurns([recommended, byArtists.discover]).take(30).toList(),
+    discover: takeTurns([
+      if (now != null) now.songs,
+      recommended,
+      byArtists.discover,
+    ]).take(30).toList(),
     mixes: byArtists.mixes,
   );
 }

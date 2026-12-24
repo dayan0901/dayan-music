@@ -33,6 +33,7 @@ import 'package:musify/models/radio_model.dart';
 import 'package:musify/services/assistant_activities.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
+import 'package:musify/services/library_search.dart';
 import 'package:musify/services/mood_mixes.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/recent_searches.dart';
@@ -49,6 +50,7 @@ import 'package:musify/widgets/artist_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/custom_search_bar.dart';
+import 'package:musify/widgets/home/mood_row.dart';
 import 'package:musify/widgets/home/mood_style.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/playlist_bar.dart';
@@ -135,6 +137,9 @@ class _SearchPageState extends State<SearchPage> {
   _SearchResults _results = const _SearchResults();
   List<String> _suggestions = [];
 
+  /// Songs of the user that fit what is typed.
+  List<Map> _ownSongs = const [];
+
   /// The query the current results belong to. Empty means "no search active".
   String _activeQuery = '';
 
@@ -160,6 +165,9 @@ class _SearchPageState extends State<SearchPage> {
       unawaited(_search(''));
       return;
     }
+
+    // Needs no internet, so it is there at once.
+    setState(() => _ownSongs = searchLibrary(value, _library()));
 
     _debounce = Timer(_suggestionsDebounce, () async {
       try {
@@ -200,6 +208,7 @@ class _SearchPageState extends State<SearchPage> {
       setState(() {
         _activeQuery = '';
         _suggestions = [];
+        _ownSongs = const [];
         _results = const _SearchResults();
       });
       return;
@@ -216,6 +225,7 @@ class _SearchPageState extends State<SearchPage> {
     setState(() {
       _activeQuery = query;
       _suggestions = [];
+      _ownSongs = const [];
       // Radio stations are local, so they show up immediately.
       _results = _SearchResults(radios: _searchRadioStations(query));
     });
@@ -350,7 +360,8 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     final primaryColor = Theme.of(context).colorScheme.primary;
-    final showQueries = _suggestions.isNotEmpty || _activeQuery.isEmpty;
+    final showQueries =
+        _suggestions.isNotEmpty || _ownSongs.isNotEmpty || _activeQuery.isEmpty;
 
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n!.search)),
@@ -385,13 +396,14 @@ class _SearchPageState extends State<SearchPage> {
       key: const ValueKey('queries'),
       valueListenable: searchHistoryNotifier,
       builder: (context, history, _) {
-        final items = _suggestions.isNotEmpty
-            ? _suggestions
-            : history.map((e) => e.toString()).toList();
-        final isHistory = _suggestions.isEmpty;
+        final isHistory = _suggestions.isEmpty && _ownSongs.isEmpty;
+        final items = isHistory
+            ? history.map((e) => e.toString()).toList()
+            : _suggestions;
 
         return Column(
           children: [
+            if (!isHistory) ..._buildOwnSongs(),
             if (isHistory) _buildForYou(),
             if (isHistory) _buildRecentSongs(),
             for (var i = 0; i < items.length; i++)
@@ -407,6 +419,54 @@ class _SearchPageState extends State<SearchPage> {
           ],
         );
       },
+    );
+  }
+
+  /// Everything the user has, what was played last first.
+  Iterable<Map> _library() => [
+    ...userRecentlyPlayed.value,
+    ...userLikedSongsList.value,
+    ...userOfflineSongs.value,
+    for (final playlist in getUserCustomPlaylists())
+      if (playlist['list'] case final List songs) ...songs,
+  ].whereType<Map>();
+
+  List<Widget> _buildOwnSongs() {
+    final songs = _ownSongs;
+    if (songs.isEmpty) return const [];
+    return [
+      SectionTitle(
+        context.l10n!.fromYourMusic,
+        Theme.of(context).colorScheme.primary,
+        icon: FluentIcons.person_heart_24_filled,
+      ),
+      for (final (index, song) in songs.indexed)
+        SongBar(
+          song,
+          true,
+          key: ValueKey('own_song_${song['ytid']}'),
+          borderRadius: getItemBorderRadius(index, songs.length),
+          onPlay: () => _playSong(song),
+        ),
+      const SizedBox(height: 12),
+    ];
+  }
+
+  /// "sad songs" is a wish for a mix, not for a song of that name.
+  Widget _buildMoodHint() {
+    final mood = Mood.fromRequest(_activeQuery);
+    if (mood == null || !_activeQuery.trim().contains(' ')) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: CustomBar(
+        mood.label(context),
+        mood.icon,
+        description: context.l10n!.moodSubtitle,
+        borderRadius: commonCustomBarRadius,
+        onTap: () => openMood(context, mood),
+      ),
     );
   }
 
@@ -489,6 +549,7 @@ class _SearchPageState extends State<SearchPage> {
     return Column(
       key: const ValueKey('results'),
       children: [
+        _buildMoodHint(),
         ..._section<Map<String, dynamic>>(
           title: l10n.artists,
           icon: FluentIcons.person_24_filled,

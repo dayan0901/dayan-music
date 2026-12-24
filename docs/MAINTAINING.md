@@ -35,6 +35,11 @@ higher version. So a new release is enough. To update without a release, replace
 the file in `docs/app/` and change both buttons and the size in
 `docs/index.html`.
 
+Since 6.5 the app reads `docs/app/latest.json` twice a day and shows a small line
+on Home when `build` is higher than its own. It downloads `file` and hands it to
+Android only if size and SHA-256 are right. So change this file last, when the
+APK can already be downloaded, and write three to six short `notes`.
+
 ## Tests
 
 ```bash

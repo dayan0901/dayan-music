@@ -33,6 +33,7 @@ import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/io_service.dart';
 import 'package:musify/services/listening_stats_service.dart';
 import 'package:musify/services/lyrics_manager.dart';
+import 'package:musify/services/mood_guide.dart';
 import 'package:musify/services/network_quality.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/profile_service.dart';
@@ -293,7 +294,13 @@ List<Weighted<Map>> loadSongTaste() {
   return [
     for (final (:value, :weight) in taste)
       if (!feedback.isHidden(value))
-        (value: value, weight: weight * feedback.weightOf(value)),
+        (
+          value: value,
+          weight:
+              weight *
+              feedback.weightOf(value) *
+              moodGuide.habits.patienceWith(value),
+        ),
   ]..sort((a, b) => b.weight.compareTo(a.weight));
 }
 
@@ -324,7 +331,7 @@ Future<List> _getRecommendationsFromSeedSongs(List seedSongs) async {
     try {
       await () async {
         var rank = 0;
-        for (final s in await _relatedSongsOf(songData)) {
+        for (final s in await relatedSongsOf(songData)) {
           if (rank >= 8) break;
           final id = s['ytid']?.toString();
           if (id == null || seedIds.contains(id)) continue;
@@ -808,7 +815,7 @@ bool _hasSongLength(Duration? duration) {
 }
 
 /// Songs of a usual length that are related to [song].
-Future<List<Map<String, dynamic>>> _relatedSongsOf(Map song) async {
+Future<List<Map<String, dynamic>>> relatedSongsOf(Map song) async {
   if (isWeb) return relatedWebSongs(song);
   return [
     for (final other in await songEngine.related(song['ytid'].toString()))
@@ -822,7 +829,7 @@ Future<Map<String, dynamic>?> getSimilarSong(
   Set<String> excludedYtIds = const {},
 }) async {
   try {
-    for (final candidate in await _relatedSongsOf({'ytid': songYtId})) {
+    for (final candidate in await relatedSongsOf({'ytid': songYtId})) {
       if (isFilteredOut(candidate)) continue;
       if (!excludedYtIds.contains(candidate['ytid']?.toString())) {
         return candidate;

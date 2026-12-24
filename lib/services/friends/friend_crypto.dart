@@ -92,6 +92,10 @@ class SecureChannel {
   static Future<SecureChannel> fromInvite(String code) =>
       fromSecret(utf8.encode(code));
 
+  /// For the part of the app that looks for messages while it is closed.
+  Future<String> exportKey() async =>
+      base64UrlEncode(await _key.extractBytes());
+
   Future<String> seal(Map<String, dynamic> message) async {
     final box = await _cipher.encrypt(
       packText(jsonEncode(message)),

@@ -27,10 +27,13 @@ import 'package:musify/main.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/friends_service.dart';
 import 'package:musify/services/friends/listen_together.dart';
+import 'package:musify/services/friends/message_alerts.dart';
+import 'package:musify/services/native_bridge.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/utilities/platform_utils.dart';
+import 'package:musify/widgets/friends/flying_reactions.dart';
 import 'package:rxdart/rxdart.dart';
 
 /// Connects listening together with the player of the app.
@@ -50,6 +53,12 @@ class _AppPlayer implements SharedPlayer {
     }
     return mediaItemToMap(item);
   }
+
+  @override
+  Map? get chosenSong => audioHandler.chosenWhileFollowing;
+
+  @override
+  List<Map> get songsAfter => audioHandler.songsAfterCurrent;
 
   @override
   bool get couldNotLoad => audioHandler.couldNotLoad;
@@ -99,7 +108,20 @@ class _AppPlayer implements SharedPlayer {
   Future<void> pause() => audioHandler.pause();
 
   @override
-  Future<void> seek(Duration position) => audioHandler.seek(position);
+  Future<void> seek(Duration position) =>
+      audioHandler.seek(position, isForFriend: true);
+
+  @override
+  Future<void> insert(List<Map> songs) => audioHandler.insertAndPlay(songs);
+
+  @override
+  Future<void> enqueue(Map song, {required bool isNext}) => isNext
+      ? audioHandler.queueAfterCurrent(song)
+      : audioHandler.addToQueue(song);
+
+  @override
+  Future<void> skip({required bool isBack}) =>
+      audioHandler.skipForFriend(isBack: isBack);
 
   @override
   Future<void> setPace(double pace) => audioHandler.setFollowingPace(pace);
@@ -108,6 +130,7 @@ class _AppPlayer implements SharedPlayer {
 bool _isStarted = false;
 Timer? _backgroundTimer;
 DateTime? _hiddenAt;
+Timer? _alertsTimer;
 
 /// Called once when the app starts.
 void startFriends() {
@@ -118,15 +141,41 @@ void startFriends() {
       audioHandler.setSharedSession(
         isActive: listenTogether.isActive,
         isFollowing: listenTogether.session?.role == ListenRole.guest,
+        canAsk: listenTogether.canShareChoice,
       ),
     );
   });
+  audioHandler.askFriend = listenTogether.ask;
+  listenTogether.deeds.listen((deed) {
+    final context = NavigationManager().context;
+    final name = friendsService.friend(deed.friendId)?.name ?? '';
+    final title = deed.song?['title']?.toString() ?? '';
+    final text = switch (deed.wish) {
+      Wish.play => context.l10n!.friendChose(name, title),
+      Wish.soon || Wish.add => context.l10n!.friendAdded(name, title),
+      Wish.next || Wish.back || Wish.seek => null,
+    };
+    if (text != null) showToast(context, text);
+  });
+  listenTogether.reactionStream.listen(flyReaction);
   listenTogether.farewells.listen((friendId) {
     final context = NavigationManager().context;
     final name = friendsService.friend(friendId)?.name ?? '';
     showToast(context, context.l10n!.friendLeft(name));
   });
+  // Also for the case that the app is closed without a warning.
+  friendsService.addListener(() {
+    if (_hiddenAt != null || (_alertsTimer?.isActive ?? false)) return;
+    _alertsTimer = Timer(const Duration(seconds: 5), () {
+      if (_hiddenAt == null) unawaited(updateMessageAlerts());
+    });
+  });
   friendsService.arrivals.listen((arrival) {
+    if (_hiddenAt != null && canAlertMessages) {
+      // Music plays while the app is out of sight.
+      unawaited(NativeBridge.checkFriendMail().catchError((_) {}));
+      return;
+    }
     final (friend, message) = arrival;
     final text = switch (message.kind) {
       MessageKind.text => message.text,
@@ -155,6 +204,7 @@ void onFriendsVisibilityChange({required bool isVisible}) {
     return;
   }
   _hiddenAt ??= DateTime.now();
+  unawaited(updateMessageAlerts());
   _backgroundTimer = Timer(const Duration(seconds: 45), () {
     if (listenTogether.session == null) unawaited(friendsService.stop());
   });

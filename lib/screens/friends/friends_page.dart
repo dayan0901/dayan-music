@@ -30,8 +30,10 @@ import 'package:musify/services/friends/friend_crypto.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/friends_service.dart';
 import 'package:musify/services/friends/invite_links.dart';
+import 'package:musify/services/friends/message_alerts.dart';
 import 'package:musify/services/friends/relay_client.dart';
 import 'package:musify/services/router_service.dart';
+import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:share_plus/share_plus.dart';
@@ -111,13 +113,30 @@ Future<void> answerInvite(BuildContext context, String code) async {
   }
   await friendsService.join(code);
   if (!context.mounted) return;
-  // Inside the home tab, where the small player and the invitation to listen
-  // together can be seen.
+  final home = await _showHome(context);
+  if (home != null && home.mounted) await openFriends(home);
+}
+
+/// Goes to the home tab, where the small player and the invitation to listen
+/// together can be seen.
+Future<BuildContext?> _showHome(BuildContext context) async {
   Navigator.of(context, rootNavigator: true).popUntil((page) => page.isFirst);
   NavigationManager.router.go(NavigationManager.homePath);
   await WidgetsBinding.instance.endOfFrame;
-  final home = NavigationManager.homeTabNavigatorKey.currentContext;
-  if (home != null && home.mounted) await openFriends(home);
+  return NavigationManager.homeTabNavigatorKey.currentContext;
+}
+
+/// Opens the chat of a notification.
+Future<void> openChat(BuildContext context, String friendId) async {
+  if (friendsService.friend(friendId) == null ||
+      friendsService.openChatId == friendId) {
+    return;
+  }
+  final home = await _showHome(context);
+  if (home == null || !home.mounted) return;
+  await Navigator.of(
+    home,
+  ).push(MaterialPageRoute<void>(builder: (_) => ChatPage(friendId: friendId)));
 }
 
 /// The user's friends, and the way to add one.
@@ -162,6 +181,13 @@ class FriendsPage extends StatelessWidget {
     }
     await friendsService.join(code);
   }
+
+  ValueChanged<bool> _setAlerts(BuildContext context) => (isOn) async {
+    final isAllowed = await setMessageAlerts(isOn: isOn);
+    if (!isAllowed && context.mounted) {
+      showToast(context, context.l10n!.messageAlertsBlocked);
+    }
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +272,44 @@ class FriendsPage extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            if (canAlertMessages && friendsService.friends.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: _Card(
+                  child: ValueListenableBuilder(
+                    valueListenable: messageAlerts,
+                    builder: (context, isOn, _) => MergeSemantics(
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l10n.messageAlerts,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  l10n.messageAlertsDescription,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Switch(value: isOn, onChanged: _setAlerts(context)),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             Padding(

@@ -29,6 +29,7 @@ import 'package:musify/main.dart';
 import 'package:musify/screens/local_sync_page.dart';
 import 'package:musify/screens/search_page.dart';
 import 'package:musify/screens/welcome/welcome_page.dart';
+import 'package:musify/services/app_update.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/data_manager.dart';
@@ -41,6 +42,7 @@ import 'package:musify/services/recent_searches.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/update_manager.dart';
+import 'package:musify/services/wake_alarm.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/language_utils.dart';
@@ -48,6 +50,7 @@ import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
+import 'package:musify/widgets/home/update_notice.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
 
@@ -62,6 +65,22 @@ class SettingsPage extends StatelessWidget {
 
     final content = Column(
       children: <Widget>[
+        ListenableBuilder(
+          listenable: appUpdater,
+          builder: (context, _) => switch (appUpdater.update) {
+            final update? => Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: CustomBar(
+                context.l10n!.updateReady(update.version),
+                FluentIcons.sparkle_24_filled,
+                description: context.l10n!.updateSeeWhatsNew,
+                borderRadius: commonCustomBarRadius,
+                onTap: () => showUpdateSheet(context),
+              ),
+            ),
+            null => const SizedBox.shrink(),
+          },
+        ),
         _buildPreferencesSection(
           context,
           primaryColor,
@@ -443,10 +462,20 @@ class SettingsPage extends StatelessWidget {
           title: context.l10n!.tools,
           icon: FluentIcons.toolbox_24_filled,
         ),
+        if (hasAlarm)
+          CustomBar(
+            context.l10n!.alarm,
+            FluentIcons.clock_alarm_24_regular,
+            description: context.l10n!.alarmSettings,
+            borderRadius: commonCustomBarRadiusFirst,
+            onTap: () => context.push('/settings/alarm'),
+          ),
         CustomBar(
           context.l10n!.clearCache,
           FluentIcons.broom_24_regular,
-          borderRadius: commonCustomBarRadiusFirst,
+          borderRadius: hasAlarm
+              ? BorderRadius.zero
+              : commonCustomBarRadiusFirst,
           onTap: () async {
             final cleared = await clearCache();
             showToast(

@@ -107,6 +107,36 @@ class NativeBridge {
     }
   }
 
+  /// Opens Android's own installer for a downloaded version of this app.
+  static Future<bool> installApp(String path) async =>
+      await _channel.invokeMethod<bool>('installApp', {'path': path}) ?? false;
+
+  /// Tells Android which mailboxes to look into while the app is closed. Null
+  /// stops it.
+  static Future<void> saveFriendMail(String? mail) =>
+      _channel.invokeMethod<void>('saveFriendMail', {'mail': mail});
+
+  /// Looks into them now.
+  static Future<void> checkFriendMail() =>
+      _channel.invokeMethod<void>('checkFriendMail');
+
+  /// Asks for the permission to show notifications, if that is needed.
+  static Future<bool> askForNotifications() async =>
+      await _channel.invokeMethod<bool>('askForNotifications') ?? false;
+
+  /// The alarm as Android keeps it.
+  static Future<Map<String, dynamic>> readAlarm() async =>
+      Map<String, dynamic>.from(
+        await _channel.invokeMethod<Map>('readAlarm') ?? const {},
+      );
+
+  /// Changes what is in [values]. Returns when it rings next.
+  static Future<int?> saveAlarm(Map<String, dynamic> values) =>
+      _channel.invokeMethod<int>('saveAlarm', values);
+
+  static Future<void> testAlarm() => _channel.invokeMethod<void>('testAlarm');
+  static Future<void> stopAlarm() => _channel.invokeMethod<void>('stopAlarm');
+
   /// Android's estimate of the download speed, or null without a network.
   static Future<int?> downlinkKbps() async {
     try {

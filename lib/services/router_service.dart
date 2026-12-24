@@ -25,6 +25,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/version.dart';
 import 'package:musify/screens/about_page.dart';
+import 'package:musify/screens/alarm_page.dart';
 import 'package:musify/screens/appearance_page.dart';
 import 'package:musify/screens/artist_page.dart';
 import 'package:musify/screens/bottom_navigation_page.dart';
@@ -281,6 +282,11 @@ class NavigationManager {
                 path: 'about',
                 pageBuilder: (context, state) =>
                     _pushPage(child: const AboutPage(), state: state),
+              ),
+              GoRoute(
+                path: 'alarm',
+                pageBuilder: (context, state) =>
+                    _pushPage(child: const AlarmPage(), state: state),
               ),
               GoRoute(
                 path: 'appearance',

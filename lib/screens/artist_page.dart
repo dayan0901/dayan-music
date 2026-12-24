@@ -36,12 +36,12 @@ import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/artist_shelf.dart';
+import 'package:musify/widgets/follow_button.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/playlist_hero_artwork.dart';
 import 'package:musify/widgets/playlist_page/add_to_playlist_button.dart';
 import 'package:musify/widgets/playlist_page/download_button.dart';
 import 'package:musify/widgets/playlist_page/empty_playlist_state.dart';
-import 'package:musify/widgets/playlist_page/like_button.dart';
 import 'package:musify/widgets/playlist_page/playlist_action_buttons.dart';
 import 'package:musify/widgets/playlist_page/playlist_header.dart';
 import 'package:musify/widgets/playlist_page/playlist_sliver_app_bar.dart';
@@ -321,9 +321,9 @@ class _ArtistPageState extends State<ArtistPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           spacing: 5,
           children: [
-            PlaylistLikeButton(
-              playlistId: _resolvedArtistId,
-              playlistData: () => artistPlaylistData(_artist!, songs: const []),
+            FollowButton(
+              artistId: _resolvedArtistId,
+              artistData: () => artistPlaylistData(_artist!, songs: const []),
             ),
             PlaylistAddToPlaylistButton(resolvePlaylist: _loadCatalog),
             // Downloading artist = downloading all its songs

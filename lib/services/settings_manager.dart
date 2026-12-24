@@ -71,6 +71,11 @@ SpokenAnnouncements _readSpokenAnnouncements() {
   );
 }
 
+/// Whether new messages of friends are announced while the app is closed.
+final messageAlerts = ValueNotifier<bool>(
+  Hive.box('settings').get('messageAlerts', defaultValue: true),
+);
+
 final offlineMode = ValueNotifier<bool>(
   Hive.box('settings').get('offlineMode', defaultValue: false),
 );

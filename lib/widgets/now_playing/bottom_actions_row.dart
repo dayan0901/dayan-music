@@ -24,9 +24,11 @@ import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/screens/alarm_page.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/wake_alarm.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
@@ -503,6 +505,19 @@ void _showSleepTimerDialog(BuildContext context) {
                     ),
                   ],
                 ),
+                if (hasAlarm)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: TextButton.icon(
+                      icon: const Icon(FluentIcons.clock_alarm_24_regular),
+                      label: Text(context.l10n!.alarm),
+                      onPressed: () => Navigator.of(context).pushReplacement(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AlarmPage(),
+                        ),
+                      ),
+                    ),
+                  ),
               ],
             ),
             actions: [

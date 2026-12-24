@@ -77,13 +77,24 @@ the file, the friend's phone is asked to send it again.
 
 **Listening together:** one phone leads. It sends its position only when
 something changes. The other works out the difference between the two clocks and
-moves to the right place by itself.
+moves to the right place by itself. What the other person chooses is sent as a
+wish, which the leading phone fulfils, so there is never a second opinion about
+what plays.
+
+**Notifications** need no server either: Android starts a small job about every 15
+minutes that reads the mailboxes and opens the messages on the phone. It never
+confirms or stores them; that is left to the app.
 
 ## Recommendations
 
 Liked songs, playlists, recent plays and listening time give each song and
 artist a score. Moods and daily mixes combine these scores with related songs.
 All of this happens on the phone.
+
+`current_mood.dart` weighs the last hour: what was heard to the end, skipped or
+liked. Songs related to the good ones rise, songs related to skipped ones fall
+out, and now and then one from elsewhere is a taster. The next song is worked out
+twice in advance, for the case that this one is heard and that it is skipped.
 
 ## Storage
 

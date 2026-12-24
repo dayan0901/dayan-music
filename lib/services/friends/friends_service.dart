@@ -689,6 +689,39 @@ class FriendsService extends ChangeNotifier {
     }
   }
 
+  /// What Android needs to look for new messages while the app is closed, or
+  /// null without friends. [texts] are the words it shows.
+  Future<Map<String, dynamic>?> describeMailboxes(
+    Map<String, String> texts,
+  ) async {
+    if (_friends.isEmpty) return null;
+    final now = DateTime.now();
+    final recent = now.subtract(const Duration(days: 2));
+    final friends = <Map<String, dynamic>>[];
+    for (final friend in _friends) {
+      final channel = await _channelOf(friend);
+      friends.add({
+        'id': friend.id,
+        'name': friend.name,
+        'topic': channel.topic,
+        'key': await channel.exportKey(),
+      });
+    }
+    final seen = [
+      for (final friend in _friends)
+        for (final message in friend.messages)
+          if (!message.isMine && message.sentAt.isAfter(recent)) message.id,
+    ];
+    return {
+      'relays': defaultRelays,
+      'since': (_since ?? now).millisecondsSinceEpoch ~/ 1000,
+      'friends': friends,
+      // Also those that were sent again.
+      'seen': seen.length > 300 ? seen.sublist(seen.length - 300) : seen,
+      'texts': texts,
+    };
+  }
+
   // --------------------------------------------------------------- receive
 
   Future<void> _receive(RelayMessage message) async {

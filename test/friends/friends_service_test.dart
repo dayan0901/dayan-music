@@ -109,6 +109,33 @@ class FakePlayer implements SharedPlayer {
   }
 
   @override
+  Map? chosenSong;
+  @override
+  List<Map> songsAfter = const [];
+  final queue = <String>[];
+
+  /// The user taps a song, which then loads like any other.
+  Future<void> tap(Map song) {
+    chosenSong = song;
+    _changes.add(null);
+    return play(song);
+  }
+
+  @override
+  Future<void> insert(List<Map> songs) {
+    queue.insertAll(0, [for (final song in songs.skip(1)) song['ytid']]);
+    return play(songs.first);
+  }
+
+  @override
+  Future<void> enqueue(Map song, {required bool isNext}) async =>
+      queue.insert(isNext ? 0 : queue.length, song['ytid']);
+
+  @override
+  Future<void> skip({required bool isBack}) =>
+      play({'ytid': isBack ? 'back0000000' : queue.removeAt(0)});
+
+  @override
   void prepare(Map song) => prepared.add(song['ytid'] as String);
 
   @override
@@ -192,8 +219,12 @@ void main() {
     late String server;
     final open = <FriendsService>[];
 
-    Future<void> waitFor(bool Function() condition, [String? what]) async {
-      final timeout = DateTime.now().add(const Duration(seconds: 12));
+    Future<void> waitFor(
+      bool Function() condition, [
+      String? what,
+      Duration patience = const Duration(seconds: 12),
+    ]) async {
+      final timeout = DateTime.now().add(patience);
       while (!condition()) {
         if (DateTime.now().isAfter(timeout)) fail('Never happened: $what');
         await Future<void>.delayed(const Duration(milliseconds: 20));
@@ -534,12 +565,123 @@ void main() {
         }
       }, timeout: const Timeout(Duration(minutes: 2)));
 
-      test('choosing another song leaves too', () async {
+      test('both choose songs', () async {
         await start();
         await expectTogether('start');
-        await benPlayer.play(song('fJ9rUzIMcZQ'));
-        await waitFor(() => guest.session == null && host.session == null);
+        await waitFor(() => guest.canShareChoice && host.canShareChoice);
+        final deeds = <FriendDeed>[];
+        final sub = host.deeds.listen(deeds.add);
+        addTearDown(sub.cancel);
+
+        // The one who follows taps a playlist: both hear it.
+        benPlayer.songsAfter = [song('2Vv-BfVoq4g', 'Perfect')];
+        await benPlayer.tap(song('fJ9rUzIMcZQ', 'Bohemian Rhapsody'));
+        await waitFor(
+          () => annaPlayer.song?['ytid'] == 'fJ9rUzIMcZQ',
+          'the choice arrives',
+        );
+        await expectTogether('after the choice');
+        expect(guest.isActive && host.isActive, isTrue);
+        expect(deeds.single.wish, Wish.play);
+        expect(deeds.single.song!['title'], 'Bohemian Rhapsody');
+        expect(annaPlayer.queue, ['2Vv-BfVoq4g']);
+
+        // Adding, jumping and the next song.
+        expect(guest.ask(Wish.add, song: song('YQHsXMglC9A')), isTrue);
+        await waitFor(() => annaPlayer.queue.length == 2, 'added');
+        expect(
+          guest.ask(Wish.seek, position: const Duration(seconds: 100)),
+          isTrue,
+        );
+        await waitFor(() => annaPlayer.heard.inSeconds >= 100, 'jump');
+        await expectTogether('after the jump');
+        expect(benPlayer.heard.inSeconds, greaterThanOrEqualTo(100));
+        expect(guest.ask(Wish.next), isTrue);
+        await waitFor(() => benPlayer.song?['ytid'] == '2Vv-BfVoq4g', 'next');
+        await expectTogether('after the next song');
+
+        // The leading phone does everything itself.
+        expect(host.ask(Wish.next), isFalse);
+      }, timeout: const Timeout(Duration(minutes: 1)));
+
+      test('a wish that nobody hears is given up', () async {
+        await start();
+        await expectTogether('start');
+        await waitFor(() => guest.canShareChoice);
+        close(host);
+        await benPlayer.tap(song('fJ9rUzIMcZQ'));
+        await Future<void>.delayed(const Duration(seconds: 3));
         expect(benPlayer.song!['ytid'], 'fJ9rUzIMcZQ');
+        await waitFor(
+          () => benPlayer.song?['ytid'] == 'YQHsXMglC9A',
+          'back to the song of the friend',
+          const Duration(seconds: 16),
+        );
+      }, timeout: const Timeout(Duration(minutes: 1)));
+
+      test('feelings arrive in one message', () async {
+        await start();
+        await waitFor(() => guest.canShareChoice && host.canShareChoice);
+        final atAnna = <Reaction>[];
+        final atBen = <Reaction>[];
+        final signals = <Map>[];
+        final subs = [
+          host.reactionStream.listen(atAnna.add),
+          guest.reactionStream.listen(atBen.add),
+          anna.signals.listen((signal) => signals.add(signal.data)),
+        ];
+        addTearDown(() async {
+          for (final sub in subs) {
+            await sub.cancel();
+          }
+        });
+        for (var i = 0; i < 5; i++) {
+          guest.react('❤️');
+        }
+        guest.react('anything else');
+        await waitFor(() => atAnna.isNotEmpty);
+        expect(atAnna.single, (emoji: '❤️', count: 5, isMine: false));
+        expect(atBen, hasLength(5));
+        expect(atBen.every((reaction) => reaction.isMine), isTrue);
+        expect(signals.where((s) => s['action'] == 'react'), hasLength(1));
+
+        // Whatever is sent, nothing else is ever shown.
+        await ben.sendSignal(ben.friends.single.id, {
+          'action': 'react',
+          'id': guest.session!.id,
+          'emojis': {'some text': 3, '🔥': 900, '😂': 'x'},
+        });
+        await waitFor(() => atAnna.length > 1);
+        expect(atAnna.last, (emoji: '🔥', count: 8, isMine: false));
+        expect(atAnna, hasLength(2));
+      });
+
+      test('with an older app, choosing another song leaves', () async {
+        await prepare();
+        final toBen = anna.friends.single.id;
+        final signals = <Map>[];
+        final sub = anna.signals.listen((signal) => signals.add(signal.data));
+        addTearDown(sub.cancel);
+        close(host);
+        await anna.sendSignal(toBen, {'action': 'invite', 'id': 'old1'});
+        await waitFor(() => guest.session?.phase == ListenPhase.invited);
+        await guest.accept();
+        await anna.sendSignal(toBen, {
+          'action': 'state',
+          'id': 'old1',
+          'song': compactSong(song('YQHsXMglC9A')),
+          'position': 1000,
+          'isPlaying': true,
+          'time': DateTime.now().millisecondsSinceEpoch,
+        });
+        await waitFor(() => benPlayer.isPlaying, 'start');
+        expect(guest.canShareChoice, isFalse);
+        expect(guest.ask(Wish.next), isFalse);
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await benPlayer.tap(song('fJ9rUzIMcZQ'));
+        await waitFor(() => guest.session == null);
+        expect(benPlayer.song!['ytid'], 'fJ9rUzIMcZQ');
+        await waitFor(() => signals.any((s) => s['action'] == 'leave'));
       });
 
       test('a lost goodbye is repeated, a late one harms nothing', () async {

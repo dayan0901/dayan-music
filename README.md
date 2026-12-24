@@ -41,10 +41,13 @@ and extends it with its own playback engine, design and features.
 - Search and play, with sound quality that follows your connection
 - Offline downloads that continue after the connection drops
 - Swipe to queue, playback speed, smooth fades, skip silence, volume levelling
-- Sleep timer that fades out, home screen widget
+- Sleep timer that ends softly with the song, wake up with a song of yours
+- Home screen widget
 
 **Discover**
+- The next songs follow your mood of the moment, and what you skip goes away
 - Mood pages and daily mixes worked out on the phone from your own taste
+- Follow artists and find their new songs on Home
 - Ask Dayan: find a song from half a line, create a mix or playlist, discover
   artists and podcasts, or look back at your listening. It works on the phone,
   without a paid service.
@@ -57,7 +60,8 @@ and extends it with its own playback engine, design and features.
 
 **Together**
 - Invite a friend with a link, chat, send songs, playlists, photos and voice
-  messages, and hear the same song at the same moment. End-to-end encrypted.
+  messages, and hear the same song at the same moment. Both can choose the
+  songs. End-to-end encrypted.
 
 **On the TV**
 - The same file runs on Android TV and Google TV: every button works with the

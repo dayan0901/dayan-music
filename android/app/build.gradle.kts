@@ -111,6 +111,11 @@ flutter {
     source = "../.."
 }
 
+dependencies {
+    // FileProvider, for installing a new version of the app.
+    implementation("androidx.core:core:1.16.0")
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

@@ -30,6 +30,7 @@ import 'package:musify/screens/playlist_page.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/friends/friends_service.dart';
+import 'package:musify/services/friends/message_alerts.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
@@ -59,6 +60,7 @@ class _ChatPageState extends State<ChatPage> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => friendsService.markRead(widget.friendId),
     );
+    unawaited(offerMessageAlerts());
   }
 
   @override

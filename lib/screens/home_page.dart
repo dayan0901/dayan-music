@@ -34,6 +34,7 @@ import 'package:musify/services/friends/friends_service.dart';
 import 'package:musify/services/home_cache.dart';
 import 'package:musify/services/home_recommendations.dart';
 import 'package:musify/services/listening_stats_service.dart';
+import 'package:musify/services/mood_guide.dart';
 import 'package:musify/services/mood_mixes.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
@@ -47,7 +48,10 @@ import 'package:musify/widgets/artist_shelf.dart';
 import 'package:musify/widgets/home/assistant_bar.dart';
 import 'package:musify/widgets/home/jolly_greeting.dart';
 import 'package:musify/widgets/home/mood_row.dart';
+import 'package:musify/widgets/home/mood_shelf.dart';
+import 'package:musify/widgets/home/new_releases_shelf.dart';
 import 'package:musify/widgets/home/quick_access_grid.dart';
+import 'package:musify/widgets/home/update_notice.dart';
 import 'package:musify/widgets/listening_recap_card.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/playlist_cube.dart';
@@ -181,6 +185,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _onPullToRefresh() async {
     _refreshRecommendations();
+    moodGuide.changes.value++;
     await Future.wait([
       _recommendedSongsFuture,
       _artistsFuture,
@@ -230,6 +235,7 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 4),
                 if (isWeb) const InstallHint(),
                 const AssistantBar(),
+                const UpdateNotice(),
                 const SizedBox(height: 16),
                 FutureBuilder<List>(
                   future: _suggestedPlaylistsFuture,
@@ -238,6 +244,8 @@ class _HomePageState extends State<HomePage> {
                 ),
                 const SizedBox(height: 12),
                 const MoodRow(),
+                const MoodShelf(),
+                const NewReleasesShelf(),
                 _buildJumpBackIn(),
                 FutureBuilder<List<DailyMix>>(
                   future: _dailyMixesFuture,
@@ -316,6 +324,7 @@ class _HomePageState extends State<HomePage> {
               audioHandler.playPlaylistSong(
                 playlist: {'title': sectionTitle, 'list': shelf.songs},
                 songIndex: shelf.songs.indexOf(song),
+                mix: 'mix',
               ),
             );
             if (isTv) unawaited(openPlayer(context));

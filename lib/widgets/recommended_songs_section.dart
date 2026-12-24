@@ -62,6 +62,7 @@ class RecommendedSongsSection extends StatelessWidget {
                       playlist: {'title': title, 'list': songs},
                       songIndex: 0,
                       shuffle: false,
+                      mix: 'mix',
                     );
                   },
                   icon: Icon(

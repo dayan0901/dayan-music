@@ -33,6 +33,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/localization/app_localizations.dart';
 import 'package:musify/screens/local_sync_page.dart';
+import 'package:musify/services/app_update.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/audio_service.dart';
 import 'package:musify/services/auto_download_service.dart';
@@ -131,6 +132,8 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
     if (isWeb) startWebPlayer();
     if (isAndroidPlatform) startHomeWidgetUpdates();
     startAutoDownloads();
+    // Later than what the user came for.
+    Timer(const Duration(seconds: 12), checkForUpdate);
     startSongAnnouncements();
     startFriends();
     if (isWeb) {
@@ -254,6 +257,7 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
       if (!isWeb) {
         _connectAgain();
         unawaited(engineRepair.checkRegularly());
+        unawaited(checkForUpdate());
         unawaited(LocalSyncService.instance.syncOnResume());
       }
       onFriendsVisibilityChange(isVisible: true);
@@ -535,6 +539,11 @@ Future<void> initializeLinuxMediaControls() async {
 }
 
 void handleIncomingLink(Uri? uri) async {
+  final friend = uri == null ? null : friendFromLink(uri);
+  if (friend != null) {
+    pendingChat.value = friend;
+    return;
+  }
   final invite = uri == null ? null : codeFromLink(uri);
   if (invite != null) {
     pendingInvite.value = invite;

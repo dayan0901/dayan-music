@@ -32,6 +32,13 @@ abstract class SharedPlayer {
   /// The current song once it can be heard or is paused, null while loading.
   Map? get song;
 
+  /// The song the user started here although a friend's phone leads, also
+  /// while it is still loading.
+  Map? get chosenSong;
+
+  /// What comes after it, when the user started a whole playlist.
+  List<Map> get songsAfter;
+
   /// Whether loading a song was given up.
   bool get couldNotLoad;
 
@@ -56,6 +63,13 @@ abstract class SharedPlayer {
 
   /// Looks up a song that will be played soon.
   void prepare(Map song);
+
+  /// Plays [songs] in between, without losing what was to come.
+  Future<void> insert(List<Map> songs);
+
+  /// Adds a song to what comes next, or to the end.
+  Future<void> enqueue(Map song, {required bool isNext});
+  Future<void> skip({required bool isBack});
   Future<void> resume();
   Future<void> pause();
   Future<void> seek(Duration position);
@@ -67,6 +81,18 @@ abstract class SharedPlayer {
 enum ListenRole { host, guest }
 
 enum ListenPhase { inviting, invited, active }
+
+/// What the one who follows asks the leading phone to do.
+enum Wish { play, soon, add, next, back, seek }
+
+/// Something the friend did, to tell the user about it.
+typedef FriendDeed = ({String friendId, Wish wish, Map? song});
+
+/// Feelings that fly over the player of both. Only these are shown, whatever
+/// is sent.
+const reactions = ['❤️', '🔥', '😍', '😂', '😢', '👏'];
+
+typedef Reaction = ({String emoji, int count, bool isMine});
 
 @immutable
 class ListenSession {
@@ -85,7 +111,8 @@ class ListenSession {
 }
 
 /// Lets a friend hear the same song at the same moment. One phone leads and
-/// the other follows. Each plays the song from YouTube itself; only the title
+/// the other follows. Both people can choose: what the one who follows does is
+/// a [Wish], which the leading phone fulfils for both. Each plays the song from YouTube itself; only the title
 /// and the position are sent, and only when something changes.
 ///
 /// The follower compares its position with the leader's twice a second. Large
@@ -132,9 +159,24 @@ class ListenTogether extends ChangeNotifier {
   static const _clockPause = Duration(minutes: 10);
   static const _retryPause = Duration(seconds: 8);
 
+  /// Which version of this both phones speak. Since 2 both can choose songs
+  /// and send reactions. Older ones say nothing.
+  static const _version = 2;
+
+  /// How long a wish may take before the friend's song goes on.
+  static const _wishPatience = Duration(seconds: 12);
+  static const _maxSongsPerWish = 15;
+
   late final StreamSubscription<FriendSignal> _signalSubscription;
   late final StreamSubscription<void> _playerSubscription;
   final _farewells = StreamController<String>.broadcast();
+  final _deeds = StreamController<FriendDeed>.broadcast();
+  final _reactions = StreamController<Reaction>.broadcast();
+  int _friendVersion = 0;
+
+  /// Taps that are sent in one go.
+  final _unsentReactions = <String, int>{};
+  Timer? _reactionTimer;
   ListenSession? _session;
   Timer? _checkTimer;
   Timer? _sendTimer;
@@ -151,6 +193,11 @@ class ListenTogether extends ChangeNotifier {
   _SharedState? _target;
   final _clock = _FriendClock();
   bool _isApplying = false;
+
+  /// The song this phone wished for and when, until the friend's phone plays
+  /// it. [_before] is what to go back to when it does not.
+  ({String? song, DateTime at})? _wish;
+  _SharedState? _before;
 
   /// The user paused, or a call came in. The friend goes on alone until the
   /// user plays again.
@@ -175,6 +222,15 @@ class ListenTogether extends ChangeNotifier {
   ListenSession? get session => _session;
   bool get isActive => _session?.phase == ListenPhase.active;
 
+  /// Whether both can choose songs and send reactions.
+  bool get canShareChoice => isActive && _friendVersion >= 2;
+
+  /// What the friend chose, on the phone that leads.
+  Stream<FriendDeed> get deeds => _deeds.stream;
+
+  /// Reactions of both.
+  Stream<Reaction> get reactionStream => _reactions.stream;
+
   /// How far the friend's clock is ahead of this one.
   @visibleForTesting
   Duration get clockOffset => _clock.offset;
@@ -196,6 +252,10 @@ class ListenTogether extends ChangeNotifier {
     _startedSong = null;
     _preparedSong = null;
     _isHeld = _wasPlaying = false;
+    _wish = _before = null;
+    _friendVersion = 0;
+    _reactionTimer?.cancel();
+    _unsentReactions.clear();
     _askedAt = null;
     _learning = null;
     if (_pace != 1) _changePace(1);
@@ -242,7 +302,128 @@ class ListenTogether extends ChangeNotifier {
     _setSession(session.started);
     _askClock(0);
     // The answer to this also tells how far apart the clocks are.
-    await _signal(session, 'accept', {'time': _now().millisecondsSinceEpoch});
+    await _signal(session, 'accept', {
+      'time': _now().millisecondsSinceEpoch,
+      'v': _version,
+    });
+  }
+
+  void _meetVersion(dynamic version) {
+    if (version is! int || version == _friendVersion) return;
+    _friendVersion = version;
+    notifyListeners();
+  }
+
+  // -------------------------------------------------------------- together
+
+  /// Sends a feeling. Many taps in a row become one message.
+  void react(String emoji) {
+    if (!canShareChoice || !reactions.contains(emoji)) return;
+    _reactions.add((emoji: emoji, count: 1, isMine: true));
+    _unsentReactions.update(emoji, (count) => count + 1, ifAbsent: () => 1);
+    if (_reactionTimer?.isActive ?? false) return;
+    _reactionTimer = Timer(const Duration(milliseconds: 600), () {
+      final session = _session;
+      if (session == null || _unsentReactions.isEmpty) return;
+      unawaited(
+        _signal(session, 'react', {'emojis': Map.of(_unsentReactions)}),
+      );
+      _unsentReactions.clear();
+    });
+  }
+
+  void _showReactions(dynamic emojis) {
+    if (emojis is! Map) return;
+    for (final emoji in reactions) {
+      final count = emojis[emoji];
+      if (count is! int || count < 1) continue;
+      _reactions.add((emoji: emoji, count: math.min(count, 8), isMine: false));
+    }
+  }
+
+  /// Asks the leading phone for [wish]. Returns false when this phone has to
+  /// do it itself, because it leads, is alone or the friend's app is too old.
+  bool ask(Wish wish, {Map? song, Duration? position}) {
+    if (!canShareChoice || _session!.role != ListenRole.guest) return false;
+    final target = _target;
+    if (wish == Wish.seek) {
+      // While paused here, looking around is this phone's own business.
+      if (_isHeld || target == null || position == null) return false;
+      // Not back to the old place until the friend's phone got there.
+      _before ??= target;
+      _target = target.movedTo(position, _now().add(_clock.offset));
+      _differences.clear();
+      _wish = (song: null, at: _now());
+      unawaited(_follow());
+    }
+    unawaited(
+      _signal(_session!, 'do', {
+        'what': wish.name,
+        if (song != null) 'songs': [compactSong(song)],
+        if (position != null) 'position': position.inMilliseconds,
+      }),
+    );
+    return true;
+  }
+
+  /// The user of the phone that follows started another song. Both hear it.
+  void _askFor(Map song) {
+    _startedSong = song['ytid'] as String;
+    _before ??= _target;
+    _wish = (song: _startedSong, at: _now());
+    _isHeld = _wasPlaying = false;
+    _learning = null;
+    _differences.clear();
+    if (_pace != 1) _changePace(1);
+    unawaited(
+      _signal(_session!, 'do', {
+        'what': Wish.play.name,
+        'songs': [
+          compactSong(song),
+          ..._player.songsAfter.take(_maxSongsPerWish).map(compactSong),
+        ],
+      }),
+    );
+  }
+
+  /// Whether [state] is from before the friend's phone heard of the wish.
+  bool _isBeforeWish(_SharedState state) {
+    final wish = _wish;
+    if (wish == null) return false;
+    final target = _target;
+    final isFulfilled = wish.song != null
+        ? state.song['y'] == wish.song
+        : target == null ||
+              state.song['y'] != target.song['y'] ||
+              target.differenceTo(state).abs() < const Duration(seconds: 2);
+    final isOver = isFulfilled || _now().difference(wish.at) > _wishPatience;
+    if (isOver) _wish = _before = null;
+    return !isOver;
+  }
+
+  /// Does what the friend wished for, on the phone that leads.
+  void _fulfil(ListenSession session, Map data) {
+    final wish = Wish.values.asNameMap()[data['what']];
+    final songs = [
+      if (data['songs'] case final List songs)
+        for (final song in songs.take(_maxSongsPerWish + 1))
+          if (song is Map) ?expandSong(song),
+    ];
+    final song = songs.firstOrNull;
+    final position = data['position'];
+    switch (wish) {
+      case Wish.play when song != null:
+        unawaited(_player.insert(songs));
+      case Wish.soon || Wish.add when song != null:
+        unawaited(_player.enqueue(song, isNext: wish == Wish.soon));
+      case Wish.next || Wish.back:
+        unawaited(_player.skip(isBack: wish == Wish.back));
+      case Wish.seek when position is int && position >= 0:
+        unawaited(_player.seek(Duration(milliseconds: position)));
+      default:
+        return;
+    }
+    _deeds.add((friendId: session.friendId, wish: wish!, song: song));
   }
 
   /// Declines, takes back or ends listening together. The music goes on.
@@ -302,6 +483,7 @@ class ListenTogether extends ChangeNotifier {
     switch (action) {
       case 'accept' when isHost:
         _setSession(session.started);
+        _meetVersion(data['v']);
         _share(replyTo: data['time']);
       case 'clock' when isHost && data['time'] is int:
         unawaited(
@@ -314,8 +496,13 @@ class ListenTogether extends ChangeNotifier {
         _readClock(data);
       case 'state' when !isHost && isActive:
         _readClock(data);
+        _meetVersion(data['v']);
         final state = _SharedState.fromMap(data);
         if (state == null) return;
+        if (_isBeforeWish(state)) {
+          _before = state;
+          return;
+        }
         final before = _target;
         if (before == null ||
             !before.isLike(state) ||
@@ -327,6 +514,10 @@ class ListenTogether extends ChangeNotifier {
         _differences.clear();
         _prepareNext(state);
         unawaited(_follow());
+      case 'do' when isHost && isActive:
+        _fulfil(session, data);
+      case 'react' when isActive:
+        _showReactions(data['emojis']);
       case 'leave':
         _endedByFriend();
     }
@@ -346,11 +537,15 @@ class ListenTogether extends ChangeNotifier {
       return;
     }
 
-    final song = _player.song;
     final target = _target;
-    if (_isApplying || song == null || target == null || _startedSong == null) {
+    if (_isApplying || target == null || _startedSong == null) return;
+    final chosen = _player.chosenSong;
+    if (canShareChoice && chosen != null && chosen['ytid'] != _startedSong) {
+      _askFor(chosen);
       return;
     }
+    final song = _player.song;
+    if (song == null) return;
     if (song['ytid'] != _startedSong) {
       // The user chose something else.
       unawaited(leave());
@@ -407,6 +602,7 @@ class ListenTogether extends ChangeNotifier {
     unawaited(
       _signal(_session!, 'state', {
         ...state.toMap(),
+        'v': _version,
         if (replyTo is int) 'replyTo': replyTo,
       }),
     );
@@ -547,6 +743,19 @@ class ListenTogether extends ChangeNotifier {
   }
 
   void _align() {
+    final wish = _wish;
+    if (wish != null) {
+      if (_now().difference(wish.at) <= _wishPatience) {
+        // Until the friend's phone plays it there is nothing to compare with.
+        if (wish.song != null) return;
+      } else {
+        // Nobody fulfilled it, so both go on with the friend's song.
+        _target = _before ?? _target;
+        _wish = _before = null;
+        unawaited(_follow());
+        return;
+      }
+    }
     final target = _target;
     if (_isApplying || target == null) return;
     final wanted = _wanted(target);
@@ -634,9 +843,12 @@ class ListenTogether extends ChangeNotifier {
     _checkTimer?.cancel();
     _sendTimer?.cancel();
     _clockTimer?.cancel();
+    _reactionTimer?.cancel();
     unawaited(_signalSubscription.cancel());
     unawaited(_playerSubscription.cancel());
     unawaited(_farewells.close());
+    unawaited(_deeds.close());
+    unawaited(_reactions.close());
     super.dispose();
   }
 }
@@ -723,6 +935,15 @@ class _SharedState {
           ),
         )
       : position;
+
+  /// [now] is on the clock of the leading phone.
+  _SharedState movedTo(Duration position, DateTime now) => _SharedState(
+    song: song,
+    next: next,
+    position: position,
+    isPlaying: isPlaying,
+    time: now,
+  );
 
   bool isLike(_SharedState other) =>
       song['y'] == other.song['y'] &&

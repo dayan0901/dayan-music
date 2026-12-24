@@ -41,3 +41,12 @@ String? codeFromLink(Uri link) {
 
 /// A code from a link that was opened and is still to be used.
 final pendingInvite = ValueNotifier<String?>(null);
+
+/// The friend in `dayan://chat/ID`, which a notification opens.
+String? friendFromLink(Uri link) =>
+    link.scheme == 'dayan' && link.host == 'chat'
+    ? link.pathSegments.firstOrNull
+    : null;
+
+/// A friend whose notification was tapped, until the chat is open.
+final pendingChat = ValueNotifier<String?>(null);
