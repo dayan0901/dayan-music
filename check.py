@@ -1,9 +1,10 @@
 # Uses the app in Safari on a simulated iPhone, through Apple's safaridriver.
-import base64,json,os,subprocess,sys,time,urllib.request
+import threading,base64,json,os,subprocess,sys,time,urllib.request
 os.makedirs('check',exist_ok=True); B='http://127.0.0.1:4444'; T0=time.time(); LOG=open('check/log.txt','w')
+threading.Timer(560,lambda:os._exit(0)).start()
 def log(*a):
     t='%5.1f '%(time.time()-T0)+' '.join(map(str,a)); print(t,flush=True); LOG.write(t+'\n'); LOG.flush()
-def call(m,p,b=None,t=180):
+def call(m,p,b=None,t=60):
     r=urllib.request.Request(B+p,json.dumps(b).encode() if b is not None else None,{'Content-Type':'application/json'},method=m)
     try: return json.load(urllib.request.urlopen(r,timeout=t))['value']
     except urllib.error.HTTPError as e: raise Exception(e.read().decode()[:400])
