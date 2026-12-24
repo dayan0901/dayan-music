@@ -86,7 +86,23 @@
       install.remove();
     });
     setTimeout(() => { const slow = document.getElementById('dayan-slow'); if (slow) slow.hidden = false; }, 9000);
-    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('worker.js').catch(() => {}));
+    if ('serviceWorker' in navigator) {
+      // The first visit starts before the worker, so what it loaded is kept here.
+      const keepAll = async () => {
+        await navigator.serviceWorker.ready;
+        const cache = await caches.open('dayan-1');
+        const here = location.origin + location.pathname;
+        const used = performance.getEntriesByType('resource').map((entry) => entry.name).filter((address) =>
+          address.startsWith(here) || /^https:\/\/(www|fonts)\.gstatic\.com\//.test(address));
+        for (const address of new Set([here, ...used])) {
+          if (!await cache.match(address)) await cache.add(address).catch(() => {});
+        }
+      };
+      addEventListener('load', () => {
+        navigator.serviceWorker.register('worker.js').catch(() => {});
+        setTimeout(() => keepAll().catch(() => {}), 12000);
+      });
+    }
   </script>
   <script src="dayan.js"></script>
   <script src="flutter_bootstrap.js" async></script>
