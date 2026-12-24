@@ -1,0 +1,134 @@
+Dict {
+    CFBundleURLTypes = Array {
+        Dict {
+            CFBundleTypeRole = Viewer
+            CFBundleURLName = app.lehar.music
+            CFBundleURLSchemes = Array {
+                dayan
+                musify
+            }
+        }
+    }
+    DTCompiler = com.apple.compilers.llvm.clang.1_0
+    CFBundleInfoDictionaryVersion = 6.0
+    UIRequiredDeviceCapabilities = Array {
+        arm64
+    }
+    DTPlatformVersion = 26.5
+    UISupportedInterfaceOrientations~ipad = Array {
+        UIInterfaceOrientationPortrait
+        UIInterfaceOrientationPortraitUpsideDown
+        UIInterfaceOrientationLandscapeLeft
+        UIInterfaceOrientationLandscapeRight
+    }
+    CFBundleName = Dayan
+    DTSDKName = iphoneos26.5
+    NSPhotoLibraryUsageDescription = To send a photo to your friend.
+    CFBundleIcons = Dict {
+        CFBundlePrimaryIcon = Dict {
+            CFBundleIconFiles = Array {
+                AppIcon60x60
+            }
+            CFBundleIconName = AppIcon
+        }
+    }
+    CFBundleDisplayName = Dayan
+    LSRequiresIPhoneOS = true
+    LSApplicationQueriesSchemes = Array {
+        https
+        mailto
+    }
+    UIBackgroundModes = Array {
+        audio
+    }
+    DTSDKBuild = 23F81a
+    CFBundleShortVersionString = 10.15.0
+    CFBundleSupportedPlatforms = Array {
+        iPhoneOS
+    }
+    UISupportedInterfaceOrientations = Array {
+        UIInterfaceOrientationPortrait
+        UIInterfaceOrientationLandscapeLeft
+        UIInterfaceOrientationLandscapeRight
+    }
+    BuildMachineOSBuild = 25G342
+    DTPlatformBuild = 23F81a
+    CFBundlePackageType = APPL
+    DTXcodeBuild = 17F113
+    CFBundleDevelopmentRegion = en
+    MinimumOSVersion = 15.0
+    CFBundleVersion = 2220
+    NSSpeechRecognitionUsageDescription = To understand which song you ask for.
+    UIDeviceFamily = Array {
+        1
+        2
+    }
+    UILaunchStoryboardName = LaunchScreen
+    NSMicrophoneUsageDescription = To say what you want to hear, and to send voice messages to your friend.
+    CFBundleIdentifier = app.lehar.music
+    FlutterDeepLinkingEnabled = false
+    UIApplicationSceneManifest = Dict {
+        UIApplicationSupportsMultipleScenes = false
+        UISceneConfigurations = Dict {
+            UIWindowSceneSessionRoleApplication = Array {
+                Dict {
+                    UISceneConfigurationName = flutter
+                    UISceneDelegateClassName = Runner.SceneDelegate
+                    UISceneStoryboardFile = Main
+                    UISceneClassName = UIWindowScene
+                }
+            }
+        }
+    }
+    DTXcode = 2660
+    UIApplicationSupportsIndirectInputEvents = true
+    CFBundleExecutable = Runner
+    NSAppTransportSecurity = Dict {
+        NSAllowsArbitraryLoadsForMedia = true
+        NSAllowsLocalNetworking = true
+    }
+    CFBundleIcons~ipad = Dict {
+        CFBundlePrimaryIcon = Dict {
+            CFBundleIconFiles = Array {
+                AppIcon60x60
+                AppIcon76x76
+            }
+            CFBundleIconName = AppIcon
+        }
+    }
+    CFBundleSignature = ????
+    UIMainStoryboardFile = Main
+    DTPlatformName = iphoneos
+    ITSAppUsesNonExemptEncryption = false
+    CADisableMinimumFrameDurationOnPhone = true
+}
+Payload/Runner.app
+Payload/Runner.app/app_links_app_links.bundle
+Payload/Runner.app/app_links_app_links.bundle/Info.plist
+Payload/Runner.app/app_links_app_links.bundle/PrivacyInfo.xcprivacy
+Payload/Runner.app/AppFrameworkInfo.plist
+Payload/Runner.app/AppIcon60x60@2x.png
+Payload/Runner.app/AppIcon76x76@2x~ipad.png
+Payload/Runner.app/Assets.car
+Payload/Runner.app/Base.lproj
+Payload/Runner.app/Base.lproj/LaunchScreen.storyboardc
+Payload/Runner.app/Base.lproj/Main.storyboardc
+Payload/Runner.app/file_picker_darwin_file_picker_darwin.bundle
+Payload/Runner.app/file_picker_darwin_file_picker_darwin.bundle/Info.plist
+Payload/Runner.app/file_picker_darwin_file_picker_darwin.bundle/PrivacyInfo.xcprivacy
+Payload/Runner.app/Frameworks
+Payload/Runner.app/Frameworks/App.framework
+Payload/Runner.app/Frameworks/Flutter.framework
+Payload/Runner.app/Frameworks/objective_c.framework
+Payload/Runner.app/Info.plist
+Payload/Runner.app/PkgInfo
+Payload/Runner.app/Runner
+Payload/Runner.app/share_plus_share_plus.bundle
+Payload/Runner.app/share_plus_share_plus.bundle/Info.plist
+Payload/Runner.app/share_plus_share_plus.bundle/PrivacyInfo.xcprivacy
+Payload/Runner.app/sqflite_darwin_sqflite_darwin.bundle
+Payload/Runner.app/sqflite_darwin_sqflite_darwin.bundle/Info.plist
+Payload/Runner.app/sqflite_darwin_sqflite_darwin.bundle/PrivacyInfo.xcprivacy
+Payload/Runner.app/url_launcher_ios_url_launcher_ios.bundle
+Payload/Runner.app/url_launcher_ios_url_launcher_ios.bundle/Info.plist
+Payload/Runner.app/url_launcher_ios_url_launcher_ios.bundle/PrivacyInfo.xcprivacy

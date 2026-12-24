@@ -1,0 +1,256 @@
+2026-12-24 12:54:09.690 Df Runner[19601:fc65] [com.apple.BoardServices:XPCErrors] [C:1] Alloc com.apple.frontboard.systemappservices
+2026-12-24 12:54:09.802 Df Runner[19601:fc0d] [com.apple.FileURL:default] kExcludedFromBackupXattrName set on path: /Users/runner/Library/Developer/CoreSimulator/Devices/CDF303BA-CCBD-4A0B-B61C-30FBBF502EE2/data/Containers/Data/Application/3469F41E-F53E-4BBD-B7EC-50E41A4F313A/Library/Caches//flutter_callback_cache.json
+2026-12-24 12:54:09.804 Df Runner[19601:fc0d] [com.apple.dt.xctest:Default] Registering for test daemon availability notify post.
+2026-12-24 12:54:09.804 Df Runner[19601:fc0d] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-24 12:54:09.805 Df Runner[19601:fc0d] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-24 12:54:09.805 Df Runner[19601:fc0d] [com.apple.dt.xctest:Default] notify_get_state check indicated test daemon not ready.
+2026-12-24 12:54:09.866 Df Runner[19601:fc0d] [com.apple.BoardServices:XPCErrors] [C:2] Alloc com.apple.backboard.hid-services.xpc
+2026-12-24 12:54:09.879 Df Runner[19601:fc0d] [com.apple.BacklightServices:scenes] 0x600000c26fd0 setDelegate:<0x600000c27120 _UIBacklightEnvironment> hasDelegate:YES for environment:sceneID:app.lehar.music-default
+2026-12-24 12:54:09.884 Df Runner[19601:fc0d] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to LastOneWins
+2026-12-24 12:54:09.884 Df Runner[19601:fc0d] [com.apple.UIKit:KeyWindow] Scene target of keyboard event deferring environment did change: 1; scene: UIWindowScene: 0x1093123c0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.lehar.music-default
+2026-12-24 12:54:09.884 Df Runner[19601:fc0d] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x1093123c0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.lehar.music-default
+2026-12-24 12:54:09.884 Df Runner[19601:fc0d] [com.apple.UIKit:KeyWindow] Setting default evaluation strategy for UIUserInterfaceIdiomPhone to SystemShellManaged
+2026-12-24 12:54:09.896 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:10.061 Df Runner[19601:fc0d] (Flutter) [IMPORTANT:flutter/shell/platform/darwin/graphics/FlutterDarwinContextMetalImpeller.mm(45)] Using the Impeller rendering backend (Metal).
+2026-12-24 12:54:10.074 E  Runner[19601:fc0d] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-24 12:54:10.183 E  Runner[19601:fc0d] (libCoreFSCache.dylib) Errors found! Invalidating cache...
+2026-12-24 12:54:11.044 Df Runner[19601:fc9d] (Flutter) flutter: The Dart VM service is listening on http://127.0.0.1:51082/B-WqrJS5H_s=/
+2026-12-24 12:54:13.673 Df Runner[19601:fc0d] [com.apple.UIKit:KeyWindow] Window did become application key: UIWindow: 0x10b12bc70; contextId: 0xE7F13BB9; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.lehar.music-default
+2026-12-24 12:54:13.677 Df Runner[19601:fc66] [com.apple.BackBoard:EventDelivery] policyStatus:<BKSHIDEventDeliveryPolicyObserver: 0x600002605b00; token: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.lehar.music-default; status: ancestor> was:target
+2026-12-24 12:54:13.706 Df Runner[19601:fc0d] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.lehar.music-default  persistentID: 5453F34D-C716-4E67-BF3E-6326BACF61CD
+2026-12-24 12:54:13.737 Df Runner[19601:fc0d] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:1 [0D55632F-EF67-4FDC-B1CA-732815724A3D] (reporting strategy default)>
+2026-12-24 12:54:13.737 Df Runner[19601:fc0d] [com.apple.network:activity] Create activity from XPC object <nw_activity 50:2 [8ED8D790-B4EE-4BF6-B1AA-A9EA671D77B3] (reporting strategy default)>
+2026-12-24 12:54:13.737 Df Runner[19601:fc0d] [com.apple.network:activity] Set activity <nw_activity 50:1 [0D55632F-EF67-4FDC-B1CA-732815724A3D] (reporting strategy default)> as the global parent
+2026-12-24 12:54:13.741 Df Runner[19601:fc0d] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.lehar.music-default  persistentID: 5453F34D-C716-4E67-BF3E-6326BACF61CD
+2026-12-24 12:54:13.760 Df Runner[19601:fc0d] [com.apple.UIKit:KeyWindow] Scene became target of keyboard event deferring environment: UIWindowScene: 0x1093123c0; scene identity: com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Aapp.lehar.music-default
+2026-12-24 12:54:13.770 Df Runner[19601:fc0d] [com.apple.UIKit:AppLifecycle] sceneOfRecord: sceneID: sceneID:app.lehar.music-default  persistentID: 5453F34D-C716-4E67-BF3E-6326BACF61CD
+2026-12-24 12:54:27.898 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:39.698 Df Runner[19601:fc0d] [com.apple.network:activity] <nw_activity 50:1 [0D55632F-EF67-4FDC-B1CA-732815724A3D] (global parent) (reporting strategy default) complete (reason failure)> complete with reason 3 (failure), duration 33265ms
+2026-12-24 12:54:39.698 Df Runner[19601:fc0d] [com.apple.network:activity] <nw_activity 50:2 [8ED8D790-B4EE-4BF6-B1AA-A9EA671D77B3] (reporting strategy default) complete (reason failure)> complete with reason 3 (failure), duration 33265ms
+2026-12-24 12:54:39.698 Df Runner[19601:fc0d] [com.apple.network:activity] Unsetting the global parent activity <nw_activity 50:1 [0D55632F-EF67-4FDC-B1CA-732815724A3D] (global parent) (reporting strategy default) complete (reason failure)>
+2026-12-24 12:54:48.841 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:48.844 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:48.847 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:48.849 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:48.850 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:48.851 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:48.854 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:54:48.855 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:55:01.617 E  Runner[19601:fc64] [com.apple.Accessibility:VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-24 12:55:01.737 E  Runner[19601:fc64] [com.apple.Accessibility:VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-24 12:55:01.753 E  Runner[19601:10235] [com.apple.Accessibility:VoiceDBClient] Error fetching locales: Swift.DecodingError.keyNotFound(_ContainerCodingKey(stringValue: "codingKey: CodingKeys(stringValue: "primary", intValue: nil)", intValue: nil), Swift.DecodingError.Context(codingPath: [], debugDescription: "Missing key", underlyingError: nil)). Using fallback locales.
+2026-12-24 12:56:06.155 Df Runner[19601:fc0d] [com.apple.coreaudio:ddagg]        AggregateDevice.mm:887   Creating DefaultDeviceAggregate
+2026-12-24 12:56:18.517 Df Runner[19601:11149] [com.apple.coreaudio:aqme]           AQMixEngine.cpp:733   AQMEDevice (0x10b113218) has neither a defaultOutStreamClient nor a defaultInStreamClient
+2026-12-24 12:56:18.541 Df Runner[19601:1114a] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:245   AQME Default-InputOutput: client starting: <CA_UISoundClientBase@0x10b122f00>; running count now 1
+2026-12-24 12:56:18.791 Df Runner[19601:fc0d] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:245   AQME Default-InputOutput: client starting: <AudioQueueObject@0x10b94de00; ; [19601]; rec>; running count now 1
+2026-12-24 12:56:25.756 Df Runner[19601:fc0d] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:468   AQME Default-InputOutput: client stopping: <AudioQueueObject@0x10b94de00; ; [19601]; rec>; running count now 0
+2026-12-24 12:56:26.534 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/HU will willChange AVPlayer.currentItem
+2026-12-24 12:56:26.534 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/HU did willChange AVPlayer.currentItem
+2026-12-24 12:56:26.538 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: P/HU setting timeControlStatus=0, reasonForWaitingToPlay=(null)
+2026-12-24 12:56:26.540 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/HU will didChange AVPlayer.currentItem
+2026-12-24 12:56:26.541 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/HU did didChange AVPlayer.currentItem
+2026-12-24 12:56:30.975 Df Runner[19601:11672] [com.apple.CFNetwork:Default] Initializing AlternativeServices Storage singleton
+2026-12-24 12:56:30.983 Df Runner[19601:11672] [com.apple.network:activity] Activated <nw_activity 17:1 [937C4D3B-6D8A-4514-8E6E-32A4CBC8FB16] (reporting strategy default)>
+2026-12-24 12:56:30.985 Df Runner[19601:11672] [com.apple.network:activity] Activated <nw_activity 17:2 [D06D882A-454F-442F-A0A8-31A173C866E3] (reporting strategy default)> with parent <nw_activity 17:1 [937C4D3B-6D8A-4514-8E6E-32A4CBC8FB16] (reporting strategy default)>
+2026-12-24 12:56:30.985 Df Runner[19601:11672] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(D06D882A-454F-442F-A0A8-31A173C866E3)
+2026-12-24 12:56:31.171 Df Runner[19601:11149] [com.apple.FileURL:default] kExcludedFromBackupXattrName set on path: /Users/runner/Library/Developer/CoreSimulator/Devices/CDF303BA-CCBD-4A0B-B61C-30FBBF502EE2/data/Containers/Data/Application/3469F41E-F53E-4BBD-B7EC-50E41A4F313A/Library/HTTPStorages/app.lehar.music
+2026-12-24 12:56:31.289 Df Runner[19601:117db] [com.apple.CFNetwork:Default] Garbage collection for alternative services
+2026-12-24 12:56:31.329 Df Runner[19601:11149] [com.apple.CFNetwork:Default] Connection 1: starting, TC(0x1f4)
+2026-12-24 12:56:31.339 Df Runner[19601:11149] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> setting up Connection 1
+2026-12-24 12:56:31.339 Df Runner[19601:11149] [com.apple.network:activity] [C1] event: client:start_activity @0.007s, activity <nw_activity 17:2 [D06D882A-454F-442F-A0A8-31A173C866E3] (reporting strategy default)>
+2026-12-24 12:56:31.348 Df Runner[19601:11149] [com.apple.CFNetwork:Default] Connection 1: connected successfully
+2026-12-24 12:56:31.348 Df Runner[19601:11149] [com.apple.CFNetwork:Default] Connection 1: ready C(N) E(N)
+2026-12-24 12:56:31.348 Df Runner[19601:11149] [com.apple.network:activity] [C1] event: client:end_activity @0.017s, activity <nw_activity 17:2 [D06D882A-454F-442F-A0A8-31A173C866E3] (reporting strategy default)>
+2026-12-24 12:56:31.349 Df Runner[19601:11149] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> now using Connection 1
+2026-12-24 12:56:31.349 Df Runner[19601:11149] [com.apple.network:activity] [C1] event: client:start_activity @0.017s, activity <nw_activity 17:2 [D06D882A-454F-442F-A0A8-31A173C866E3] (reporting strategy default)>
+2026-12-24 12:56:31.350 Df Runner[19601:11149] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> sent request, body N 0
+2026-12-24 12:56:32.400 E  Runner[19601:11828] [com.apple.Accessibility:VoiceDBClient] Error fetching voices: Swift.DecodingError.dataCorrupted(Swift.DecodingError.Context(codingPath: [], debugDescription: "Invalid container metadata for _UnkeyedDecodingContainer, found keyedGraphEncodingNodeID", underlyingError: nil)). Using fallback voices.
+2026-12-24 12:56:33.816 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> received response, status 206 content K
+2026-12-24 12:56:33.816 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> response ended
+2026-12-24 12:56:33.816 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> done using Connection 1
+2026-12-24 12:56:33.816 Df Runner[19601:1138a] [com.apple.network:activity] [C1] event: client:end_activity @2.484s, activity <nw_activity 17:2 [D06D882A-454F-442F-A0A8-31A173C866E3] (reporting strategy default)>
+2026-12-24 12:56:33.825 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <8B34C395-758C-41EC-ACBB-BD8D6D1CDD11>.<1> finished successfully
+2026-12-24 12:56:33.836 Df Runner[19601:1138a] [com.apple.network:activity] <nw_activity 17:2 [D06D882A-454F-442F-A0A8-31A173C866E3] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 2850ms
+2026-12-24 12:56:33.838 Df Runner[19601:11672] [com.apple.network:activity] Activated <nw_activity 17:3 [B18C563C-0E85-4430-82DE-9F8163BB84F8] (reporting strategy default)> with parent <nw_activity 17:1 [937C4D3B-6D8A-4514-8E6E-32A4CBC8FB16] (reporting strategy default)>
+2026-12-24 12:56:33.838 Df Runner[19601:11672] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(B18C563C-0E85-4430-82DE-9F8163BB84F8)
+2026-12-24 12:56:33.839 Df Runner[19601:11672] [com.apple.coremedia:] <<< CFByteFlume >>> fbf_CreateHTTPRequest: [0x10b1247c0] request <0x60000262f4e0> flumeRequestID:0 httpRequestID:2 httpRequest:0x10b091c80 opened with offset: 0, bytes: 330924, persistentHTTPRequest: 1, error: 0
+2026-12-24 12:56:33.843 Df Runner[19601:117db] [com.apple.CFNetwork:Default] Connection 2: starting, TC(0x1f4)
+2026-12-24 12:56:33.846 Df Runner[19601:117db] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> setting up Connection 2
+2026-12-24 12:56:33.846 Df Runner[19601:117db] [com.apple.network:activity] [C2] event: client:start_activity @0.002s, activity <nw_activity 17:3 [B18C563C-0E85-4430-82DE-9F8163BB84F8] (reporting strategy default)>
+2026-12-24 12:56:33.850 Df Runner[19601:117db] [com.apple.CFNetwork:Default] Connection 2: connected successfully
+2026-12-24 12:56:33.850 Df Runner[19601:117db] [com.apple.CFNetwork:Default] Connection 2: ready C(N) E(N)
+2026-12-24 12:56:33.851 Df Runner[19601:117db] [com.apple.network:activity] [C2] event: client:end_activity @0.007s, activity <nw_activity 17:3 [B18C563C-0E85-4430-82DE-9F8163BB84F8] (reporting strategy default)>
+2026-12-24 12:56:33.851 Df Runner[19601:117db] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> now using Connection 2
+2026-12-24 12:56:33.852 Df Runner[19601:117db] [com.apple.network:activity] [C2] event: client:start_activity @0.008s, activity <nw_activity 17:3 [B18C563C-0E85-4430-82DE-9F8163BB84F8] (reporting strategy default)>
+2026-12-24 12:56:33.853 Df Runner[19601:117db] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> sent request, body N 0
+2026-12-24 12:56:33.858 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> received response, status 206 content K
+2026-12-24 12:56:33.865 Df Runner[19601:1138a] [com.apple.network:activity] <nw_activity 17:3 [B18C563C-0E85-4430-82DE-9F8163BB84F8] (reporting strategy default) complete (reason cancelled)> complete with reason 4 (cancelled), duration 26ms
+2026-12-24 12:56:33.869 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> response ended
+2026-12-24 12:56:33.869 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> done using Connection 2
+2026-12-24 12:56:33.869 Df Runner[19601:1138a] [com.apple.network:activity] [C2] event: client:end_activity @0.025s, activity <nw_activity 17:3 [B18C563C-0E85-4430-82DE-9F8163BB84F8] (reporting strategy default) complete (reason cancelled)>
+2026-12-24 12:56:33.873 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <9279FF61-322B-42A6-9C58-C0FECBC122F4>.<2> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 UserInfo={NSErrorFailingURLStringKey=<private>, NSErrorFailingURLKey=<private>, _NSURLErrorRelatedURLSessionTaskErrorKey=<private>, _NSURLErrorFailingURLSessionTaskErrorKey=<private>, NSLocalizedDescription=<private>}
+2026-12-24 12:56:34.443 Df Runner[19601:11672] [com.apple.network:activity] Activated <nw_activity 17:3 [BE024F9D-CB58-430D-BB9A-1065B28CB993] (reporting strategy default)> with parent <nw_activity 17:1 [937C4D3B-6D8A-4514-8E6E-32A4CBC8FB16] (reporting strategy default)>
+2026-12-24 12:56:34.443 Df Runner[19601:11672] [com.apple.CFNetwork:Default] Task <ACE802B6-05E4-4C08-8E83-5F22EB295360>.<3> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(BE024F9D-CB58-430D-BB9A-1065B28CB993)
+2026-12-24 12:56:34.443 Df Runner[19601:11672] [com.apple.coremedia:] <<< CFByteFlume >>> fbf_CreateHTTPRequest: [0x10b1247c0] request <0x60000262f4e0> flumeRequestID:1 httpRequestID:3 httpRequest:0x109797780 opened with offset: 163840, bytes: 167084, persistentHTTPRequest: 0, error: 0
+2026-12-24 12:56:34.445 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <ACE802B6-05E4-4C08-8E83-5F22EB295360>.<3> now using Connection 2
+2026-12-24 12:56:34.445 Df Runner[19601:1138a] [com.apple.network:activity] [C2] event: client:start_activity @0.601s, activity <nw_activity 17:3 [BE024F9D-CB58-430D-BB9A-1065B28CB993] (reporting strategy default)>
+2026-12-24 12:56:34.447 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <ACE802B6-05E4-4C08-8E83-5F22EB295360>.<3> sent request, body N 0
+2026-12-24 12:56:34.453 Df Runner[19601:1190a] [com.apple.CFNetwork:Default] Task <ACE802B6-05E4-4C08-8E83-5F22EB295360>.<3> received response, status 206 content K
+2026-12-24 12:56:34.455 Df Runner[19601:1190a] [com.apple.CFNetwork:Default] Task <ACE802B6-05E4-4C08-8E83-5F22EB295360>.<3> response ended
+2026-12-24 12:56:34.455 Df Runner[19601:1190a] [com.apple.CFNetwork:Default] Task <ACE802B6-05E4-4C08-8E83-5F22EB295360>.<3> done using Connection 2
+2026-12-24 12:56:34.455 Df Runner[19601:1190a] [com.apple.network:activity] [C2] event: client:end_activity @0.612s, activity <nw_activity 17:3 [BE024F9D-CB58-430D-BB9A-1065B28CB993] (reporting strategy default)>
+2026-12-24 12:56:34.459 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <ACE802B6-05E4-4C08-8E83-5F22EB295360>.<3> finished successfully
+2026-12-24 12:56:34.459 Df Runner[19601:118ae] [com.apple.network:activity] <nw_activity 17:3 [BE024F9D-CB58-430D-BB9A-1065B28CB993] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 16ms
+2026-12-24 12:56:34.475 Df Runner[19601:1190f] [com.apple.coremedia:] <<<< Automatic Media Selection >>>> _createSelectedMediaDictionaryForGroupUsingCriteria: Selected option by default (Option: ID=1, Language="und", Characteristics="") in public.audible
+2026-12-24 12:56:34.476 Df Runner[19601:1190f] [com.apple.network:activity] Activated <nw_activity 17:3 [609F4E07-E9F6-4FC4-8F6C-FFD9CEA2FD18] (reporting strategy default)> with parent <nw_activity 17:1 [937C4D3B-6D8A-4514-8E6E-32A4CBC8FB16] (reporting strategy default)>
+2026-12-24 12:56:34.476 Df Runner[19601:1190f] [com.apple.CFNetwork:Default] Task <0C2815C8-5C94-4B04-AC6E-A8CBFA314018>.<4> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(609F4E07-E9F6-4FC4-8F6C-FFD9CEA2FD18)
+2026-12-24 12:56:34.477 Df Runner[19601:1190f] [com.apple.coremedia:] <<< CFByteFlume >>> fbf_CreateHTTPRequest: [0x10b1247c0] request <0x60000262f4e0> flumeRequestID:2 httpRequestID:4 httpRequest:0x10b0966f0 opened with offset: 131072, bytes: 32768, persistentHTTPRequest: 1, error: 0
+2026-12-24 12:56:34.484 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <0C2815C8-5C94-4B04-AC6E-A8CBFA314018>.<4> now using Connection 2
+2026-12-24 12:56:34.484 Df Runner[19601:11828] [com.apple.network:activity] [C2] event: client:start_activity @0.640s, activity <nw_activity 17:3 [609F4E07-E9F6-4FC4-8F6C-FFD9CEA2FD18] (reporting strategy default)>
+2026-12-24 12:56:34.486 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <0C2815C8-5C94-4B04-AC6E-A8CBFA314018>.<4> sent request, body N 0
+2026-12-24 12:56:34.520 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <0C2815C8-5C94-4B04-AC6E-A8CBFA314018>.<4> received response, status 206 content K
+2026-12-24 12:56:34.526 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <0C2815C8-5C94-4B04-AC6E-A8CBFA314018>.<4> response ended
+2026-12-24 12:56:34.526 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <0C2815C8-5C94-4B04-AC6E-A8CBFA314018>.<4> done using Connection 2
+2026-12-24 12:56:34.528 Df Runner[19601:11828] [com.apple.network:activity] [C2] event: client:end_activity @0.684s, activity <nw_activity 17:3 [609F4E07-E9F6-4FC4-8F6C-FFD9CEA2FD18] (reporting strategy default)>
+2026-12-24 12:56:34.542 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <0C2815C8-5C94-4B04-AC6E-A8CBFA314018>.<4> finished successfully
+2026-12-24 12:56:34.544 Df Runner[19601:1191a] [com.apple.network:activity] <nw_activity 17:3 [609F4E07-E9F6-4FC4-8F6C-FFD9CEA2FD18] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 67ms
+2026-12-24 12:56:34.690 Df Runner[19601:118af] [com.apple.network:activity] <nw_activity 17:1 [937C4D3B-6D8A-4514-8E6E-32A4CBC8FB16] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 3706ms
+2026-12-24 12:56:34.752 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/LW will willChange AVPlayer.currentItem
+2026-12-24 12:56:34.752 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/LW did willChange AVPlayer.currentItem
+2026-12-24 12:56:34.753 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: P/LW setting timeControlStatus=0, reasonForWaitingToPlay=(null)
+2026-12-24 12:56:34.753 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/LW will didChange AVPlayer.currentItem
+2026-12-24 12:56:34.754 Df Runner[19601:fc0d] [com.apple.coremedia:] <<<< AVPlayer >>>> -[AVPlayer _runOnIvarAccessQueueOperationThatMayChangeCurrentItemWithPreflightBlock:modificationBlock:error:]_block_invoke: currentItem KVO: P/LW did didChange AVPlayer.currentItem
+2026-12-24 12:56:34.756 Df Runner[19601:11913] [com.apple.network:activity] Activated <nw_activity 17:1 [3BA28F8A-48B3-49CB-A276-079368C7785C] (reporting strategy default)>
+2026-12-24 12:56:34.757 Df Runner[19601:11913] [com.apple.network:activity] Activated <nw_activity 17:2 [86772203-D014-4BEC-A8D8-6D2A6B125659] (reporting strategy default)> with parent <nw_activity 17:1 [3BA28F8A-48B3-49CB-A276-079368C7785C] (reporting strategy default)>
+2026-12-24 12:56:34.757 Df Runner[19601:11913] [com.apple.CFNetwork:Default] Task <D6FCA0E8-2B30-4557-98EE-D45BF6128336>.<5> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(86772203-D014-4BEC-A8D8-6D2A6B125659)
+2026-12-24 12:56:34.767 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Task <D6FCA0E8-2B30-4557-98EE-D45BF6128336>.<5> now using Connection 1
+2026-12-24 12:56:34.767 Df Runner[19601:1191a] [com.apple.network:activity] [C1] event: client:start_activity @3.435s, activity <nw_activity 17:2 [86772203-D014-4BEC-A8D8-6D2A6B125659] (reporting strategy default)>
+2026-12-24 12:56:34.768 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Task <D6FCA0E8-2B30-4557-98EE-D45BF6128336>.<5> sent request, body N 0
+2026-12-24 12:56:34.793 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <D6FCA0E8-2B30-4557-98EE-D45BF6128336>.<5> received response, status 206 content K
+2026-12-24 12:56:34.795 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <D6FCA0E8-2B30-4557-98EE-D45BF6128336>.<5> response ended
+2026-12-24 12:56:34.795 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <D6FCA0E8-2B30-4557-98EE-D45BF6128336>.<5> done using Connection 1
+2026-12-24 12:56:34.795 Df Runner[19601:118ae] [com.apple.network:activity] [C1] event: client:end_activity @3.463s, activity <nw_activity 17:2 [86772203-D014-4BEC-A8D8-6D2A6B125659] (reporting strategy default)>
+2026-12-24 12:56:34.798 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <D6FCA0E8-2B30-4557-98EE-D45BF6128336>.<5> finished successfully
+2026-12-24 12:56:34.799 Df Runner[19601:118ae] [com.apple.network:activity] <nw_activity 17:2 [86772203-D014-4BEC-A8D8-6D2A6B125659] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 42ms
+2026-12-24 12:56:34.800 Df Runner[19601:11913] [com.apple.network:activity] Activated <nw_activity 17:3 [B7C75575-E4A5-48B1-B952-44AB26172497] (reporting strategy default)> with parent <nw_activity 17:1 [3BA28F8A-48B3-49CB-A276-079368C7785C] (reporting strategy default)>
+2026-12-24 12:56:34.800 Df Runner[19601:11913] [com.apple.CFNetwork:Default] Task <5CA28557-389B-42F6-BAFB-7D8420E45BC1>.<6> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(B7C75575-E4A5-48B1-B952-44AB26172497)
+2026-12-24 12:56:34.800 Df Runner[19601:11913] [com.apple.coremedia:] <<< CFByteFlume >>> fbf_CreateHTTPRequest: [0x109796610] request <0x6000026404e0> flumeRequestID:0 httpRequestID:6 httpRequest:0x10b197690 opened with offset: 0, bytes: 330924, persistentHTTPRequest: 1, error: 0
+2026-12-24 12:56:34.801 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <5CA28557-389B-42F6-BAFB-7D8420E45BC1>.<6> now using Connection 2
+2026-12-24 12:56:34.801 Df Runner[19601:1138a] [com.apple.network:activity] [C2] event: client:start_activity @0.957s, activity <nw_activity 17:3 [B7C75575-E4A5-48B1-B952-44AB26172497] (reporting strategy default)>
+2026-12-24 12:56:34.803 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <5CA28557-389B-42F6-BAFB-7D8420E45BC1>.<6> sent request, body N 0
+2026-12-24 12:56:34.810 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Task <5CA28557-389B-42F6-BAFB-7D8420E45BC1>.<6> received response, status 206 content K
+2026-12-24 12:56:34.817 Df Runner[19601:1138a] [com.apple.network:activity] <nw_activity 17:3 [B7C75575-E4A5-48B1-B952-44AB26172497] (reporting strategy default) complete (reason cancelled)> complete with reason 4 (cancelled), duration 17ms
+2026-12-24 12:56:34.819 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Connection 2: cleaning up
+2026-12-24 12:56:34.819 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Task <5CA28557-389B-42F6-BAFB-7D8420E45BC1>.<6> finished with error [-999] Error Domain=NSURLErrorDomain Code=-999 UserInfo={NSErrorFailingURLStringKey=<private>, NSErrorFailingURLKey=<private>, _NSURLErrorRelatedURLSessionTaskErrorKey=<private>, _NSURLErrorFailingURLSessionTaskErrorKey=<private>, NSLocalizedDescription=<private>}
+2026-12-24 12:56:34.822 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <5CA28557-389B-42F6-BAFB-7D8420E45BC1>.<6> done using Connection 2
+2026-12-24 12:56:34.822 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Connection 2: done
+2026-12-24 12:56:34.828 Df Runner[19601:11913] [com.apple.network:activity] Activated <nw_activity 17:3 [3D83CF16-94DD-4358-9C0A-D77018A46A22] (reporting strategy default)> with parent <nw_activity 17:1 [3BA28F8A-48B3-49CB-A276-079368C7785C] (reporting strategy default)>
+2026-12-24 12:56:34.828 Df Runner[19601:11913] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(3D83CF16-94DD-4358-9C0A-D77018A46A22)
+2026-12-24 12:56:34.829 Df Runner[19601:11913] [com.apple.coremedia:] <<< CFByteFlume >>> fbf_CreateHTTPRequest: [0x109796610] request <0x6000026404e0> flumeRequestID:1 httpRequestID:7 httpRequest:0x10b14d920 opened with offset: 196608, bytes: 134316, persistentHTTPRequest: 0, error: 0
+2026-12-24 12:56:34.830 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Connection 3: starting, TC(0x1f4)
+2026-12-24 12:56:34.831 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> setting up Connection 3
+2026-12-24 12:56:34.831 Df Runner[19601:1191a] [com.apple.network:activity] [C3] event: client:start_activity @0.001s, activity <nw_activity 17:3 [3D83CF16-94DD-4358-9C0A-D77018A46A22] (reporting strategy default)>
+2026-12-24 12:56:34.833 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Connection 3: connected successfully
+2026-12-24 12:56:34.833 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Connection 3: ready C(N) E(N)
+2026-12-24 12:56:34.834 Df Runner[19601:1191a] [com.apple.network:activity] [C3] event: client:end_activity @0.003s, activity <nw_activity 17:3 [3D83CF16-94DD-4358-9C0A-D77018A46A22] (reporting strategy default)>
+2026-12-24 12:56:34.834 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> now using Connection 3
+2026-12-24 12:56:34.834 Df Runner[19601:1191a] [com.apple.network:activity] [C3] event: client:start_activity @0.004s, activity <nw_activity 17:3 [3D83CF16-94DD-4358-9C0A-D77018A46A22] (reporting strategy default)>
+2026-12-24 12:56:34.835 Df Runner[19601:1191a] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> sent request, body N 0
+2026-12-24 12:56:35.322 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> received response, status 206 content K
+2026-12-24 12:56:35.324 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> response ended
+2026-12-24 12:56:35.324 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> done using Connection 3
+2026-12-24 12:56:35.324 Df Runner[19601:118ae] [com.apple.network:activity] [C3] event: client:end_activity @0.493s, activity <nw_activity 17:3 [3D83CF16-94DD-4358-9C0A-D77018A46A22] (reporting strategy default)>
+2026-12-24 12:56:35.326 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <1B6F52B9-2DB9-4591-AAC4-70FC34061031>.<7> finished successfully
+2026-12-24 12:56:35.326 Df Runner[19601:11149] [com.apple.network:activity] <nw_activity 17:3 [3D83CF16-94DD-4358-9C0A-D77018A46A22] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 498ms
+2026-12-24 12:56:35.329 Df Runner[19601:11917] [com.apple.coremedia:] <<<< Automatic Media Selection >>>> _createSelectedMediaDictionaryForGroupUsingCriteria: Selected option by default (Option: ID=1, Language="und", Characteristics="") in public.audible
+2026-12-24 12:56:35.330 Df Runner[19601:11917] [com.apple.network:activity] Activated <nw_activity 17:3 [70D648BA-BDF6-4024-962A-DFC3776DA49B] (reporting strategy default)> with parent <nw_activity 17:1 [3BA28F8A-48B3-49CB-A276-079368C7785C] (reporting strategy default)>
+2026-12-24 12:56:35.330 Df Runner[19601:11917] [com.apple.CFNetwork:Default] Task <6ACC3408-A893-46D6-83AE-396A191A3DD9>.<8> resuming, timeouts(300.0, 604800.0) qos(0x0) voucher((null)) activity(70D648BA-BDF6-4024-962A-DFC3776DA49B)
+2026-12-24 12:56:35.330 Df Runner[19601:11917] [com.apple.coremedia:] <<< CFByteFlume >>> fbf_CreateHTTPRequest: [0x109796610] request <0x6000026404e0> flumeRequestID:2 httpRequestID:8 httpRequest:0x1097715a0 opened with offset: 171564, bytes: 25044, persistentHTTPRequest: 1, error: 0
+2026-12-24 12:56:35.334 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <6ACC3408-A893-46D6-83AE-396A191A3DD9>.<8> now using Connection 3
+2026-12-24 12:56:35.334 Df Runner[19601:11828] [com.apple.network:activity] [C3] event: client:start_activity @0.504s, activity <nw_activity 17:3 [70D648BA-BDF6-4024-962A-DFC3776DA49B] (reporting strategy default)>
+2026-12-24 12:56:35.336 Df Runner[19601:11828] [com.apple.CFNetwork:Default] Task <6ACC3408-A893-46D6-83AE-396A191A3DD9>.<8> sent request, body N 0
+2026-12-24 12:56:35.349 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <6ACC3408-A893-46D6-83AE-396A191A3DD9>.<8> received response, status 206 content K
+2026-12-24 12:56:35.358 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <6ACC3408-A893-46D6-83AE-396A191A3DD9>.<8> response ended
+2026-12-24 12:56:35.360 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <6ACC3408-A893-46D6-83AE-396A191A3DD9>.<8> done using Connection 3
+2026-12-24 12:56:35.360 Df Runner[19601:118ae] [com.apple.network:activity] [C3] event: client:end_activity @0.530s, activity <nw_activity 17:3 [70D648BA-BDF6-4024-962A-DFC3776DA49B] (reporting strategy default)>
+2026-12-24 12:56:35.370 Df Runner[19601:118ae] [com.apple.CFNetwork:Default] Task <6ACC3408-A893-46D6-83AE-396A191A3DD9>.<8> finished successfully
+2026-12-24 12:56:35.371 Df Runner[19601:118ae] [com.apple.network:activity] <nw_activity 17:3 [70D648BA-BDF6-4024-962A-DFC3776DA49B] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 41ms
+2026-12-24 12:56:35.446 Df Runner[19601:11915] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:245   AQME Default-InputOutput: client starting: <AudioQueueObject@0x1332e8800; Unknown FigPlayer; [19601]; play>; running count now 2
+2026-12-24 12:56:35.461 Df Runner[19601:1138e] [com.apple.coreaudio:default] AQSTL aq(0x1332e8800) start time resolved to: 740962 ioTS st: 740962 ht: 1423.285825
+2026-12-24 12:56:35.550 Df Runner[19601:1190a] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:245   AQME Default-InputOutput: client starting: <AudioQueueObject@0x10bc40800; ; [19601]; play>; running count now 3
+2026-12-24 12:56:35.566 Df Runner[19601:1138e] [com.apple.coreaudio:default] AQSTL aq(0x10bc40800) start time resolved to: 744290 ioTS st: 744290 ht: 1423.369272
+2026-12-24 12:56:35.582 Df Runner[19601:fc0d] [com.apple.amp.mediaplayer:RemoteControl] [RCC:0x1093898f0:MediaRemote-DefaultPlayer] initWithPlayerPath:【 􁊸 LOCL ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】
+2026-12-24 12:56:35.666 Df Runner[19601:fc0d] [com.apple.amp.mediaplayer:RemoteControl] [RCC:0x1093898f0:MediaRemote-DefaultPlayer] _startMediaRemoteSync | MRMediaRemoteAddCommandHandlerForPlayer [] playerPath=【 􁊸 LOCL ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】
+2026-12-24 12:56:35.680 Df Runner[19601:fc0d] [com.apple.amp.mediaremote:MediaRemote] Set: 【 􁊸 LOCL ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 setting ActivePlayerPath to <􀽍 default>
+2026-12-24 12:56:35.681 Df Runner[19601:fc0d] [com.apple.amp.mediaremote:rr] Request: setNowPlayingPlayer<0A835DDF-4F39-42C9-A260-930A51090957> for 【 􁊸 LOCL ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 because New player 【 􁊸 LOCL ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 was added
+2026-12-24 12:56:35.695 Df Runner[19601:fc0d] [com.apple.amp.mediaplayer:RemoteControl_Oversize] [RCC] reevaluateCanBeNowPlayingApplication: canBeNowPlayingApplication=YES playerPath=【 􁊸 LOCL ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 commands=(
+2026-12-24 12:56:35.703 Df Runner[19601:fc0d] [com.apple.amp.mediaplayer:RemoteControl] <MPRemoteCommandCenter: 0x1093898f0 (【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】)> [MPRemoteCommandCenter] setSupportedCommands (
+2026-12-24 12:56:35.723 Df Runner[19601:fc0d] [com.apple.amp.mediaremote:NowPlaying] [MRNowPlaying] MRMediaRemoteSetCanBeNowPlayingForPlayer 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 set to YES
+	kMRMediaRemoteNowPlayingInfoDefaultPlaybackRate = 1
+2026-12-24 12:56:36.000 Df Runner[19601:11149] [com.apple.amp.mediaremote:NowPlaying] PlaybackQueueInvalidation: NowPlayingItem for 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 changed from
+2026-12-24 12:56:36.605 Df Runner[19601:11149] [com.apple.amp.mediaremote:rr] Response: setNowPlayingPlayer<0A835DDF-4F39-42C9-A260-930A51090957> returned for 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 in 0.9251 seconds
+2026-12-24 12:56:36.966 Df Runner[19601:118ae] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:468   AQME Default-InputOutput: client stopping: <AudioQueueObject@0x10bc40800; ; [19601]; play>; running count now 2
+	kMRMediaRemoteNowPlayingInfoDefaultPlaybackRate = 1
+2026-12-24 12:56:38.411 Df Runner[19601:118ae] [com.apple.amp.mediaremote:NowPlaying] PlaybackQueueInvalidation: NowPlayingItem for 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 changed from
+2026-12-24 12:56:38.450 Df Runner[19601:118af] [com.apple.coremedia:player] <<<< FigFilePlayer >>>> itemfig_BossSeekDidComplete: <0x1332e4400|I/ULA.01> posting SeekDidComplete (seekID 2, seekError 0)
+2026-12-24 12:56:38.494 Df Runner[19601:1138e] [com.apple.coreaudio:default] AQSTL aq(0x1332e8800) start time resolved to: 743010 ioTS st: 874734 ht: 1426.319204
+2026-12-24 12:56:41.641 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:56:41.951016] No current media item available:
+2026-12-24 12:56:41.642 Df Runner[19601:fc0d] (Flutter) flutter:
+	kMRMediaRemoteNowPlayingInfoDefaultPlaybackRate = 0
+2026-12-24 12:56:41.647 Df Runner[19601:118ae] [com.apple.amp.mediaremote:NowPlaying] PlaybackQueueInvalidation: NowPlayingItem for 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 changed from
+2026-12-24 12:56:41.751 Df Runner[19601:fc0d] [com.apple.amp.mediaplayer:RemoteControl] <MPRemoteCommandCenter: 0x1093898f0 (【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】)> [MPRemoteCommandCenter] setSupportedCommands (
+2026-12-24 12:56:41.752 Df Runner[19601:fc0d] [com.apple.amp.mediaremote:NowPlaying] [MRNowPlaying] MRMediaRemoteSetCanBeNowPlayingForPlayer 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 set to YES
+2026-12-24 12:56:43.626 Df Runner[19601:11bc6] [com.apple.coreaudio:aqme]  MEDeviceStreamClient.cpp:468   AQME Default-InputOutput: client stopping: <AudioQueueObject@0x1332e8800; Unknown FigPlayer; [19601]; play>; running count now 1
+2026-12-24 12:56:43.673 Df Runner[19601:11bc6] [com.apple.network:activity] <nw_activity 17:1 [3BA28F8A-48B3-49CB-A276-079368C7785C] (reporting strategy default) complete (reason success)> complete with reason 2 (success), duration 8916ms
+2026-12-24 12:56:43.852 Df Runner[19601:fc0d] [com.apple.amp.mediaplayer:RemoteControl_Oversize] [RCC] reevaluateCanBeNowPlayingApplication: canBeNowPlayingApplication=NO playerPath=【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 commands=(
+2026-12-24 12:56:43.856 Df Runner[19601:1138a] [com.apple.amp.mediaremote:NowPlaying] PlaybackQueueInvalidation: NowPlayingItem for 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 changed from
+2026-12-24 12:56:44.010 Df Runner[19601:fc0d] [com.apple.amp.mediaplayer:RemoteControl] <MPRemoteCommandCenter: 0x1093898f0 (【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】)> [MPRemoteCommandCenter] setSupportedCommands (
+2026-12-24 12:56:44.011 Df Runner[19601:fc0d] [com.apple.amp.mediaremote:NowPlaying] [MRNowPlaying] MRMediaRemoteSetCanBeNowPlayingForPlayer 【 􁊸 LOCL (iPhone) ❯ 􀐥 app.lehar.music (19601) ❯ 􀽍 default 】 set to NO
+2026-12-24 12:56:54.325 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:56:54.647230] fetchBestAudioStream request timed out for YQHsXMglC9A:
+2026-12-24 12:56:54.325 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:56:54.330 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:56:54.657238] fetchSongStreamUrl: no audio streams for YQHsXMglC9A:
+2026-12-24 12:56:54.331 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:04.928 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:57:05.260665] fetchBestAudioStream request timed out for JGwWNGJdvx8:
+2026-12-24 12:57:04.928 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:04.931 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:57:05.266991] fetchSongStreamUrl: no audio streams for JGwWNGJdvx8:
+2026-12-24 12:57:04.931 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:05.021 Df Runner[19601:1190a] [com.apple.CFNetwork:Default] Connection 1: cleaning up
+2026-12-24 12:57:05.028 Df Runner[19601:1190a] [com.apple.CFNetwork:Default] Connection 1: done
+2026-12-24 12:57:06.111 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Connection 3: cleaning up
+2026-12-24 12:57:06.112 Df Runner[19601:1138a] [com.apple.CFNetwork:Default] Connection 3: done
+2026-12-24 12:57:15.443 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:57:15.783857] fetchBestAudioStream request timed out for fJ9rUzIMcZQ:
+2026-12-24 12:57:15.443 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:15.444 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:57:15.784980] fetchSongStreamUrl: no audio streams for fJ9rUzIMcZQ:
+2026-12-24 12:57:15.444 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:25.987 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:57:26.327058] fetchBestAudioStream request timed out for YQHsXMglC9A:
+2026-12-24 12:57:25.987 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:25.988 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:57:26.334005] fetchSongStreamUrl: no audio streams for YQHsXMglC9A:
+2026-12-24 12:57:25.988 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:25.988 Df Runner[19601:fc0d] (Flutter) flutter: [2026-12-24 12:57:26.334910] Failed to get song URL for YQHsXMglC9A:
+2026-12-24 12:57:25.989 Df Runner[19601:fc0d] (Flutter) flutter:
+2026-12-24 12:57:36.720 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:36.722 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:36.723 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:36.724 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:36.725 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:36.726 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:36.728 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:36.729 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:37.887 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:37.888 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:43.213 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:43.219 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:57:44.828 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:57:45.076 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:57:45.278 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:57:45.373 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:57:45.375 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:57:45.378 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:57:45.380 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:57:45.383 Df Runner[19601:11388] [com.apple.securityd:SecError] SecTrustReportNetworkingAnalytics failed with error: -4
+2026-12-24 12:58:05.123 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:58:05.125 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:58:05.171 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:58:09.946 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:58:09.946 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.
+2026-12-24 12:58:09.947 E  Runner[19601:fc0d] [com.apple.UIKit:UIFocus] FlutterSemanticsScrollView implements focusItemsInRect: - caching for linear focus movement is limited as long as this view is on screen.

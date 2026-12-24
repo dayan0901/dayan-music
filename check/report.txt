@@ -1,0 +1,84 @@
+12:54:27 started, folder /Users/runner/Library/Developer/CoreSimulator/Devices/CDF303BA-CCBD-4A0B-B61C-30FBBF502EE2/data/Containers/Data/Application/3469F41E-F53E-4BBD-B7EC-50E41A4F313A/Documents/Musify
+12:54:48 skip the welcome: true
+12:54:50 ERROR parametric value 1.0852033185958863 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:54:50 ERROR parametric value 1.0868470519781113 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:54:50 ERROR parametric value 1.0304934690147638 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:01 unmetered network: true
+12:55:03 ERROR parametric value 1.072919618561864 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:03 ERROR parametric value 1.0868470519781113 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:03 ERROR parametric value 1.082756171002984 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:04 ERROR parametric value 1.0669744381401687 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:04 ERROR parametric value 1.0153535157442093 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:17 ERROR parametric value 1.072919618561864 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:17 ERROR parametric value 1.080761039853096 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:17 ERROR parametric value 1.0852033185958863 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:18 ERROR parametric value 1.0845642628520726 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:18 ERROR parametric value 1.0518515178468077 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:31 ERROR parametric value 1.0240815284103155 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:31 ERROR parametric value 1.061069703772664 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:31 ERROR parametric value 1.083330694064498 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:31 ERROR parametric value 1.085762158194557 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:32 ERROR parametric value 1.0775642807036638 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:32 ERROR parametric value 1.0518515178468077 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:32 ERROR parametric value 1.025199418142438 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:32 ERROR parametric value 1.0146218716632576 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:45 ERROR parametric value 1.0445707446336745 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:45 ERROR parametric value 1.072919618561864 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:45 ERROR parametric value 1.0852033185958863 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:45 ERROR parametric value 1.0858493078500033 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:46 ERROR parametric value 1.0775642807036638 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:46 ERROR parametric value 1.06169892847538 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:46 ERROR parametric value 1.040359126701951 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:46 ERROR parametric value 1.007096982980147 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:55:46 speaking FAILED: TimeoutException after 0:00:45.000000: Future not completed
+12:56:04 ERROR parametric value 1.061069703772664 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:04 ERROR parametric value 1.072919618561864 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:04 ERROR parametric value 1.0868470519781113 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:04 ERROR parametric value 1.0858493078500033 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:04 ERROR parametric value 1.070607164381072 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:04 ERROR parametric value 1.040359126701951 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:04 ERROR parametric value 1.0278765960782765 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:06 smaller photo: 1600x1067, 28031 bytes
+12:56:24 ERROR parametric value 1.0702933136373758 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:24 ERROR parametric value 1.086833181604743 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:24 ERROR parametric value 1.08567138671875 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:24 ERROR parametric value 1.0756527516525238 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:24 ERROR parametric value 1.0508280149567872 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:26 voice message: 0:00:06.933000, 58548 bytes
+12:56:27 ERROR parametric value 1.0240815284103155 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:27 ERROR parametric value 1.0445707446336745 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:27 ERROR parametric value 1.077496962621808 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:28 ERROR parametric value 1.084814715385437 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:28 ERROR parametric value 1.0775642807036638 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:28 ERROR parametric value 1.070607164381072 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:28 ERROR parametric value 1.06169892847538 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:35 tone, as Apple measures it: 0:00:39.975000
+12:56:41 ERROR parametric value 1.0305197781324387 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:41 ERROR parametric value 1.0857918495684862 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:41 ERROR parametric value 1.0868470519781113 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:42 ERROR parametric value 1.0775642807036638 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:42 ERROR parametric value 1.070607164381072 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:42 ERROR parametric value 1.0349280706141144 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:43 tone, as Dayan plays it: 0:00:40.000000, then playing=true ready at 2990 of 40000 ms, at the end playing=true completed at 40000 of 40000 ms
+12:56:54 address of YQHsXMglC9A: none (refused: false)
+12:56:55 ERROR parametric value 1.0116316080093384 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:56 ERROR parametric value 1.0844862829893827 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:56 ERROR parametric value 1.0673543352633714 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:56 ERROR parametric value 1.0278765960782765 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:56:56 ERROR parametric value 1.0146218716632576 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:57:05 address of JGwWNGJdvx8: none (refused: false)
+12:57:10 ERROR parametric value 1.0292595296353102 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:57:10 ERROR parametric value 1.0747417658567429 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:57:10 ERROR parametric value 1.0819475036114454 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:57:10 ERROR parametric value 1.0790597295761108 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:57:10 ERROR parametric value 1.0513416319340467 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:57:10 ERROR parametric value 1.0124042129516602 is outside of [0, 1] range. 'package:flutter/src/animation/curves.dart': Failed assertion: line 41 pos 12: 't >= 0.0 && t <= 1.0'
+12:57:15 address of fJ9rUzIMcZQ: none (refused: false)
+12:57:15 play a song: heard after -997 ms, playing=false idle at 40000 of 40000 ms
+12:57:20 open the player: playing=false idle at 40000 of 40000 ms
+12:57:37 close the player: playing=false idle at 40000 of 40000 ms
+12:57:40 open /search: ok
+12:57:46 open /library: ok
+12:58:05 open /settings: ok
+12:58:12 open /settings/appearance: ok
+12:58:16 FINISHED
