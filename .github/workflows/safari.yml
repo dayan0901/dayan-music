@@ -1,0 +1,41 @@
+name: Safari
+
+# Uses the browser version in Safari on a simulated iPhone. Pictures and notes
+# go to the branch "safari-results".
+
+on:
+  push:
+    branches: [safari-check]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: safari
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Use the app
+        run: |
+          sudo safaridriver --enable || true
+          xcrun simctl list devices available | grep iPhone | head -5
+          ID=$(xcrun simctl list devices available | grep -m1 -E "iPhone 1[67]" | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b | tail -2
+          (safaridriver -p 4444 --diagnose > driver.txt 2>&1 &) ; sleep 3
+          python3 check.py || true
+          ls -la check
+      - name: Put the results on their own branch
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p check && cp driver.txt check/ || true
+          cd check && for f in *.png; do sips -Z 900 "$f" >/dev/null; done; git init -q -b safari-results
+          git config user.name "Dayan check" && git config user.email "actions@users.noreply.github.com"
+          echo "$GITHUB_SHA" > status.txt; git add -A && git commit -qm "Safari check of $GITHUB_SHA"
+          git push -qf "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY" safari-results

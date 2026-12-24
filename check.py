@@ -1,0 +1,54 @@
+# Uses the app in Safari on a simulated iPhone, through Apple's safaridriver.
+import base64,json,os,subprocess,sys,time,urllib.request
+os.makedirs('check',exist_ok=True); B='http://127.0.0.1:4444'; T0=time.time(); LOG=open('check/log.txt','w')
+def log(*a):
+    t='%5.1f '%(time.time()-T0)+' '.join(map(str,a)); print(t,flush=True); LOG.write(t+'\n'); LOG.flush()
+def call(m,p,b=None,t=180):
+    r=urllib.request.Request(B+p,json.dumps(b).encode() if b is not None else None,{'Content-Type':'application/json'},method=m)
+    try: return json.load(urllib.request.urlopen(r,timeout=t))['value']
+    except urllib.error.HTTPError as e: raise Exception(e.read().decode()[:400])
+for n in range(4):
+    try: s=call('POST','/session',{'capabilities':{'alwaysMatch':{'browserName':'Safari','platformName':'iOS','safari:useSimulator':True,'safari:deviceType':'iPhone'}}},400); break
+    except Exception as e: log('session',e); time.sleep(10)
+I='/session/'+s['sessionId']; log(s['capabilities'])
+def js(x,*a): return call('POST',I+'/execute/sync',{'script':x,'args':list(a)})
+def shot(n):
+    open(f'check/{n}.png','wb').write(base64.b64decode(call('GET',I+'/screenshot')))
+def screen(n): subprocess.run(['xcrun','simctl','io','booted','screenshot',f'check/{n}.png'],timeout=60)
+def tap(x,y):
+    call('POST',I+'/actions',{'actions':[{'type':'pointer','id':'f','parameters':{'pointerType':'touch'},'actions':[{'type':'pointerMove','duration':0,'x':int(x),'y':int(y)},{'type':'pointerDown','button':0},{'type':'pause','duration':80},{'type':'pointerUp','button':0}]}]})
+def typ(t):
+    call('POST',I+'/actions',{'actions':[{'type':'key','id':'k','actions':[a for c in t for a in({'type':'keyDown','value':c},{'type':'keyUp','value':c})]}]})
+U='https://dayan0901.github.io/dayan-music/iphone/'
+WATCH="""window.__l=[];const o=console.error;console.error=(...a)=>{__l.push(a.join(' ').slice(0,300));o(...a)};addEventListener('error',e=>__l.push('E '+(e.message||e.target?.src||'?')),true);addEventListener('message',e=>{try{const d=JSON.parse(e.data);if(d.event==='onStateChange'||d.event==='onError')__l.push(d.event+' '+d.info+' @'+Math.round(performance.now()))}catch(_){}});"""
+STATE="const s=document.getElementById('dayan-stage').getBoundingClientRect();const v=window.YT&&YT.get&&YT.get('dayan-video');return JSON.stringify({size:[innerWidth,innerHeight],stage:[s.x,s.y,s.width,s.height].map(Math.round),state:v?.getPlayerState?.(),time:v?.getCurrentTime?.(),id:v?.getVideoData?.().video_id,title:v?.getVideoData?.().title,muted:v?.isMuted?.(),log:window.__l,area:dayanWeb.safeArea(),listen:dayanWeb.canListen(),media:navigator.mediaSession?.metadata?.title})"
+def step(n,f):
+    try: f()
+    except Exception as e: log('FAILED',n,str(e)[:300])
+def go():
+    call('POST',I+'/url',{'url':U}); js(WATCH); time.sleep(3); shot('01-install'); screen('01-screen')
+    js("document.getElementById('dayan-here').click()"); time.sleep(14); shot('02-welcome'); log(js(STATE))
+def home():
+    w=js('return innerWidth'); tap(w-40,24); time.sleep(4); shot('03-home')
+def search():
+    w,h=js('return [innerWidth,innerHeight]'); tap(w*.375,h-35); time.sleep(2); tap(190,108); time.sleep(1.5); typ('tum hi ho'); time.sleep(2); screen('04-typing'); typ('\ue007'); time.sleep(5); shot('05-results'); log(js(STATE))
+def play():
+    tap(200,js('return innerHeight')>560 and 514 or 480)
+    for i in range(6):
+        time.sleep(2.5); log(js(STATE))
+        if i in(0,2,5): screen(f'06-play{i}')
+def next_():
+    # Without a touch on the video itself: does the next song start?
+    h=js('return document.getElementById("dayan-stage").getBoundingClientRect().bottom'); w=js('return innerWidth')
+    tap(w-36,h-26)
+    for i in range(5): time.sleep(2.5); log('next',js(STATE))
+    screen('07-next')
+def touch():
+    r=js("const s=document.getElementById('dayan-stage').getBoundingClientRect();return [s.x+s.width/2,s.y+s.height/2]"); tap(*r)
+    for i in range(5): time.sleep(2.5); log('touch',js(STATE))
+    screen('08-touch'); next_()
+def full():
+    r=js("const s=document.getElementById('dayan-stage').getBoundingClientRect();return [s.right+40,s.y+20]"); tap(*r); time.sleep(4); screen('09-full'); shot('09-full-page'); log('full',js(STATE))
+for n,f in (('go',go),('home',home),('search',search),('play',play),('next',next_),('touch',touch),('full',full)): step(n,f)
+try: call('DELETE',I)
+except Exception as e: log(e)
