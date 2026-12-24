@@ -67,6 +67,17 @@ class NativeBridge {
   static Future<bool> isUnmeteredNetwork() async =>
       await _channel.invokeMethod<bool>('isUnmetered') ?? false;
 
+  /// Whether this is a television or a box connected to one.
+  static Future<bool> isTelevision() async {
+    try {
+      return await _channel.invokeMethod<bool>('isTelevision') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// Android's estimate of the download speed, or null without a network.
   static Future<int?> downlinkKbps() async {
     try {

@@ -37,6 +37,7 @@ import 'package:musify/widgets/playlist_artwork.dart';
 import 'package:musify/widgets/section_header.dart';
 import 'package:musify/widgets/skeleton.dart';
 import 'package:musify/widgets/song_bar.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 /// A page of recommended songs, such as a mood or a daily mix. Nothing plays
 /// until the user picks something.
@@ -355,7 +356,7 @@ class _CollectionPageState extends State<CollectionPage> {
           runSpacing: 12,
           children: [
             for (final mix in mixes)
-              GestureDetector(
+              RemoteTap(
                 onTap: () => _openMix(mix),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(16),

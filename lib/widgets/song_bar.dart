@@ -31,6 +31,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/screens/now_playing_page.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/playlists_manager.dart';
@@ -39,6 +40,7 @@ import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
 import 'package:musify/utilities/playlist_dialogs.dart';
+import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/friends/send_to_friend.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
 import 'package:musify/widgets/overflow_menu_button.dart';
@@ -458,7 +460,11 @@ class _SongBarState extends State<SongBar> {
       borderRadius: widget.borderRadius,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: _handleSongTap,
+        onTap: () {
+          _handleSongTap();
+          // Far down a list, the small player is many presses away.
+          if (isTv) unawaited(openPlayer(context));
+        },
         child: Padding(
           padding:
               widget.barPadding ??

@@ -25,6 +25,7 @@ import 'package:musify/models/radio_model.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/utilities/artwork_provider.dart';
 import 'package:musify/widgets/shapes/eight_leaf_clover_shape.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 class RadioStationCard extends StatefulWidget {
   const RadioStationCard({
@@ -94,7 +95,7 @@ class _RadioStationCardState extends State<RadioStationCard> {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       margin: EdgeInsets.zero,
-      child: GestureDetector(
+      child: RemoteTap(
         onTap: widget.onPressed,
         child: Padding(
           padding: const EdgeInsets.all(10),

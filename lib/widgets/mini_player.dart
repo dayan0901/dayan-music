@@ -29,11 +29,13 @@ import 'package:musify/models/position_data.dart';
 import 'package:musify/screens/now_playing_page.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/theme/skins.dart';
+import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/marquee.dart';
 import 'package:musify/widgets/now_playing/cover_hero.dart';
 import 'package:musify/widgets/skins/skin_artwork.dart';
 import 'package:musify/widgets/song_artwork.dart';
 import 'package:musify/widgets/swipe_to_skip.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 import 'package:rxdart/rxdart.dart';
 
 typedef _PlayerSnapshot = ({PlaybackState playback, List<MediaItem> queue});
@@ -110,24 +112,7 @@ class _MiniPlayerBodyState extends State<_MiniPlayerBody> {
     if (_pressed != value) setState(() => _pressed = value);
   }
 
-  void _openNowPlaying() {
-    Navigator.of(context).push(
-      PageRouteBuilder<void>(
-        pageBuilder: (_, _, _) => const NowPlayingPage(),
-        transitionDuration: const Duration(milliseconds: 380),
-        reverseTransitionDuration: const Duration(milliseconds: 280),
-        transitionsBuilder: (_, animation, _, child) => SlideTransition(
-          position: animation.drive(
-            Tween(
-              begin: const Offset(0, 1),
-              end: Offset.zero,
-            ).chain(CurveTween(curve: Curves.easeOutCubic)),
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
+  void _openNowPlaying() => openPlayer(context);
 
   void _onVerticalDragEnd(DragEndDetails details) {
     if ((details.primaryVelocity ?? 0) < _swipeUpVelocity) _openNowPlaying();
@@ -179,34 +164,38 @@ class _MiniPlayerBodyState extends State<_MiniPlayerBody> {
               Expanded(
                 child: ClipRect(
                   child: SwipeToSkip(
-                    child: Row(
-                      children: [
-                        _Artwork(metadata: metadata),
-                        Expanded(
-                          child: AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 300),
-                            switchInCurve: Curves.easeIn,
-                            switchOutCurve: Curves.easeOut,
-                            layoutBuilder: (current, previous) => Stack(
-                              alignment: Alignment.centerLeft,
-                              children: [
-                                ...previous,
-                                if (current != null) current,
-                              ],
-                            ),
-                            transitionBuilder: (child, animation) =>
-                                FadeTransition(
-                                  opacity: animation,
-                                  child: child,
-                                ),
-                            child: _Metadata(
-                              key: ValueKey(metadata.id),
-                              title: metadata.title,
-                              artist: metadata.artist,
+                    child: RemoteTap(
+                      // Fingers use the whole bar around it.
+                      onTap: isTv ? _openNowPlaying : null,
+                      child: Row(
+                        children: [
+                          _Artwork(metadata: metadata),
+                          Expanded(
+                            child: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              switchInCurve: Curves.easeIn,
+                              switchOutCurve: Curves.easeOut,
+                              layoutBuilder: (current, previous) => Stack(
+                                alignment: Alignment.centerLeft,
+                                children: [
+                                  ...previous,
+                                  if (current != null) current,
+                                ],
+                              ),
+                              transitionBuilder: (child, animation) =>
+                                  FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  ),
+                              child: _Metadata(
+                                key: ValueKey(metadata.id),
+                                title: metadata.title,
+                                artist: metadata.artist,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -29,6 +29,7 @@ import 'package:musify/theme/skins.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
 import 'package:musify/widgets/section_header.dart';
 import 'package:musify/widgets/skins/skin_preview.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 /// Lets the user pick a look and its colours, both with live previews.
 class AppearancePage extends StatelessWidget {
@@ -203,7 +204,7 @@ class _Choice extends StatelessWidget {
       selected: isSelected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: RemoteTap(
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

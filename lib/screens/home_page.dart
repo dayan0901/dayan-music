@@ -28,6 +28,7 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/friends/friends_page.dart';
+import 'package:musify/screens/now_playing_page.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/friends/friends_service.dart';
 import 'package:musify/services/home_cache.dart';
@@ -40,6 +41,7 @@ import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
 import 'package:musify/utilities/listening_stats_utils.dart';
+import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/artist_shelf.dart';
 import 'package:musify/widgets/home/assistant_bar.dart';
 import 'package:musify/widgets/home/jolly_greeting.dart';
@@ -52,6 +54,7 @@ import 'package:musify/widgets/recommended_songs_section.dart';
 import 'package:musify/widgets/section_header.dart';
 import 'package:musify/widgets/skeleton.dart';
 import 'package:musify/widgets/skins/skin_background.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -280,7 +283,10 @@ class _HomePageState extends State<HomePage> {
             .map(Map<String, dynamic>.from)
             .toList(),
         subtitleOf: _artistOf,
-        onTap: audioHandler.playNow,
+        onTap: (song) {
+          unawaited(audioHandler.playNow(song));
+          if (isTv) unawaited(openPlayer(context));
+        },
       ),
     );
   }
@@ -302,10 +308,15 @@ class _HomePageState extends State<HomePage> {
           icon: icon,
           items: shelf.songs,
           subtitleOf: _artistOf,
-          onTap: (song) => audioHandler.playPlaylistSong(
-            playlist: {'title': sectionTitle, 'list': shelf.songs},
-            songIndex: shelf.songs.indexOf(song),
-          ),
+          onTap: (song) {
+            unawaited(
+              audioHandler.playPlaylistSong(
+                playlist: {'title': sectionTitle, 'list': shelf.songs},
+                songIndex: shelf.songs.indexOf(song),
+              ),
+            );
+            if (isTv) unawaited(openPlayer(context));
+          },
         );
       },
     );
@@ -406,7 +417,7 @@ class _HomePageState extends State<HomePage> {
         final playlist = playlists[index];
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: GestureDetector(
+          child: RemoteTap(
             onTap: () => context.push('/home/playlist/${playlist['ytid']}'),
             child: PlaylistCube(playlist, size: height),
           ),

@@ -38,6 +38,7 @@ import 'package:musify/widgets/now_playing/marquee_text_widget.dart';
 import 'package:musify/widgets/now_playing/song_like_button.dart';
 import 'package:musify/widgets/playback_icon_button.dart';
 import 'package:musify/widgets/position_slider.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 class NowPlayingControls extends StatelessWidget {
   const NowPlayingControls({
@@ -118,7 +119,7 @@ class NowPlayingControls extends StatelessWidget {
                           ),
                           SizedBox(height: spacing),
                           if (metadata.artist != null)
-                            GestureDetector(
+                            RemoteTap(
                               behavior: HitTestBehavior.opaque,
                               onTap: canOpenArtist
                                   ? () => _openArtistPage(context, metadata)
@@ -222,7 +223,11 @@ class PlayerControlButtons extends StatelessWidget {
     required this.metadata,
     required this.iconSize,
     required this.miniIconSize,
+    this.autofocus = false,
   });
+
+  /// Whether the play button is selected first with a remote control.
+  final bool autofocus;
   final MediaItem metadata;
   final double iconSize;
   final double miniIconSize;
@@ -316,6 +321,7 @@ class PlayerControlButtons extends StatelessWidget {
                     buttonSpacing: buttonSpacing,
                     minButtonSize: minButtonSize,
                     playPadding: playPadding,
+                    autofocus: autofocus,
                   ),
                 ),
               ),
@@ -441,7 +447,10 @@ class _PlaybackControlsRow extends StatelessWidget {
     required this.buttonSpacing,
     required this.minButtonSize,
     required this.playPadding,
+    required this.autofocus,
   });
+
+  final bool autofocus;
 
   final ColorScheme colorScheme;
   final BoxConstraints buttonConstraints;
@@ -483,6 +492,7 @@ class _PlaybackControlsRow extends StatelessWidget {
                     backgroundColor: colorScheme.primary,
                     iconSize: controlIconSize,
                     padding: playPadding,
+                    autofocus: autofocus,
                   ),
                   SizedBox(width: buttonSpacing),
                   _PlaybackControlButton(

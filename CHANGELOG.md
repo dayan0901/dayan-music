@@ -2,6 +2,11 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.1 (10.15.0)
+- Dayan on Android TV and Google TV: works with the remote, with a big player
+  and lyrics to read from the sofa. The same file as for phones.
+- Fixed: a playlist that could not load showed an empty grey page
+
 ## 6.0 (10.14.0)
 - Friends connect reliably, also on mobile networks
 - Invite with a link; photos and voice messages

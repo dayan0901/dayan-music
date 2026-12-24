@@ -246,7 +246,16 @@ class _PlaylistPageState extends State<PlaylistPage> {
                   const SliverMiniPlayerBottomSpace(),
                 ],
               )
-            : EmptyPlaylistState(message: context.l10n!.error),
+            // The message is a sliver, so it needs a scroll view around it.
+            : CustomScrollView(
+                slivers: [
+                  SliverAppBar(
+                    backgroundColor: Colors.transparent,
+                    leading: _buildBackButton(context),
+                  ),
+                  EmptyPlaylistState(message: context.l10n!.error),
+                ],
+              ),
       ),
     );
   }

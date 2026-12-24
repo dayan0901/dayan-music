@@ -33,6 +33,7 @@ Widget buildPlaybackIconButton(
   Color iconColor,
   Color backgroundColor, {
   EdgeInsets? padding,
+  bool autofocus = false,
 }) {
   return StreamBuilder<PlaybackState>(
     stream: audioHandler.playbackState.distinct((previous, current) {
@@ -90,6 +91,7 @@ Widget buildPlaybackIconButton(
 
       final button = RawMaterialButton(
         elevation: 0,
+        autofocus: autofocus,
         onPressed: onPressed,
         fillColor: switch (skin) {
           AppSkin.neon => backgroundColor.withValues(alpha: 0.12),
@@ -137,7 +139,10 @@ class PlaybackIconButton extends StatelessWidget {
     required this.iconColor,
     required this.backgroundColor,
     this.padding,
+    this.autofocus = false,
   });
+
+  final bool autofocus;
 
   final double iconSize;
   final Color iconColor;
@@ -151,6 +156,7 @@ class PlaybackIconButton extends StatelessWidget {
       iconColor,
       backgroundColor,
       padding: padding,
+      autofocus: autofocus,
     );
   }
 }

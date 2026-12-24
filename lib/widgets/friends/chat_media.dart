@@ -30,6 +30,7 @@ import 'package:musify/main.dart';
 import 'package:musify/services/friends/friend_models.dart';
 import 'package:musify/services/friends/friends_service.dart';
 import 'package:musify/utilities/flutter_toast.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 String _sizeLabel(int bytes) => bytes < 1024 * 1024
     ? '${(bytes / 1024).ceil()} KB'
@@ -107,7 +108,7 @@ class _PhotoCardState extends State<PhotoCard> with _Downloads {
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 350),
             child: file.existsSync()
-                ? GestureDetector(
+                ? RemoteTap(
                     key: const ValueKey('photo'),
                     onTap: () => _open(file),
                     child: Hero(

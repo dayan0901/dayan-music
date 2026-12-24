@@ -24,6 +24,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/widgets/playlist_cube.dart';
 import 'package:musify/widgets/section_header.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 /// A titled row of artwork on the artist page: its releases, or the artists
 /// suggested next to it. Releases are shown square, artists round.
@@ -104,7 +105,7 @@ class ArtistShelf extends StatelessWidget {
 
     return SizedBox(
       width: cubeSize,
-      child: GestureDetector(
+      child: RemoteTap(
         onTap: () => onTap(item),
         child: Column(
           crossAxisAlignment: circular

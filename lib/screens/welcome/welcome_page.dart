@@ -29,8 +29,10 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/profile_service.dart';
 import 'package:musify/theme/skins.dart';
+import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/skins/moving_glow.dart';
 import 'package:musify/widgets/skins/skin_preview.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 /// Shows the welcome pages once, on top of everything.
 Future<void> showWelcome(BuildContext context) =>
@@ -265,6 +267,8 @@ class _WelcomePageState extends State<WelcomePage> {
     return TextField(
       controller: controller,
       focusNode: focusNode,
+      // Otherwise a remote control would select "Skip" first.
+      autofocus: isTv && !isNumber,
       maxLength: maxLength,
       keyboardType: isNumber ? TextInputType.number : TextInputType.name,
       inputFormatters: [if (isNumber) FilteringTextInputFormatter.digitsOnly],
@@ -358,7 +362,7 @@ class _GenderCard extends StatelessWidget {
       selected: isSelected,
       label: label,
       excludeSemantics: true,
-      child: GestureDetector(
+      child: RemoteTap(
         onTap: onTap,
         child: AnimatedScale(
           duration: const Duration(milliseconds: 250),

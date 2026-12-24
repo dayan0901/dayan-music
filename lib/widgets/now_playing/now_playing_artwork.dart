@@ -44,7 +44,11 @@ class NowPlayingArtwork extends StatelessWidget {
     required this.metadata,
     required this.lyricsController,
     this.flipsToLyrics = true,
+    this.artworkSize,
   });
+
+  /// Worked out from [size] when not given.
+  final double? artworkSize;
   final Size size;
   final MediaItem metadata;
   final FlipCardController lyricsController;
@@ -59,7 +63,9 @@ class NowPlayingArtwork extends StatelessWidget {
     final screenHeight = size.height;
     final isLandscape = screenWidth > screenHeight;
     final isDesktop = screenWidth > 800;
-    final imageSize = isDesktop
+    final imageSize = artworkSize != null
+        ? artworkSize!
+        : isDesktop
         ? screenHeight * 0.38
         : isLandscape
         ? screenHeight * 0.45

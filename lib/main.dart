@@ -61,7 +61,9 @@ import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/playlist_utils.dart';
 import 'package:musify/utilities/sharing_intent.dart';
+import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/startup_animation.dart';
+import 'package:musify/widgets/tv/remote_control.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
@@ -291,8 +293,13 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
         supportedLocales: appSupportedLocales,
         locale: languageSetting,
         routerConfig: NavigationManager.router,
-        builder: (context, child) =>
-            StartupAnimation(child: child ?? const SizedBox.shrink()),
+        builder: (context, child) => isTv
+            ? RemoteControl(
+                child: StartupAnimation(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              )
+            : StartupAnimation(child: child ?? const SizedBox.shrink()),
       ),
     );
   }
@@ -300,6 +307,7 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await detectTv();
   await initialisation();
 
   runApp(const Musify());

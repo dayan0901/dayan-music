@@ -1,6 +1,9 @@
 package com.gokadzev.musify
 
+import android.app.UiModeManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.os.Handler
 import android.os.Looper
@@ -40,6 +43,14 @@ object NativeBridge {
         channel?.invokeMethod("widgetAction", action)
     }
 
+    private fun isTelevision(context: Context): Boolean {
+        val mode = context.getSystemService(UiModeManager::class.java)
+        val packages = context.packageManager
+        return mode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packages.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            packages.hasSystemFeature("amazon.hardware.fire_tv")
+    }
+
     private fun handle(context: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "listen" ->
@@ -59,6 +70,7 @@ object NativeBridge {
                 )
                 result.success(null)
             }
+            "isTelevision" -> result.success(isTelevision(context))
             "isUnmetered" -> {
                 val manager = context.getSystemService(ConnectivityManager::class.java)
                 result.success(manager.activeNetwork != null && !manager.isActiveNetworkMetered)

@@ -15,7 +15,7 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Dayan is a music app for Android with eleven complete themes, live lyrics, an
+Dayan is a music app for Android phones and TVs with eleven complete themes, live lyrics, an
 interactive assistant, recommendations from your own taste, and listening
 together with a friend. No account, no ads, no tracking.
 
@@ -58,6 +58,10 @@ and extends it with its own playback engine, design and features.
 - Invite a friend with a link, chat, send songs, playlists, photos and voice
   messages, and hear the same song at the same moment. End-to-end encrypted.
 
+**On the TV**
+- The same file runs on Android TV and Google TV: every button works with the
+  remote, with a big player and lyrics to read from the sofa
+
 **For everyone**
 - A filter for explicit songs, on by default for users under 18
 
@@ -67,6 +71,9 @@ and extends it with its own playback engine, design and features.
    [the website](https://dayan0901.github.io/dayan-music/#install).
 2. Open it on your phone (Android 7.0 or newer).
 3. If Android asks, allow installing from this source.
+
+On a TV, open the website in the free app *Downloader* or bring the file on a
+USB stick.
 
 New versions install over the old one, and your playlists stay.
 

@@ -23,6 +23,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/dayan_logo.dart';
 import 'package:musify/widgets/flip_card.dart';
 import 'package:musify/widgets/now_playing/bottom_actions_row.dart';
@@ -32,6 +33,35 @@ import 'package:musify/widgets/now_playing/playback_speed_button.dart';
 import 'package:musify/widgets/now_playing/song_lyrics.dart';
 import 'package:musify/widgets/queue_list_view.dart';
 import 'package:musify/widgets/skins/skin_background.dart';
+import 'package:musify/widgets/tv/tv_player.dart';
+
+bool _isOpen = false;
+
+/// Shows the player above everything else, unless it is there already.
+Future<void> openPlayer(BuildContext context) async {
+  if (_isOpen) return;
+  _isOpen = true;
+  try {
+    await Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => const NowPlayingPage(),
+        transitionDuration: const Duration(milliseconds: 380),
+        reverseTransitionDuration: const Duration(milliseconds: 280),
+        transitionsBuilder: (_, animation, _, child) => SlideTransition(
+          position: animation.drive(
+            Tween(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).chain(CurveTween(curve: Curves.easeOutCubic)),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  } finally {
+    _isOpen = false;
+  }
+}
 
 class NowPlayingPage extends StatefulWidget {
   const NowPlayingPage({super.key});
@@ -78,7 +108,12 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                     isLive: metadata.extras?['isLive'] == true,
                   ),
                   Expanded(
-                    child: isLargeScreen
+                    child: isTv
+                        ? TvPlayer(
+                            metadata: metadata,
+                            lyricsController: _lyricsController,
+                          )
+                        : isLargeScreen
                         ? _DesktopLayout(
                             metadata: metadata,
                             size: size,

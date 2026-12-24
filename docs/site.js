@@ -47,6 +47,6 @@ fetch(`https://api.github.com/repos/${project}/releases/latest`)
       button.textContent = `Download Dayan ${version}`.trim();
     }
     document.querySelector('[data-facts]').textContent =
-      `Free, ${size} MB, for Android 7 or newer`;
+      `Free, ${size} MB, for phones and TVs with Android 7 or newer`;
   })
   .catch(() => {});

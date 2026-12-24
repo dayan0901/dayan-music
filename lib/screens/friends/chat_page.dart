@@ -37,6 +37,7 @@ import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/friends/chat_composer.dart';
 import 'package:musify/widgets/friends/chat_media.dart';
 import 'package:musify/widgets/playlist_artwork.dart';
+import 'package:musify/widgets/tv/remote_tap.dart';
 
 /// A chat with one friend.
 class ChatPage extends StatefulWidget {
@@ -241,7 +242,7 @@ class _Bubble extends StatelessWidget {
         constraints: BoxConstraints(
           maxWidth: MediaQuery.sizeOf(context).width * 0.78,
         ),
-        child: GestureDetector(
+        child: RemoteTap(
           onTap: isUnsent
               ? () => friendsService.retry(friendId, message.id)
               : null,

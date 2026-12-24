@@ -23,6 +23,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
+import 'package:musify/utilities/tv.dart';
 
 final Stream<bool> _playingStream = audioHandler.playbackState
     .map((state) => state.playing)
@@ -71,6 +72,20 @@ class _LoopingAnimationState extends State<LoopingAnimation>
     duration: widget.period,
   );
 
+  /// What is drawn. Televisions often have weak chips, so there it changes
+  /// 24 times a second, as in films, and leaves time for everything else.
+  late final _drawn = ValueNotifier<double>(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {
+      final value = _controller.value;
+      final step = 1000 / 24 / widget.period.inMilliseconds;
+      _drawn.value = isTv ? (value / step).floorToDouble() * step : value;
+    });
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -97,15 +112,15 @@ class _LoopingAnimationState extends State<LoopingAnimation>
   @override
   void dispose() {
     _controller.dispose();
+    _drawn.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) =>
-          widget.builder(context, _controller.value, child),
+      animation: _drawn,
+      builder: (context, child) => widget.builder(context, _drawn.value, child),
       child: widget.child,
     ),
   );
