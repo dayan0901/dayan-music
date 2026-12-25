@@ -43,9 +43,15 @@ Future<void> openFriends(BuildContext context) =>
         .push(MaterialPageRoute<void>(builder: (_) => const FriendsPage()));
 
 class FriendAvatar extends StatelessWidget {
-  const FriendAvatar({super.key, required this.name, this.radius = 22});
+  const FriendAvatar({
+    super.key,
+    required this.name,
+    this.picture,
+    this.radius = 22,
+  });
 
   final String name;
+  final Uint8List? picture;
   final double radius;
 
   @override
@@ -54,6 +60,8 @@ class FriendAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: colors.primaryContainer,
+      foregroundImage: picture == null ? null : MemoryImage(picture!),
+      onForegroundImageError: picture == null ? null : (_, _) {},
       child: Text(
         name.isEmpty ? '?' : name.characters.first.toUpperCase(),
         style: TextStyle(
@@ -463,7 +471,11 @@ class _FriendTile extends StatelessWidget {
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      leading: FriendAvatar(name: friend.name, radius: 25),
+      leading: FriendAvatar(
+        name: friend.name,
+        picture: friend.picture,
+        radius: 25,
+      ),
       title: Text(
         friend.name,
         style: TextStyle(color: colors.onSurface, fontWeight: FontWeight.w700),

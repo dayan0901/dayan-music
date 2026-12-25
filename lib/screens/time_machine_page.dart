@@ -28,8 +28,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/screens/recap/recap_page.dart';
 import 'package:musify/screens/user_songs_page.dart';
 import 'package:musify/services/listening_stats_service.dart';
+import 'package:musify/services/monthly_recap.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -195,6 +197,9 @@ class _TimeMachinePageState extends State<TimeMachinePage> {
       limit: wrappedExpandedSongsLimit,
     );
     final previewSongs = songs.take(wrappedShareSongsLimit).toList();
+    final recap = monthKey == listeningStatsMonthKey(DateTime.now())
+        ? null
+        : recapOf(monthKey);
     final shareKey = _monthShareKeys.putIfAbsent(monthKey, GlobalKey.new);
     final monthTitle = _formatMonthTitle(context, monthKey);
     final periodLabel = _formatMonthPeriodLabel(context, monthKey);
@@ -218,6 +223,15 @@ class _TimeMachinePageState extends State<TimeMachinePage> {
               onSongTap: (index) => _playSongs(previewSongs, index),
             ),
           ),
+          if (recap != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: FilledButton.tonalIcon(
+                icon: const Icon(FluentIcons.play_24_filled, size: 18),
+                label: Text(context.l10n!.recapReadyNote),
+                onPressed: () => openRecap(context, recap),
+              ),
+            ),
           if (songs.length > previewSongs.length)
             _ViewMoreButton(
               onPressed: () => _showMoreSongs(context, monthTitle, songs),

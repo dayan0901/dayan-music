@@ -33,14 +33,6 @@ enum AppSkin {
     pillRadius: 28,
     miniPlayerRadius: 20,
   ),
-  glass(
-    label: 'Glass',
-    paletteId: albumPaletteId,
-    tileRadius: 18,
-    coverRadius: 22,
-    pillRadius: 22,
-    miniPlayerRadius: 26,
-  ),
   vinyl(
     label: 'Vinyl',
     paletteId: 'ember',
@@ -87,6 +79,31 @@ enum AppSkin {
     coverRadius: 24,
     pillRadius: 26,
     miniPlayerRadius: 26,
+  ),
+  sakura(
+    label: 'Sakura',
+    paletteId: 'sakura',
+    headingFont: 'DMSerifDisplay',
+    tileRadius: 22,
+    coverRadius: 26,
+    pillRadius: 28,
+    miniPlayerRadius: 28,
+  ),
+  ocean(
+    label: 'Ocean',
+    paletteId: 'ocean',
+    tileRadius: 24,
+    coverRadius: 30,
+    pillRadius: 30,
+    miniPlayerRadius: 32,
+  ),
+  rain(
+    label: 'Rain',
+    paletteId: 'rain',
+    tileRadius: 12,
+    coverRadius: 14,
+    pillRadius: 20,
+    miniPlayerRadius: 18,
   ),
   aurora(
     label: 'Aurora',
@@ -164,14 +181,6 @@ enum AppSkin {
   BoxDecoration surface(ColorScheme colors, {required double radius}) {
     final borderRadius = BorderRadius.circular(radius);
     return switch (this) {
-      AppSkin.glass => BoxDecoration(
-        borderRadius: borderRadius,
-        color: Color.alphaBlend(
-          Colors.white.withValues(alpha: 0.07),
-          colors.surfaceContainer.withValues(alpha: 0.62),
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.13)),
-      ),
       AppSkin.neon => BoxDecoration(
         borderRadius: borderRadius,
         color: colors.surfaceContainer,
@@ -203,6 +212,49 @@ enum AppSkin {
           ],
         ),
         border: Border.all(color: colors.primary.withValues(alpha: 0.32)),
+      ),
+      AppSkin.sakura => BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          colors: [
+            Color.lerp(
+              colors.surfaceContainerHigh,
+              colors.primary,
+              0.16,
+            )!.withValues(alpha: 0.95),
+            Color.lerp(
+              colors.surfaceContainerHigh,
+              colors.tertiary,
+              0.08,
+            )!.withValues(alpha: 0.95),
+          ],
+        ),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.24)),
+      ),
+      AppSkin.ocean => BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color.lerp(
+              colors.surfaceContainerHigh,
+              colors.tertiary,
+              0.16,
+            )!.withValues(alpha: 0.95),
+            colors.surfaceContainer.withValues(alpha: 0.95),
+          ],
+        ),
+        border: Border.all(color: colors.tertiary.withValues(alpha: 0.26)),
+      ),
+      AppSkin.rain => BoxDecoration(
+        borderRadius: borderRadius,
+        color: Color.lerp(
+          colors.surfaceContainerHigh,
+          colors.tertiary,
+          0.05,
+        )!.withValues(alpha: 0.95),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.18)),
       ),
       AppSkin.aurora => BoxDecoration(
         borderRadius: borderRadius,

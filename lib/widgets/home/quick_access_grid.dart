@@ -186,10 +186,10 @@ class _QuickTile extends StatelessWidget {
           ],
         ),
       ),
-      AppSkin.glass => Padding(
+      AppSkin.sakura || AppSkin.ocean => Padding(
         padding: const EdgeInsets.all(7),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(17),
           child: artwork,
         ),
       ),

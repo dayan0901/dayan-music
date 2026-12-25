@@ -23,6 +23,17 @@ import 'package:audio_service/audio_service.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/utilities/media_duration.dart';
 
+/// What podcasts and books have besides what songs have.
+const _spokenKeys = [
+  'spoken',
+  'topic',
+  'bookId',
+  'bookTitle',
+  'bookSeconds',
+  'chapter',
+  'chapters',
+];
+
 Map mediaItemToMap(MediaItem mediaItem) {
   final extras = mediaItem.extras;
   return {
@@ -36,6 +47,7 @@ Map mediaItemToMap(MediaItem mediaItem) {
     'highResImage': extras?['highResImage'] ?? mediaItem.artUri.toString(),
     'lowResImage': extras?['lowResImage'],
     'isLive': extras?['isLive'] ?? false,
+    for (final key in _spokenKeys) key: ?extras?[key],
     if (mediaItem.duration case final duration?) 'duration': duration.inSeconds,
   };
 }
@@ -64,6 +76,7 @@ MediaItem mapToMediaItem(Map song) {
       'videoAuthor': song['videoAuthor'],
       'isLive': song['isLive'],
       'highResImage': song['highResImage'],
+      for (final key in _spokenKeys) key: ?song[key],
       'artWorkPath':
           (isOffline ? offlineSong['artworkPath'] : song['highResImage'])
               ?.toString() ??

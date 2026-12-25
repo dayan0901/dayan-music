@@ -1,15 +1,15 @@
 {
-  "version": "6.5",
-  "build": 2260,
-  "file": "https://dayan0901.github.io/dayan-music/app/Dayan-6.5.apk",
-  "size": 36046676,
-  "sha256": "49ca4658ce90d2728dd59e0feef70df027e656ba7a7e30aaa73621d68a9baec6",
+  "version": "6.6",
+  "build": 2270,
+  "file": "https://dayan0901.github.io/dayan-music/app/Dayan-6.6.apk",
+  "size": 36517060,
+  "sha256": "0e042208a4523cd08b21432a8c1df0a0c3901517214df641fbca65d0f61165a9",
   "notes": [
-    "The next songs follow your mood",
-    "Both friends can choose the songs and send feelings",
-    "Notifications when a friend writes",
-    "Follow artists and hear their new songs",
-    "Wake up with a song of yours",
-    "The sleep timer ends softly"
+    "Your last song waits in the bar, where you left it",
+    "Podcasts and audiobooks",
+    "New themes: Sakura, Ocean and Rain",
+    "A profile with your picture",
+    "Like and dislike in the player",
+    "A monthly recap with a guessing game"
   ]
 }

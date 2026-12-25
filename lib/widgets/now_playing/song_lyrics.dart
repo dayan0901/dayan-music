@@ -36,8 +36,13 @@ import 'package:musify/widgets/now_playing/synced_lyrics_view.dart';
 
 Color _lyricsColor(BuildContext context) {
   final colors = Theme.of(context).colorScheme;
-  // The deep accent would be a harsh red next to Nimi's soft pinks.
-  return appSkin.value == AppSkin.nimi
+  // The deep accent would be harsh next to the soft colours of these looks.
+  return const {
+        AppSkin.nimi,
+        AppSkin.sakura,
+        AppSkin.ocean,
+        AppSkin.rain,
+      }.contains(appSkin.value)
       ? Color.lerp(colors.surfaceContainerHighest, colors.primary, 0.2)!
       : colors.tertiaryContainer;
 }

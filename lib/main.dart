@@ -277,6 +277,7 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
         wasPlaying: audioHandler.audioPlayer.playing,
       );
       unawaited(listeningStatsService.flush());
+      audioHandler.rememberSession();
     }
   }
 
@@ -428,6 +429,8 @@ Future<void> initialisation() async {
       JustAudioMediaKit.ensureInitialized();
       audioHandler = MusifyAudioHandler();
     }
+
+    audioHandler.restoreSession();
 
     if (!isWeb) {
       unawaited(initializeWindowsMediaControls());

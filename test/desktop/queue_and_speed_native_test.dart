@@ -110,6 +110,51 @@ void main() {
       await waitFor(() => handler.mediaItem.value?.title == 'two');
     });
 
+    test('the last song waits in the bar and goes on where it was', () async {
+      await handler.addPlaylistToQueue(
+        [song('one', file: 'long'), song('two', file: 'long'), song('three')],
+        replace: true,
+        startIndex: 1,
+        shuffle: false,
+      );
+      await waitFor(() => handler.audioPlayer.playing);
+      await handler.seek(const Duration(seconds: 7));
+      await handler.pause();
+      final stored = Hive.box('userNoBackup').get('lastSession');
+      final place = Hive.box('userNoBackup').get('lastPosition');
+      await handler.audioPlayer.dispose();
+      await Hive.box('userNoBackup').put('lastSession', stored);
+      await Hive.box('userNoBackup').put('lastPosition', place);
+
+      // The app was closed and is opened again.
+      handler = MusifyAudioHandler();
+      expect(handler.mediaItem.value, isNull);
+      handler.restoreSession();
+      await waitFor(() => handler.mediaItem.value != null);
+      expect(handler.mediaItem.value!.title, 'two');
+      expect(handler.audioPlayer.playing, isFalse);
+      expect(handler.currentPositionData.position.inSeconds, 7);
+      expect(handler.queue.value.map((item) => item.title), [
+        'one',
+        'two',
+        'three',
+      ]);
+
+      // It can be moved before it plays.
+      await handler.seek(const Duration(seconds: 9));
+      expect(handler.currentPositionData.position.inSeconds, 9);
+      await handler.play();
+      await waitFor(
+        () =>
+            handler.audioPlayer.playing &&
+            handler.audioPlayer.position > const Duration(seconds: 9),
+      );
+      expect(handler.audioPlayer.position.inSeconds, lessThan(12));
+
+      await handler.closePlayer();
+      expect(Hive.box('userNoBackup').get('lastSession'), isNull);
+    });
+
     test('playNow starts playback from an empty queue', () async {
       await handler.playNow(song('asked', file: 'long'));
       await waitFor(() => handler.audioPlayer.playing);

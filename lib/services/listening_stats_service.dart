@@ -27,6 +27,7 @@ import 'package:musify/main.dart' show logger;
 import 'package:musify/services/data_manager.dart';
 import 'package:musify/services/local_sync/sync_security.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/spoken/spoken_word.dart';
 import 'package:musify/utilities/listening_stats_utils.dart';
 import 'package:musify/utilities/map_utils.dart';
 
@@ -179,7 +180,8 @@ class ListeningStatsService {
     if (!wrappedEnabled.value) return;
 
     final ytid = song['ytid']?.toString();
-    if (ytid == null || ytid.isEmpty) return;
+    // The recaps are about music.
+    if (ytid == null || ytid.isEmpty || isSpoken(song)) return;
 
     _sessionSong = cloneMap(song);
     _sessionSongId = ytid;

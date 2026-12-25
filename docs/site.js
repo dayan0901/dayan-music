@@ -63,3 +63,16 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
   facts.textContent = 'Free, no App Store and no account';
   document.querySelector('[data-other]').remove();
 }
+
+// Counts visits and taps on Download, without cookies and without names.
+const count = (path, title, more = {}) => {
+  const note = new URLSearchParams({p: path, t: title, ...more, rnd: Math.random().toString(36).slice(2)});
+  fetch(`https://dayan-music.goatcounter.com/count?${note}`, {mode: 'no-cors', keepalive: true, credentials: 'omit'})
+    .catch(() => {});
+};
+if (location.hostname === 'dayan0901.github.io') {
+  count('/website', 'Website');
+  for (const button of document.querySelectorAll('[data-download]')) {
+    button.addEventListener('click', () => count('download', 'Download', {e: 'true'}));
+  }
+}

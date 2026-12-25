@@ -31,8 +31,8 @@ import 'package:musify/widgets/flip_card.dart';
 import 'package:musify/widgets/now_playing/bottom_actions_row.dart';
 import 'package:musify/widgets/now_playing/now_playing_artwork.dart';
 import 'package:musify/widgets/now_playing/now_playing_controls.dart';
-import 'package:musify/widgets/now_playing/song_like_button.dart';
 import 'package:musify/widgets/now_playing/song_lyrics.dart';
+import 'package:musify/widgets/now_playing/song_opinion_buttons.dart';
 
 /// The player for a television: a big cover next to big lyrics, and one row
 /// of buttons below, as a remote control moves best in rows.
@@ -128,7 +128,7 @@ class TvPlayer extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!isLive) SongLikeButton(metadata: metadata),
+              if (!isLive) SongOpinionButtons(metadata: metadata),
             ],
           ),
           if (!isLive) const TvSeekBar(),

@@ -25,13 +25,10 @@ import 'package:musify/main.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/content_filter.dart';
 import 'package:musify/services/mood_mixes.dart';
-import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/song_assistant.dart';
+import 'package:musify/services/spoken/podcasts.dart';
 import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/services/taste_profile.dart';
-import 'package:musify/services/web/web_music.dart';
-import 'package:musify/utilities/formatter.dart';
-import 'package:musify/utilities/platform_utils.dart';
 
 /// What the assistant offers besides finding a song. Everything is worked out
 /// on the phone from the user's own listening, so nothing costs money.
@@ -126,18 +123,8 @@ String podcastTopic(String request) => request
     .trim();
 
 /// Longer spoken programmes about [topic].
-Future<List<Map<String, dynamic>>> findPodcasts(String topic) async {
-  // Audius has shows too, and a browser may not search YouTube.
-  if (isWeb) return searchAudius('$topic podcast');
-  final videos = await ytClient.search
-      .search('$topic podcast')
-      .timeout(const Duration(seconds: 15));
-  return [
-    for (final video in videos)
-      if (!video.isLive && (video.duration ?? Duration.zero).inMinutes >= 8)
-        returnSongLayout(0, video),
-  ].where((episode) => !isFilteredOut(episode)).take(12).toList();
-}
+Future<List<Map<String, dynamic>>> findPodcasts(String topic) =>
+    searchEpisodes('$topic podcast', limit: 12);
 
 /// A look back at what the user listened to.
 class ListeningSummary {

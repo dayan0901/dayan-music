@@ -134,6 +134,6 @@ void main() {
       if (skin.paletteId == albumPaletteId) continue;
       expect(findPalette(skin.paletteId), isNotNull, reason: skin.name);
     }
-    expect(AppSkin.values, hasLength(11));
+    expect(AppSkin.values, hasLength(13));
   });
 }

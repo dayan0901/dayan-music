@@ -32,21 +32,26 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/friends/friends_page.dart';
 import 'package:musify/screens/now_playing_page.dart';
+import 'package:musify/screens/recap/recap_page.dart';
 import 'package:musify/screens/welcome/welcome_page.dart';
 import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/friends/invite_links.dart';
+import 'package:musify/services/monthly_recap.dart';
 import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/support_service.dart';
+import 'package:musify/services/usage_counter.dart';
 import 'package:musify/services/web/web_player.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart'
     show closeCurrentBottomSheet;
 import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/friends/listen_banner.dart';
 import 'package:musify/widgets/home/coffee_sheet.dart';
+import 'package:musify/widgets/home/section_switch.dart';
 import 'package:musify/widgets/home/update_notice.dart';
 import 'package:musify/widgets/mini_player.dart';
 import 'package:musify/widgets/song_artwork.dart';
+import 'package:musify/widgets/tour/app_tour.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
 
 class BottomNavigationPage extends StatefulWidget {
@@ -98,8 +103,17 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
   /// until then, as the friend should see a name.
   Future<void> _welcome() async {
     if (!mounted) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused &&
+        !offlineMode.value) {
+      usageCounter.start();
+    }
     final isNew = userProfile.value == null;
     if (isNew) await showWelcome(context);
+    if (isNew && !isTv && !offlineMode.value && mounted) {
+      widget.child.goBranch(0);
+      await WidgetsBinding.instance.endOfFrame;
+      if (mounted) await showTour(context);
+    }
     _isWelcomed = true;
     if (isTv && mounted) {
       _railFocus.descendants
@@ -109,16 +123,45 @@ class _BottomNavigationPageState extends State<BottomNavigationPage>
     }
     _openChat();
     _answerInvite();
-    unawaited(_offerCoffee(isNew: isNew));
+    unawaited(_offerSomething(isNew: isNew));
   }
+
+  /// The recap of the month comes first; one thing at a time is enough.
+  Future<void> _offerSomething({bool isNew = false}) async {
+    final recap = isNew || isTv ? null : dueRecap();
+    if (recap != null &&
+        !_isRecapOffered &&
+        mounted &&
+        (ModalRoute.of(context)?.isCurrent ?? false) &&
+        listenTogether.session == null) {
+      _isRecapOffered = true;
+      await openRecap(context, recap);
+      return;
+    }
+    await _offerCoffee(isNew: isNew);
+  }
+
+  bool _isRecapOffered = false;
+  DateTime? _leftAt;
 
   /// The app often stays open for days while it plays, so starting it is not
   /// the only moment to look.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _isWelcomed) {
-      unawaited(_offerCoffee());
+    if (state == AppLifecycleState.paused) {
+      usageCounter.stop();
+      _leftAt = DateTime.now();
     }
+    if (state != AppLifecycleState.resumed) return;
+    if (!offlineMode.value) usageCounter.start();
+    // Whoever comes back later looks for songs, so music is first again.
+    final leftAt = _leftAt;
+    _leftAt = null;
+    if (leftAt != null &&
+        DateTime.now().difference(leftAt) > const Duration(minutes: 10)) {
+      homeSection.value = null;
+    }
+    if (_isWelcomed) unawaited(_offerSomething());
   }
 
   bool _isOfferingCoffee = false;
@@ -445,6 +488,18 @@ class _NavigationItem {
   final int shellIndex;
 
   /// Settings get a dot while there is a new version.
-  Widget show(IconData icon) =>
-      shellIndex == 3 ? UpdateDot(child: Icon(icon)) : Icon(icon);
+  Widget show(IconData icon) => switch (shellIndex) {
+    3 => UpdateDot(child: Icon(icon)),
+    // Only one of the two icons is there at a time, and new users are shown
+    // the one that is not selected.
+    1 when icon == this.icon => TourTarget(
+      spot: TourSpot.search,
+      child: Icon(icon),
+    ),
+    2 when icon == this.icon => TourTarget(
+      spot: TourSpot.library,
+      child: Icon(icon),
+    ),
+    _ => Icon(icon),
+  };
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -198,6 +199,15 @@ void main() {
     expect(expandSong({'y': 'https://bad', 't': 'x'}), isNull);
   });
 
+  test('only small pictures are taken from outside', () {
+    expect(readPicture(base64Encode(List.filled(500, 1))), isNull);
+    expect(readPicture('not base64 !'), isNull);
+    expect(readPicture(42), isNull);
+    final large = [0xff, 0xd8, ...List.filled(maxCardPictureBytes + 9, 1)];
+    expect(readPicture(base64Encode(large)), isNull);
+    expect(readPicture(base64Encode(large.sublist(0, 900))), hasLength(900));
+  });
+
   test('only the right key opens a message', () async {
     final a = await SecureChannel.fromSecret(List.filled(32, 1));
     final b = await SecureChannel.fromSecret(List.filled(32, 2));
@@ -370,6 +380,29 @@ void main() {
       await restarted.start();
       await waitFor(() => restarted.unread == 1, 'late message');
       expect(restarted.friends.single.messages.single.text, 'Are you there?');
+    });
+
+    test('see the picture and the new name of each other', () async {
+      final (anna, ben) = await pair();
+      final picture = Uint8List.fromList([
+        0xff, 0xd8, //
+        for (var i = 0; i < 9000; i++) i % 251,
+      ]);
+      await anna.setPicture(picture);
+      final fromAnna = ben.friends.single.id;
+      await waitFor(() => ben.friend(fromAnna)!.picture != null, 'the picture');
+      expect(ben.friend(fromAnna)!.picture, picture);
+      await waitFor(
+        () => anna.friends.single.cardTries == Friend.cardArrived,
+        'the confirmation',
+      );
+      expect(ben.unread, 0);
+
+      await anna.setName('Anna B');
+      await waitFor(() => ben.friend(fromAnna)!.name == 'Anna B', 'the name');
+      expect(ben.friend(fromAnna)!.picture, picture);
+      await anna.setPicture(null);
+      await waitFor(() => ben.friend(fromAnna)!.picture == null, 'no picture');
     });
 
     test('a removed friend can no longer write', () async {

@@ -26,10 +26,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/models/position_data.dart';
 import 'package:musify/theme/skins.dart';
-import 'package:musify/widgets/now_playing/song_like_button.dart';
+import 'package:musify/widgets/now_playing/song_opinion_buttons.dart';
 import 'package:musify/widgets/skins/nimi_decor.dart';
 import 'package:musify/widgets/skins/playing_builder.dart';
 import 'package:musify/widgets/skins/scenes.dart';
+import 'package:musify/widgets/skins/worlds.dart';
 import 'package:musify/widgets/song_artwork.dart';
 
 /// The big artwork of the player, drawn in the style of [skin].
@@ -62,15 +63,12 @@ class SkinArtwork extends StatelessWidget {
           borderRadius: BorderRadius.circular(24),
           child: cover(size, 24),
         );
-      case AppSkin.glass:
-        return Container(
-          padding: const EdgeInsets.all(12),
-          decoration: skin.surface(colors, radius: 34),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: cover(size - 24, 24),
-          ),
-        );
+      case AppSkin.sakura:
+        return BlossomCover(size: size, cover: cover(size * 0.66, 0));
+      case AppSkin.ocean:
+        return BubbleCover(size: size, cover: cover(size * 0.84, 0));
+      case AppSkin.rain:
+        return WindowCover(size: size, cover: cover(size * 0.86, size * 0.035));
       case AppSkin.neon:
         return PlayingBuilder(
           builder: (context, isPlaying) => AnimatedContainer(
@@ -168,7 +166,7 @@ class SkinArtwork extends StatelessWidget {
                       ),
                     ),
                   ),
-                  SongLikeButton(metadata: metadata),
+                  SongOpinionButtons(metadata: metadata),
                 ],
               ),
             ],

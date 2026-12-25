@@ -27,8 +27,8 @@ import 'package:musify/constants/app_constants.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/local_sync_page.dart';
+import 'package:musify/screens/profile_page.dart';
 import 'package:musify/screens/search_page.dart';
-import 'package:musify/screens/welcome/welcome_page.dart';
 import 'package:musify/services/app_update.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/common_services.dart';
@@ -42,17 +42,21 @@ import 'package:musify/services/recent_searches.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
 import 'package:musify/services/update_manager.dart';
+import 'package:musify/services/usage_counter.dart';
 import 'package:musify/services/wake_alarm.dart';
 import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/language_utils.dart';
 import 'package:musify/utilities/platform_utils.dart';
+import 'package:musify/utilities/tv.dart';
 import 'package:musify/widgets/bottom_sheet_bar.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/custom_bar.dart';
 import 'package:musify/widgets/home/update_notice.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
+import 'package:musify/widgets/now_playing/playback_speed_button.dart';
 import 'package:musify/widgets/section_header.dart';
+import 'package:musify/widgets/tour/app_tour.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -91,10 +95,11 @@ class SettingsPage extends StatelessWidget {
         if (!isWeb) const LocalSyncSettingsSection(),
         const SizedBox(height: 16),
         // The GPL asks for a visible licence notice in apps that are shared.
+        const _UsageCountSwitch(),
         CustomBar(
           context.l10n!.aboutAndLicence,
           FluentIcons.info_24_regular,
-          borderRadius: commonCustomBarRadius,
+          borderRadius: commonCustomBarRadiusLast,
           onTap: () => context.push('/settings/about'),
         ),
         const SizedBox(height: 20),
@@ -133,12 +138,19 @@ class SettingsPage extends StatelessWidget {
           icon: FluentIcons.options_24_filled,
         ),
         CustomBar(
-          context.l10n!.aboutYou,
+          context.l10n!.yourProfile,
           FluentIcons.person_24_regular,
-          description: context.l10n!.aboutYouDescription,
+          description: context.l10n!.yourProfileDescription,
           borderRadius: commonCustomBarRadiusFirst,
-          onTap: () => showWelcome(context),
+          onTap: () => openProfile(context),
         ),
+        if (!isTv && !isOffline)
+          CustomBar(
+            context.l10n!.tourAgain,
+            FluentIcons.compass_northwest_24_regular,
+            description: context.l10n!.tourAgainDescription,
+            onTap: () => _showTour(context),
+          ),
         ValueListenableBuilder<bool>(
           valueListenable: hideExplicit,
           builder: (context, isHidden, _) => CustomBar(
@@ -168,6 +180,11 @@ class SettingsPage extends StatelessWidget {
             FluentIcons.music_note_1_24_regular,
             onTap: () => _showAudioQualityPicker(context),
           ),
+        CustomBar(
+          context.l10n!.playbackSpeed,
+          FluentIcons.top_speed_24_regular,
+          onTap: () => showPlaybackSpeed(context),
+        ),
         if (isAndroidPlatform)
           CustomBar(
             context.l10n!.equalizer,
@@ -323,6 +340,13 @@ class SettingsPage extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _showTour(BuildContext context) async {
+    final navigator = Navigator.of(context, rootNavigator: true);
+    context.go('/home');
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    if (navigator.mounted) await showTour(navigator.context);
   }
 
   Widget _buildSwitch({
@@ -893,4 +917,28 @@ class SettingsPage extends StatelessWidget {
       }
     }
   }
+}
+
+class _UsageCountSwitch extends StatefulWidget {
+  const _UsageCountSwitch();
+
+  @override
+  State<_UsageCountSwitch> createState() => _UsageCountSwitchState();
+}
+
+class _UsageCountSwitchState extends State<_UsageCountSwitch> {
+  @override
+  Widget build(BuildContext context) => CustomBar(
+    context.l10n!.usageCount,
+    FluentIcons.people_community_24_regular,
+    description: context.l10n!.usageCountDescription,
+    borderRadius: commonCustomBarRadiusFirst,
+    trailing: Switch(
+      value: usageCounter.isOn,
+      onChanged: (value) async {
+        await usageCounter.setOn(isOn: value);
+        if (mounted) setState(() {});
+      },
+    ),
+  );
 }

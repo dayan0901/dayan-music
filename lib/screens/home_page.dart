@@ -29,6 +29,8 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/friends/friends_page.dart';
 import 'package:musify/screens/now_playing_page.dart';
+import 'package:musify/screens/profile_page.dart';
+import 'package:musify/screens/spoken/spoken_home.dart';
 import 'package:musify/services/common_services.dart';
 import 'package:musify/services/friends/friends_service.dart';
 import 'package:musify/services/home_cache.dart';
@@ -38,6 +40,7 @@ import 'package:musify/services/mood_guide.dart';
 import 'package:musify/services/mood_mixes.dart';
 import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/spoken/spoken_word.dart';
 import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/async_loader.dart';
@@ -51,6 +54,8 @@ import 'package:musify/widgets/home/mood_row.dart';
 import 'package:musify/widgets/home/mood_shelf.dart';
 import 'package:musify/widgets/home/new_releases_shelf.dart';
 import 'package:musify/widgets/home/quick_access_grid.dart';
+import 'package:musify/widgets/home/recap_notice.dart';
+import 'package:musify/widgets/home/section_switch.dart';
 import 'package:musify/widgets/home/update_notice.dart';
 import 'package:musify/widgets/listening_recap_card.dart';
 import 'package:musify/widgets/mini_player_bottom_space.dart';
@@ -59,6 +64,7 @@ import 'package:musify/widgets/recommended_songs_section.dart';
 import 'package:musify/widgets/section_header.dart';
 import 'package:musify/widgets/skeleton.dart';
 import 'package:musify/widgets/skins/skin_background.dart';
+import 'package:musify/widgets/tour/app_tour.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
 import 'package:musify/widgets/web/install_hint.dart';
 
@@ -207,74 +213,108 @@ class _HomePageState extends State<HomePage> {
           titleSpacing: 16,
           centerTitle: false,
           title: const JollyGreeting(),
+          bottom: offlineMode.value
+              ? null
+              : const PreferredSize(
+                  preferredSize: Size.fromHeight(52),
+                  child: TourTarget(
+                    spot: TourSpot.sections,
+                    child: SectionSwitch(),
+                  ),
+                ),
           actions: [
             ListenableBuilder(
               listenable: friendsService,
-              builder: (context, _) => IconButton(
-                tooltip: context.l10n!.friends,
-                icon: Badge(
-                  isLabelVisible: friendsService.unread > 0,
-                  label: Text('${friendsService.unread}'),
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  textColor: Theme.of(context).colorScheme.onPrimary,
-                  child: const Icon(FluentIcons.people_24_regular),
+              builder: (context, _) => TourTarget(
+                spot: TourSpot.friends,
+                child: IconButton(
+                  tooltip: context.l10n!.friends,
+                  icon: Badge(
+                    isLabelVisible: friendsService.unread > 0,
+                    label: Text('${friendsService.unread}'),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    textColor: Theme.of(context).colorScheme.onPrimary,
+                    child: const Icon(FluentIcons.people_24_regular),
+                  ),
+                  onPressed: () => openFriends(context),
                 ),
-                onPressed: () => openFriends(context),
               ),
             ),
-            const SizedBox(width: 8),
+            IconButton(
+              tooltip: context.l10n!.yourProfile,
+              padding: const EdgeInsets.all(6),
+              icon: const ProfileAvatar(),
+              onPressed: () => openProfile(context),
+            ),
+            const SizedBox(width: 6),
           ],
         ),
-        body: RefreshIndicator(
-          onRefresh: _onPullToRefresh,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: commonSingleChildScrollViewPadding,
-            child: Column(
-              children: [
-                const SizedBox(height: 4),
-                if (isWeb) const InstallHint(),
-                const AssistantBar(),
-                const UpdateNotice(),
-                const SizedBox(height: 16),
-                FutureBuilder<List>(
-                  future: _suggestedPlaylistsFuture,
-                  builder: (_, snapshot) =>
-                      QuickAccessGrid(suggestions: snapshot.data ?? const []),
-                ),
-                const SizedBox(height: 12),
-                const MoodRow(),
-                const MoodShelf(),
-                const NewReleasesShelf(),
-                _buildJumpBackIn(),
-                FutureBuilder<List<DailyMix>>(
-                  future: _dailyMixesFuture,
-                  builder: (_, snapshot) => _isWaiting(snapshot)
-                      ? const ShelfSkeleton()
-                      : DailyMixShelf(mixes: snapshot.data ?? const []),
-                ),
-                _buildSongShelf(
-                  _becauseYouPlayedFuture,
-                  icon: FluentIcons.sparkle_24_filled,
-                  title: context.l10n!.becauseYouPlayed,
-                ),
-                _buildSongShelf(
-                  _basedOnPlaylistFuture,
-                  icon: FluentIcons.text_bullet_list_24_filled,
-                  title: context.l10n!.basedOnPlaylist,
-                ),
-                _buildArtists(),
-                _buildSongShelf(
-                  _moreFromArtistFuture,
-                  icon: FluentIcons.person_24_filled,
-                  title: context.l10n!.moreFromArtist,
-                ),
-                _buildSuggestedPlaylists(playlistHeight),
-                _buildSuggestedPlaylists(playlistHeight, showOnlyLiked: true),
-                _buildCurrentMonthRecapSection(),
-                _buildRecommendedSongsSection(),
-                const MiniPlayerBottomSpace(),
-              ],
+        body: ValueListenableBuilder<SpokenKind?>(
+          valueListenable: homeSection,
+          // The songs stay loaded behind the other sections.
+          builder: (context, section, music) => Stack(
+            fit: StackFit.expand,
+            children: [
+              Offstage(
+                offstage: section != null,
+                child: TickerMode(enabled: section == null, child: music!),
+              ),
+              if (section != null)
+                SpokenHome(key: ValueKey(section), kind: section),
+            ],
+          ),
+          child: RefreshIndicator(
+            onRefresh: _onPullToRefresh,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: commonSingleChildScrollViewPadding,
+              child: Column(
+                children: [
+                  const SizedBox(height: 4),
+                  if (isWeb) const InstallHint(),
+                  const AssistantBar(),
+                  const UpdateNotice(),
+                  const RecapNotice(),
+                  const SizedBox(height: 16),
+                  FutureBuilder<List>(
+                    future: _suggestedPlaylistsFuture,
+                    builder: (_, snapshot) =>
+                        QuickAccessGrid(suggestions: snapshot.data ?? const []),
+                  ),
+                  const SizedBox(height: 12),
+                  const MoodRow(),
+                  const MoodShelf(),
+                  const NewReleasesShelf(),
+                  _buildJumpBackIn(),
+                  FutureBuilder<List<DailyMix>>(
+                    future: _dailyMixesFuture,
+                    builder: (_, snapshot) => _isWaiting(snapshot)
+                        ? const ShelfSkeleton()
+                        : DailyMixShelf(mixes: snapshot.data ?? const []),
+                  ),
+                  _buildSongShelf(
+                    _becauseYouPlayedFuture,
+                    icon: FluentIcons.sparkle_24_filled,
+                    title: context.l10n!.becauseYouPlayed,
+                  ),
+                  _buildSongShelf(
+                    _basedOnPlaylistFuture,
+                    icon: FluentIcons.text_bullet_list_24_filled,
+                    title: context.l10n!.basedOnPlaylist,
+                  ),
+                  _buildArtists(),
+                  _buildSongShelf(
+                    _moreFromArtistFuture,
+                    icon: FluentIcons.person_24_filled,
+                    title: context.l10n!.moreFromArtist,
+                  ),
+                  _buildSuggestedPlaylists(playlistHeight),
+                  _buildSuggestedPlaylists(playlistHeight, showOnlyLiked: true),
+                  _buildCurrentMonthRecapSection(),
+                  _buildRecommendedSongsSection(),
+                  const MiniPlayerBottomSpace(),
+                ],
+              ),
             ),
           ),
         ),

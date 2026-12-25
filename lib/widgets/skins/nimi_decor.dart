@@ -303,17 +303,28 @@ class DriftingHearts extends StatelessWidget {
   }
 }
 
-/// Hearts that fly up from wherever the user touches the background.
-class TouchHearts extends StatefulWidget {
-  const TouchHearts({super.key, required this.child});
+/// Draws something short, from 0 to 1, where the screen was touched.
+typedef TouchPaint = void Function(
+  Canvas canvas,
+  double value,
+  Offset origin,
+  Color color,
+  Color shine,
+);
+
+/// Lets something fly up from wherever the user taps.
+class TouchEffect extends StatefulWidget {
+  const TouchEffect({super.key, required this.paint, required this.child});
+
+  final TouchPaint paint;
 
   final Widget child;
 
   @override
-  State<TouchHearts> createState() => _TouchHeartsState();
+  State<TouchEffect> createState() => _TouchEffectState();
 }
 
-class _TouchHeartsState extends State<TouchHearts>
+class _TouchEffectState extends State<TouchEffect>
     with SingleTickerProviderStateMixin {
   static const _lifetime = Duration(milliseconds: 1300);
 
@@ -338,7 +349,7 @@ class _TouchHeartsState extends State<TouchHearts>
       onPointerDown: (event) => _touchedAt = event.localPosition,
       onPointerUp: (event) {
         final start = _touchedAt;
-        // Only for taps: hearts at every scroll would be too much.
+        // Only for taps: an effect at every scroll would be too much.
         if (start == null ||
             (event.localPosition - start).distance > 12 ||
             MediaQuery.disableAnimationsOf(context)) {
@@ -359,6 +370,7 @@ class _TouchHeartsState extends State<TouchHearts>
                   builder: (_, _) => CustomPaint(
                     painter: _controller.isAnimating
                         ? _TouchPainter(
+                            widget.paint,
                             _controller.value,
                             _origin,
                             colors.primary,
@@ -376,32 +388,49 @@ class _TouchHeartsState extends State<TouchHearts>
   }
 }
 
-class _TouchPainter extends CustomPainter {
-  const _TouchPainter(this.value, this.origin, this.color, this.shine);
+/// Hearts that fly up, for Nimi.
+void paintHeartBurst(
+  Canvas canvas,
+  double value,
+  Offset origin,
+  Color color,
+  Color shine,
+) {
+  for (var i = 0; i < 7; i++) {
+    final angle = -math.pi / 2 + (i - 3) * 0.34;
+    final reach = (54 + 22 * (i % 3)) * Curves.easeOut.transform(value);
+    final center =
+        origin +
+        Offset(math.cos(angle), math.sin(angle)) * reach +
+        Offset(math.sin(value * 6 + i) * 5, -30 * value * value);
+    canvas.drawPath(
+      heartPath(Rect.fromCircle(center: center, radius: 5 + (i % 3) * 2.5)),
+      Paint()
+        ..color = (i.isEven ? color : shine).withValues(
+          alpha: (1 - value) * 0.9,
+        ),
+    );
+  }
+}
 
+class _TouchPainter extends CustomPainter {
+  const _TouchPainter(
+    this.effect,
+    this.value,
+    this.origin,
+    this.color,
+    this.shine,
+  );
+
+  final TouchPaint effect;
   final double value;
   final Offset origin;
   final Color color;
   final Color shine;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    for (var i = 0; i < 7; i++) {
-      final angle = -math.pi / 2 + (i - 3) * 0.34;
-      final reach = (54 + 22 * (i % 3)) * Curves.easeOut.transform(value);
-      final center =
-          origin +
-          Offset(math.cos(angle), math.sin(angle)) * reach +
-          Offset(math.sin(value * 6 + i) * 5, -30 * value * value);
-      canvas.drawPath(
-        heartPath(Rect.fromCircle(center: center, radius: 5 + (i % 3) * 2.5)),
-        Paint()
-          ..color = (i.isEven ? color : shine).withValues(
-            alpha: (1 - value) * 0.9,
-          ),
-      );
-    }
-  }
+  void paint(Canvas canvas, Size size) =>
+      effect(canvas, value, origin, color, shine);
 
   @override
   bool shouldRepaint(_TouchPainter old) => old.value != value;

@@ -39,6 +39,7 @@ import 'package:musify/services/playlists_manager.dart';
 import 'package:musify/services/profile_service.dart';
 import 'package:musify/services/proxy_manager.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/spoken/archive_books.dart';
 import 'package:musify/services/taste_feedback.dart';
 import 'package:musify/services/taste_profile.dart';
 import 'package:musify/services/web/web_music.dart';
@@ -976,6 +977,7 @@ Future<String?> fetchSongStreamUrl(
       return null;
     }
     if (isAudiusSong(songId)) return audiusAddress(songId);
+    if (chapterAddress(songId) case final address?) return address;
     // The player of the browser version knows what to do with this.
     if (isWeb) return 'youtube:$songId';
     if (isLive) {

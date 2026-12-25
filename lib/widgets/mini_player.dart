@@ -479,6 +479,7 @@ class _PlayButton extends StatelessWidget {
           RepaintBoundary(
             child: StreamBuilder<PositionData>(
               stream: _positionStream,
+              initialData: audioHandler.currentPositionData,
               builder: (context, snapshot) {
                 return CustomPaint(
                   size: const Size.square(_size),

@@ -26,6 +26,7 @@ import 'package:flutter/foundation.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/services/router_service.dart';
+import 'package:musify/services/spoken/archive_books.dart';
 import 'package:musify/services/web/web_bridge.dart';
 import 'package:musify/services/web/web_music.dart';
 import 'package:musify/utilities/flutter_toast.dart';
@@ -36,7 +37,8 @@ bool isWebVideo(MediaItem? item) =>
     isWeb &&
     item != null &&
     item.extras?['isLive'] != true &&
-    !isAudiusSong(item.extras?['ytid']);
+    !isAudiusSong(item.extras?['ytid']) &&
+    !isBookChapter(item.extras?['ytid']);
 
 /// The browser waits for a touch on the video before it makes a sound.
 final webVideoBlocked = ValueNotifier<bool>(false);

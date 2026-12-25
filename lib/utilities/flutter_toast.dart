@@ -24,6 +24,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
 import 'package:musify/widgets/mini_player.dart';
 
+/// The newest message takes the place of the one before, as it answers what
+/// was tapped just now.
+ScaffoldMessengerState _messenger(BuildContext context) =>
+    ScaffoldMessenger.of(context)..removeCurrentSnackBar();
+
 void showToast(
   BuildContext context,
   String text, {
@@ -35,7 +40,7 @@ void showToast(
   final bottomMargin =
       12.0 + (isMiniPlayerVisible ? MiniPlayer.heightNow : 0.0);
 
-  ScaffoldMessenger.of(context).showSnackBar(
+  _messenger(context).showSnackBar(
     SnackBar(
       margin: EdgeInsets.fromLTRB(16, 12, 16, bottomMargin),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -68,7 +73,7 @@ void showToastWithButton(
   final bottomMargin =
       12.0 + (isMiniPlayerVisible ? MiniPlayer.heightNow : 0.0);
 
-  ScaffoldMessenger.of(context).showSnackBar(
+  _messenger(context).showSnackBar(
     SnackBar(
       margin: EdgeInsets.fromLTRB(16, 12, 16, bottomMargin),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),

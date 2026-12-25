@@ -125,7 +125,11 @@ class _ChatPageState extends State<ChatPage> {
             titleSpacing: 0,
             title: Row(
               children: [
-                FriendAvatar(name: friend.name, radius: 18),
+                FriendAvatar(
+                  name: friend.name,
+                  picture: friend.picture,
+                  radius: 18,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

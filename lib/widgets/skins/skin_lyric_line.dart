@@ -237,7 +237,9 @@ class SkinLyricLine extends StatelessWidget {
 
       // The other looks keep their lyrics calm.
       case AppSkin.dayan ||
-          AppSkin.glass ||
+          AppSkin.sakura ||
+          AppSkin.ocean ||
+          AppSkin.rain ||
           AppSkin.vinyl ||
           AppSkin.cassette ||
           AppSkin.minimal:

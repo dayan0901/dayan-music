@@ -22,6 +22,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/main.dart' show logger;
@@ -84,6 +85,7 @@ class FriendsService extends ChangeNotifier {
     final stored = _storage.read();
     _myId = stored?['myId'] is String ? stored!['myId'] as String : randomId();
     _myName = stored?['myName']?.toString() ?? '';
+    _myPicture = readPicture(stored?['myPicture']);
     final friends = stored?['friends'];
     if (friends is List) {
       _friends = friends.map(Friend.fromMap).nonNulls.toList();
@@ -125,6 +127,7 @@ class FriendsService extends ChangeNotifier {
 
   late final String _myId;
   String _myName = '';
+  Uint8List? _myPicture;
   List<Friend> _friends = const [];
   _Invite? _invite;
 
@@ -179,6 +182,60 @@ class FriendsService extends ChangeNotifier {
     final trimmed = name.trim();
     _myName = trimmed.length > 30 ? trimmed.substring(0, 30) : trimmed;
     await _save();
+    await _sendCards();
+  }
+
+  /// The small picture friends see next to the name. Null takes it away.
+  Future<void> setPicture(Uint8List? picture) async {
+    if (picture != null && picture.length > maxCardPictureBytes) return;
+    _myPicture = picture;
+    await _save();
+    await _sendCards();
+  }
+
+  /// Changes with the name and the picture.
+  String get _cardVersion => sha256
+      .convert([...utf8.encode(_myName), 0, ...?_myPicture])
+      .toString()
+      .substring(0, 12);
+
+  static const _maxCardTries = 6;
+  final Map<String, DateTime> _cardSentAt = {};
+
+  /// Tells friends the user's name and picture, until their phones have them.
+  /// A name alone was already exchanged when they became friends.
+  Future<void> _sendCards() async {
+    if (_connection == null) return;
+    final version = _cardVersion;
+    for (final friend in _friends) {
+      if (_myPicture == null && friend.cardVersion == null) continue;
+      final tries = friend.cardVersion == version ? friend.cardTries : 0;
+      final last = _cardSentAt['${friend.id}/$version'];
+      if (tries >= _maxCardTries ||
+          (last != null &&
+              DateTime.now().difference(last) < const Duration(minutes: 20))) {
+        continue;
+      }
+      _cardSentAt['${friend.id}/$version'] = DateTime.now();
+      final isSent = await _post(friend.id, {
+        'kind': 'card',
+        'version': version,
+        'name': _myName,
+        if (_myPicture != null) 'picture': base64Encode(_myPicture!),
+      });
+      if (!isSent) {
+        _cardSentAt.remove('${friend.id}/$version');
+        continue;
+      }
+      _updateFriend(
+        friend.id,
+        (friend) =>
+            friend.cardVersion == version &&
+                friend.cardTries == Friend.cardArrived
+            ? friend
+            : friend.copyWith(cardVersion: version, cardTries: tries + 1),
+      );
+    }
   }
 
   // ------------------------------------------------------------- connection
@@ -248,6 +305,7 @@ class FriendsService extends ChangeNotifier {
             _isConnected = true;
             notifyListeners();
             unawaited(_resendOldMessages());
+            unawaited(_sendCards());
           },
           onDisconnected: () {
             if (run != _run) return;
@@ -414,6 +472,7 @@ class FriendsService extends ChangeNotifier {
         secret: secret,
         // Pairing again, for example after a new phone, keeps the chat.
         messages: friend(from)?.messages ?? const [],
+        picture: friend(from)?.picture,
       ),
     ];
     // The first one to use the code gets it. For others it is worthless now.
@@ -825,6 +884,34 @@ class FriendsService extends ChangeNotifier {
             wanted.copyWith(file: wanted.file!.withoutAddress()),
           );
         }
+      case 'card':
+        final name = content['name']?.toString().trim() ?? '';
+        final version = content['version'];
+        final before = friend(friendId);
+        final picture = readPicture(content['picture']);
+        if (before != null &&
+            (before.name != name || !listEquals(before.picture, picture))) {
+          _updateFriend(
+            friendId,
+            (friend) => friend.withCard(
+              name.substring(0, name.length.clamp(0, 30)),
+              picture,
+            ),
+          );
+        }
+        if (version is String && version.length <= 20) {
+          await _post(friendId, {'kind': 'card-ok', 'version': version});
+        }
+      case 'card-ok':
+        if (content['version'] == _cardVersion) {
+          _updateFriend(
+            friendId,
+            (friend) => friend.copyWith(
+              cardVersion: _cardVersion,
+              cardTries: Friend.cardArrived,
+            ),
+          );
+        }
       case 'signal':
         final data = content['data'];
         // The relay's clock and this one may differ a little.
@@ -918,6 +1005,7 @@ class FriendsService extends ChangeNotifier {
     final value = <String, dynamic>{
       'myId': _myId,
       'myName': _myName,
+      if (_myPicture != null) 'myPicture': base64Encode(_myPicture!),
       'friends': [for (final friend in _friends) friend.toMap()],
       'invite': _invite?.toMap(),
       'used': _used?.toMap(),

@@ -141,6 +141,7 @@ ThemeData getAppTheme(ColorScheme colorScheme, AppSkin skin) {
       backgroundColor: colorScheme.secondaryContainer,
       closeIconColor: colorScheme.onSecondaryContainer,
       contentTextStyle: TextStyle(
+        fontFamily: 'Outfit',
         color: colorScheme.onSecondaryContainer,
         fontWeight: FontWeight.w500,
       ),

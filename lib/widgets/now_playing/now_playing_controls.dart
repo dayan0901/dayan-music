@@ -31,11 +31,12 @@ import 'package:musify/main.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/services/router_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/spoken/spoken_word.dart';
 import 'package:musify/theme/skins.dart';
 import 'package:musify/utilities/app_utils.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/widgets/now_playing/marquee_text_widget.dart';
-import 'package:musify/widgets/now_playing/song_like_button.dart';
+import 'package:musify/widgets/now_playing/song_opinion_buttons.dart';
 import 'package:musify/widgets/playback_icon_button.dart';
 import 'package:musify/widgets/position_slider.dart';
 import 'package:musify/widgets/tv/remote_tap.dart';
@@ -137,7 +138,7 @@ class NowPlayingControls extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    SongLikeButton(metadata: metadata),
+                    SongOpinionButtons(metadata: metadata),
                   ],
                 ),
               ),
@@ -236,6 +237,7 @@ class PlayerControlButtons extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final screenWidth = MediaQuery.sizeOf(context).width;
+    final isTalk = isSpoken(metadata.extras);
     final responsiveIconSize = screenWidth < 360 ? iconSize * 0.85 : iconSize;
     final responsiveMiniIconSize = screenWidth < 360
         ? miniIconSize * 0.85
@@ -303,13 +305,23 @@ class PlayerControlButtons extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           child: Row(
             children: <Widget>[
-              _buildShuffleButton(
-                context,
-                colorScheme,
-                miniControlSize,
-                buttonConstraints,
-                buttonPadding,
-              ),
+              if (isTalk)
+                _buildJumpButton(
+                  context,
+                  FluentIcons.skip_back_10_24_regular,
+                  const Duration(seconds: -10),
+                  context.l10n!.jumpBack,
+                  responsiveMiniIconSize * 1.25,
+                  buttonConstraints,
+                )
+              else
+                _buildShuffleButton(
+                  context,
+                  colorScheme,
+                  miniControlSize,
+                  buttonConstraints,
+                  buttonPadding,
+                ),
               SizedBox(width: buttonSpacing),
               Expanded(
                 child: Center(
@@ -326,19 +338,46 @@ class PlayerControlButtons extends StatelessWidget {
                 ),
               ),
               SizedBox(width: buttonSpacing),
-              _buildRepeatButton(
-                context,
-                colorScheme,
-                miniControlSize,
-                buttonConstraints,
-                buttonPadding,
-              ),
+              if (isTalk)
+                _buildJumpButton(
+                  context,
+                  FluentIcons.skip_forward_30_24_regular,
+                  const Duration(seconds: 30),
+                  context.l10n!.jumpForward,
+                  responsiveMiniIconSize * 1.25,
+                  buttonConstraints,
+                )
+              else
+                _buildRepeatButton(
+                  context,
+                  colorScheme,
+                  miniControlSize,
+                  buttonConstraints,
+                  buttonPadding,
+                ),
             ],
           ),
         );
       },
     );
   }
+
+  /// Moves a little in something spoken, where a sentence was missed.
+  Widget _buildJumpButton(
+    BuildContext context,
+    IconData icon,
+    Duration step,
+    String tooltip,
+    double size,
+    BoxConstraints constraints,
+  ) => IconButton(
+    icon: Icon(icon, color: Theme.of(context).colorScheme.onSurfaceVariant),
+    tooltip: tooltip,
+    iconSize: size,
+    constraints: constraints,
+    padding: EdgeInsets.zero,
+    onPressed: () => unawaited(audioHandler.jumpBy(step)),
+  );
 
   Widget _buildShuffleButton(
     BuildContext context,

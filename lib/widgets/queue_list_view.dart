@@ -29,6 +29,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
+import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/formatter.dart';
 import 'package:musify/widgets/confirmation_dialog.dart';
 import 'package:musify/widgets/no_artwork_cube.dart';
@@ -48,6 +49,9 @@ class _QueueWidgetState extends State<QueueWidget> {
   late StreamSubscription<List<Map>> _subscription;
   late StreamSubscription<MediaItem?> _mediaSubscription;
   bool _isDismissing = false;
+  bool _isDragging = false;
+  bool _isOutdated = false;
+  Timer? _dropTimer;
   bool _hasScrolledToInitial = false;
   final ScrollController _scrollController = ScrollController();
 
@@ -55,6 +59,11 @@ class _QueueWidgetState extends State<QueueWidget> {
   void initState() {
     super.initState();
     _subscription = audioHandler.queueAsMapStream.listen((queue) {
+      if (_isDragging) {
+        // Rows must not change under the finger.
+        _isOutdated = true;
+        return;
+      }
       if (mounted && !_isDismissing) {
         setState(() {
           _queue = List<Map>.from(queue);
@@ -69,7 +78,7 @@ class _QueueWidgetState extends State<QueueWidget> {
     _mediaSubscription = audioHandler.mediaItem
         .distinct((prev, next) => prev?.id == next?.id)
         .listen((_) {
-          if (mounted && !_isDismissing) setState(() {});
+          if (mounted && !_isDismissing && !_isDragging) setState(() {});
         });
   }
 
@@ -96,6 +105,7 @@ class _QueueWidgetState extends State<QueueWidget> {
 
   @override
   void dispose() {
+    _dropTimer?.cancel();
     _subscription.cancel();
     _mediaSubscription.cancel();
     _scrollController.dispose();
@@ -330,6 +340,14 @@ class _QueueWidgetState extends State<QueueWidget> {
 
   static const _rowHeight = 66.0;
 
+  void _playNext(Map song, int currentIndex) {
+    final id = song['queueEntryId']?.toString();
+    if (id == null) return;
+    unawaited(HapticFeedback.lightImpact());
+    audioHandler.reorderQueueById(id, currentIndex + 1);
+    showToast(context, context.l10n!.playsNext);
+  }
+
   Widget _buildList(
     BuildContext context,
     ColorScheme colorScheme,
@@ -339,8 +357,24 @@ class _QueueWidgetState extends State<QueueWidget> {
     return ReorderableListView.builder(
       scrollController: _scrollController,
       itemExtent: _rowHeight,
-      onReorderStart: (_) => unawaited(HapticFeedback.mediumImpact()),
-      onReorderEnd: (_) => unawaited(HapticFeedback.lightImpact()),
+      onReorderStart: (_) {
+        _dropTimer?.cancel();
+        _isDragging = true;
+        unawaited(HapticFeedback.mediumImpact());
+      },
+      onReorderEnd: (_) {
+        unawaited(HapticFeedback.lightImpact());
+        // The row still glides to its place before the queue changes.
+        _dropTimer = Timer(const Duration(milliseconds: 400), () {
+          _isDragging = false;
+          if (!mounted || !_isOutdated) return;
+          _isOutdated = false;
+          setState(() => _queue = List.of(audioHandler.queueAsMaps));
+        });
+      },
+      // Follows the finger to the edge without racing away.
+      autoScrollerVelocityScalar: 34,
+      scrollCacheExtent: const ScrollCacheExtent.pixels(_rowHeight * 6),
       buildDefaultDragHandles: false,
       padding: const EdgeInsets.only(top: 4, bottom: 24, left: 8, right: 8),
       itemCount: _queue.length,
@@ -388,6 +422,9 @@ class _QueueWidgetState extends State<QueueWidget> {
         final queueEntryId = _queueEntryKey(song, index);
         return QueueTile(
           key: ValueKey(queueEntryId),
+          onPlayNext: index > currentIndex + 1
+              ? () => _playNext(song, currentIndex)
+              : null,
           song: song,
           index: index,
           queueEntryId: queueEntryId,
@@ -432,7 +469,11 @@ class QueueTile extends StatelessWidget {
     required this.onTap,
     required this.onDismissed,
     this.confirmDismiss,
+    this.onPlayNext,
   });
+
+  /// Swiping to the right moves the song up. Null when it is there already.
+  final VoidCallback? onPlayNext;
 
   final Map song;
   final int index;
@@ -451,13 +492,32 @@ class QueueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Holding a row picks it up as well, so nobody has to aim at the handle.
+    return ReorderableDelayedDragStartListener(
+      index: index,
+      child: RepaintBoundary(child: _buildRow(context)),
+    );
+  }
+
+  Widget _buildRow(BuildContext context) {
     return Dismissible(
       key: ValueKey(queueEntryId),
-      confirmDismiss: confirmDismiss,
+      direction: onPlayNext == null
+          ? DismissDirection.endToStart
+          : DismissDirection.horizontal,
+      dismissThresholds: const {DismissDirection.startToEnd: 0.22},
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          onPlayNext?.call();
+          return false;
+        }
+        return await confirmDismiss?.call(direction) ?? true;
+      },
       onDismissed: (_) => onDismissed(),
       background: _DismissBackground(
         alignment: Alignment.centerLeft,
         colorScheme: colorScheme,
+        isPlayNext: true,
       ),
       secondaryBackground: _DismissBackground(
         alignment: Alignment.centerRight,
@@ -664,8 +724,10 @@ class _DismissBackground extends StatelessWidget {
   const _DismissBackground({
     required this.alignment,
     required this.colorScheme,
+    this.isPlayNext = false,
   });
 
+  final bool isPlayNext;
   final Alignment alignment;
   final ColorScheme colorScheme;
 
@@ -675,12 +737,18 @@ class _DismissBackground extends StatelessWidget {
       alignment: alignment,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
-        color: colorScheme.errorContainer,
-        borderRadius: BorderRadius.circular(14),
+        color: isPlayNext
+            ? colorScheme.primaryContainer
+            : colorScheme.errorContainer,
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Icon(
-        FluentIcons.delete_24_regular,
-        color: colorScheme.onErrorContainer,
+        isPlayNext
+            ? FluentIcons.arrow_up_24_filled
+            : FluentIcons.delete_24_regular,
+        color: isPlayNext
+            ? colorScheme.onPrimaryContainer
+            : colorScheme.onErrorContainer,
         size: 22,
       ),
     );

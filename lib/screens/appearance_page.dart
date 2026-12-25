@@ -84,6 +84,12 @@ class AppearancePage extends StatelessWidget {
                 minTileWidth: 100,
                 aspectRatio: 0.92,
                 children: [
+                  _Choice(
+                    label: l10n.albumColours,
+                    isSelected: paletteId.value == albumPaletteId,
+                    onTap: () => selectPalette(albumPaletteId),
+                    child: const _AlbumPreview(),
+                  ),
                   for (final palette in appPalettes)
                     _Choice(
                       label: palette.name,
@@ -91,12 +97,6 @@ class AppearancePage extends StatelessWidget {
                       onTap: () => selectPalette(palette.id),
                       child: PalettePreview(palette: palette),
                     ),
-                  _Choice(
-                    label: l10n.albumColours,
-                    isSelected: paletteId.value == albumPaletteId,
-                    onTap: () => selectPalette(albumPaletteId),
-                    child: const _AlbumPreview(),
-                  ),
                   _Choice(
                     label: l10n.makeYourOwn,
                     isSelected: paletteId.value == customPaletteId,
@@ -125,7 +125,9 @@ class AppearancePage extends StatelessWidget {
     final l10n = context.l10n!;
     return switch (skin) {
       AppSkin.dayan => l10n.skinDayan,
-      AppSkin.glass => l10n.skinGlass,
+      AppSkin.sakura => l10n.skinSakura,
+      AppSkin.ocean => l10n.skinOcean,
+      AppSkin.rain => l10n.skinRain,
       AppSkin.vinyl => l10n.skinVinyl,
       AppSkin.neon => l10n.skinNeon,
       AppSkin.cassette => l10n.skinCassette,

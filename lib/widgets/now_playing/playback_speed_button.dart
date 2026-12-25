@@ -36,6 +36,13 @@ String formatPlaybackSpeed(double speed) {
   return '$text×';
 }
 
+Future<void> showPlaybackSpeed(BuildContext context) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => const PlaybackSpeedSheet(),
+    );
+
 /// Shows the current speed and opens the speed picker.
 class PlaybackSpeedButton extends StatelessWidget {
   const PlaybackSpeedButton({super.key});
@@ -63,11 +70,7 @@ class PlaybackSpeedButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            onPressed: () => showModalBottomSheet<void>(
-              context: context,
-              showDragHandle: true,
-              builder: (_) => const PlaybackSpeedSheet(),
-            ),
+            onPressed: () => showPlaybackSpeed(context),
             child: Text(
               formatPlaybackSpeed(speed),
               style: const TextStyle(fontWeight: FontWeight.w700),

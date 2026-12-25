@@ -23,6 +23,8 @@ flowchart LR
 | Player and queue | `lib/services/audio_service.dart` |
 | Downloads, recommendations | `lib/services/common_services.dart` |
 | Taste, moods, mixes | `taste_profile.dart`, `mood_mixes.dart` in `lib/services/` |
+| Podcasts and audiobooks | `lib/services/spoken/`, `lib/screens/spoken/` |
+| The last session, recap, counter | `last_session.dart`, `monthly_recap.dart`, `usage_counter.dart` in `lib/services/` |
 | Friends | `lib/services/friends/` |
 | Themes and palettes | `lib/theme/`, `lib/widgets/skins/` |
 | Android features | `lib/services/native_bridge.dart`, `android/app/src/main/kotlin/` |
@@ -95,6 +97,24 @@ All of this happens on the phone.
 liked. Songs related to the good ones rise, songs related to skipped ones fall
 out, and now and then one from elsewhere is a taster. The next song is worked out
 twice in advance, for the case that this one is heard and that it is skipped.
+
+Podcasts and audiobooks have a taste of their own (`SpokenTaste`): how much of a
+show was really heard, what was saved or turned down, topics and words of titles.
+It never mixes with the taste in music.
+
+## Podcasts and audiobooks
+
+Podcasts are searched like songs and kept only when they are long enough. The
+browser version cannot search YouTube and brings a list (`tool/web/make_podcasts.py`). Books
+are LibriVox recordings, listed by the Internet Archive; every chapter is an item
+in the normal queue, with the id `archive-<book>/<file>`. The player notes the
+place in each of them, so a book goes on in the right chapter.
+
+## Counting users
+
+`usage_counter.dart` sends three kinds of notes to GoatCounter: new, today and
+now. The phone remembers which ones it has sent, so nobody has to be recognised
+on the other side.
 
 ## Storage
 

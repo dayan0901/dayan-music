@@ -26,15 +26,18 @@ import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/alarm_page.dart';
 import 'package:musify/services/common_services.dart';
+import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/playlist_download_service.dart';
 import 'package:musify/services/settings_manager.dart';
+import 'package:musify/services/spoken/archive_books.dart';
+import 'package:musify/services/spoken/spoken_word.dart';
 import 'package:musify/services/wake_alarm.dart';
-import 'package:musify/utilities/flutter_bottom_sheet.dart';
 import 'package:musify/utilities/flutter_toast.dart';
 import 'package:musify/utilities/mediaitem.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/playlist_dialogs.dart';
-import 'package:musify/widgets/queue_list_view.dart';
+import 'package:musify/widgets/now_playing/playback_speed_button.dart';
+import 'package:musify/widgets/now_playing/up_next_button.dart';
 
 class BottomActionsRow extends StatefulWidget {
   const BottomActionsRow({
@@ -156,7 +159,8 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
         final queue = snapshot.data ?? [];
 
         final actions = <Widget>[
-          if (!isRadioStation && !isWeb)
+          // The files of books have no place among the songs of the phone.
+          if (!isRadioStation && !isWeb && !isBookChapter(audioId))
             _buildActionButton(
               context: context,
               icon: FluentIcons.cloud_arrow_down_24_regular,
@@ -174,7 +178,9 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
               tooltip: l10n.makeOffline,
             ),
           _buildSleepTimerButton(context, colorScheme, responsiveIconSize),
-          if (!offlineMode.value && !isRadioStation)
+          if (!offlineMode.value &&
+              !isRadioStation &&
+              !isSpoken(widget.metadata.extras))
             _buildSimpleActionButton(
               context: context,
               icon: FluentIcons.album_add_24_regular,
@@ -186,20 +192,22 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
               ),
               tooltip: l10n.addToPlaylist,
             ),
-          if (queue.isNotEmpty && !isRadioStation && !widget.isLargeScreen)
-            _buildSimpleActionButton(
-              context: context,
-              icon: FluentIcons.apps_list_24_filled,
-              colorScheme: colorScheme,
-              size: responsiveIconSize,
-              onPressed: () => showCustomBottomSheet(
-                context,
-                const QueueWidget(isBottomSheet: true),
-              ),
-              tooltip: l10n.queue,
+          // Few change the speed of music, so it only shows when it is on.
+          if (!isRadioStation)
+            ListenableBuilder(
+              listenable: Listenable.merge([listenTogether, playbackSpeed]),
+              builder: (_, _) =>
+                  // Two phones only stay together at the same speed.
+                  listenTogether.isActive ||
+                      (!isSpoken(widget.metadata.extras) &&
+                          playbackSpeed.value == 1)
+                  ? const SizedBox.shrink()
+                  : const PlaybackSpeedButton(),
             ),
           if (!offlineMode.value) ...[
-            if (!isRadioStation && widget.showLyricsButton)
+            if (!isRadioStation &&
+                widget.showLyricsButton &&
+                !isSpoken(widget.metadata.extras))
               _buildSimpleActionButton(
                 context: context,
                 icon: FluentIcons.text_quote_24_regular,
@@ -249,11 +257,22 @@ class _BottomActionsRowState extends State<BottomActionsRow> {
           ],
         ];
 
+        final hasQueue =
+            queue.isNotEmpty && !isRadioStation && !widget.isLargeScreen;
         return Padding(
-          padding: const EdgeInsets.all(8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: actions,
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: actions,
+              ),
+              if (hasQueue) ...[
+                const SizedBox(height: 6),
+                UpNextButton(queue: queue),
+              ],
+            ],
           ),
         );
       },

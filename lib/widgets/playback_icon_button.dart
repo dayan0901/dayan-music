@@ -27,6 +27,7 @@ import 'package:musify/main.dart';
 import 'package:musify/services/appearance_service.dart';
 import 'package:musify/theme/skins.dart';
 import 'package:musify/widgets/skins/nimi_decor.dart';
+import 'package:musify/widgets/skins/worlds.dart';
 
 Widget buildPlaybackIconButton(
   double iconSize,
@@ -88,6 +89,7 @@ Widget buildPlaybackIconButton(
 
       final skin = appSkin.value;
       final isKey = skin == AppSkin.cassette;
+      final isFlower = skin == AppSkin.sakura;
 
       final button = RawMaterialButton(
         elevation: 0,
@@ -100,11 +102,13 @@ Widget buildPlaybackIconButton(
         },
         splashColor: Colors.transparent,
         // The key is too low for the padding of a round button.
-        padding: isKey || skin == AppSkin.nimi
+        padding: isKey || isFlower || skin == AppSkin.nimi
             ? EdgeInsets.zero
             : padding ?? EdgeInsets.all(iconSize * 0.35),
         shape: skin == AppSkin.nimi
             ? const HeartBorder()
+            : isFlower
+            ? const BlossomBorder()
             : isKey
             ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))
             : CircleBorder(
@@ -113,13 +117,21 @@ Widget buildPlaybackIconButton(
                     : BorderSide.none,
               ),
         constraints: BoxConstraints.tightFor(
-          width: iconSize * (isKey || skin == AppSkin.nimi ? 2.5 : 2),
+          width:
+              iconSize *
+              (isKey || skin == AppSkin.nimi
+                  ? 2.5
+                  : isFlower
+                  ? 2.45
+                  : 2),
           height:
               iconSize *
               (isKey
                   ? 1.7
                   : skin == AppSkin.nimi
                   ? 2.25
+                  : isFlower
+                  ? 2.45
                   : 2),
         ),
         materialTapTargetSize: MaterialTapTargetSize.padded,

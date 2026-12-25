@@ -19,8 +19,11 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:musify/services/friends/friend_files.dart';
+import 'package:musify/services/spoken/archive_books.dart';
 import 'package:musify/utilities/formatter.dart';
 
 enum MessageKind { text, song, playlist, photo, voice }
@@ -122,6 +125,7 @@ Map<String, dynamic> compactSong(Map song) => {
   't': song['title'],
   'a': song['artist'],
   if (song['duration'] is int) 'd': song['duration'],
+  if (song['spoken'] is String) 's': song['spoken'],
 };
 
 final _videoId = RegExp(r'^[\w-]{11}$');
@@ -130,12 +134,28 @@ final _videoId = RegExp(r'^[\w-]{11}$');
 /// a YouTube song, as this comes from outside.
 Map<String, dynamic>? expandSong(Map compact) {
   final id = compact['y']?.toString() ?? '';
-  if (!_videoId.hasMatch(id)) return null;
+  final isChapter = isBookChapter(id);
+  if (!isChapter && !_videoId.hasMatch(id)) return null;
   String text(String key) {
     final value = compact[key]?.toString() ?? '';
     return value.length > 200 ? value.substring(0, 200) : value;
   }
 
+  if (isChapter) {
+    final cover = bookCover(id);
+    return {
+      'id': 0,
+      'ytid': id,
+      'title': text('t'),
+      'artist': text('a'),
+      'image': cover,
+      'lowResImage': cover,
+      'highResImage': cover,
+      if (compact['d'] is int) 'duration': compact['d'],
+      'isLive': false,
+      'spoken': 'book',
+    };
+  }
   final images = coversOf(id);
   return {
     'id': 0,
@@ -147,6 +167,8 @@ Map<String, dynamic>? expandSong(Map compact) {
     'highResImage': '$images/maxresdefault.jpg',
     if (compact['d'] is int) 'duration': compact['d'],
     'isLive': false,
+    if (compact['s'] == 'podcast' || compact['s'] == 'book')
+      'spoken': compact['s'],
   };
 }
 
@@ -159,6 +181,9 @@ class Friend {
     required this.secret,
     this.messages = const [],
     this.unread = 0,
+    this.picture,
+    this.cardVersion,
+    this.cardTries = 0,
   });
 
   static Friend? fromMap(dynamic map) {
@@ -174,6 +199,9 @@ class Friend {
           ? messages.map(ChatMessage.fromMap).nonNulls.toList()
           : const [],
       unread: map['unread'] is int ? map['unread'] as int : 0,
+      picture: readPicture(map['picture']),
+      cardVersion: map['cardVersion'] as String?,
+      cardTries: map['cardTries'] is int ? map['cardTries'] as int : 0,
     );
   }
 
@@ -187,12 +215,40 @@ class Friend {
   final List<ChatMessage> messages;
   final int unread;
 
-  Friend copyWith({List<ChatMessage>? messages, int? unread}) => Friend(
+  /// The small picture the friend chose for themselves.
+  final Uint8List? picture;
+
+  /// Which name and picture of the user this friend was told, and how often
+  /// it was tried. [cardArrived] once their phone has them.
+  final String? cardVersion;
+  final int cardTries;
+  static const cardArrived = 99;
+
+  Friend copyWith({
+    List<ChatMessage>? messages,
+    int? unread,
+    String? cardVersion,
+    int? cardTries,
+  }) => Friend(
     id: id,
     name: name,
     secret: secret,
     messages: messages ?? this.messages,
     unread: unread ?? this.unread,
+    picture: picture,
+    cardVersion: cardVersion ?? this.cardVersion,
+    cardTries: cardTries ?? this.cardTries,
+  );
+
+  Friend withCard(String name, Uint8List? picture) => Friend(
+    id: id,
+    name: name.isEmpty ? this.name : name,
+    secret: secret,
+    messages: messages,
+    unread: unread,
+    picture: picture,
+    cardVersion: cardVersion,
+    cardTries: cardTries,
   );
 
   Map<String, dynamic> toMap() => {
@@ -201,5 +257,28 @@ class Friend {
     'secret': secret,
     'messages': [for (final message in messages) message.toMap()],
     'unread': unread,
+    if (picture != null) 'picture': base64Encode(picture!),
+    if (cardVersion != null) 'cardVersion': cardVersion,
+    if (cardTries > 0) 'cardTries': cardTries,
   };
+}
+
+/// Largest small picture that is sent to friends or accepted from them.
+const maxCardPictureBytes = 24 * 1024;
+
+/// A small JPEG or PNG picture from outside, or null for anything else.
+Uint8List? readPicture(dynamic text) {
+  if (text is! String || text.length > maxCardPictureBytes * 4 ~/ 3 + 4) {
+    return null;
+  }
+  try {
+    final bytes = base64Decode(text);
+    final isPicture =
+        bytes.length > 100 &&
+        ((bytes[0] == 0xff && bytes[1] == 0xd8) ||
+            (bytes[0] == 0x89 && bytes[1] == 0x50));
+    return isPicture ? bytes : null;
+  } on FormatException {
+    return null;
+  }
 }

@@ -25,6 +25,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:musify/theme/palettes.dart';
 import 'package:musify/theme/skins.dart';
 import 'package:musify/widgets/skins/nimi_decor.dart';
+import 'package:musify/widgets/skins/worlds.dart';
 
 /// A tiny drawing of the player in the given look and colours.
 class SkinPreview extends StatelessWidget {
@@ -80,21 +81,101 @@ class _SkinPreviewPainter extends CustomPainter {
     switch (skin) {
       case AppSkin.dayan:
         canvas.drawRRect(round(art, 10), cover);
-      case AppSkin.glass:
-        glow(Offset.zero, palette.accent);
-        glow(Offset(w, h * 0.8), palette.highlight);
+      case AppSkin.sakura:
+        glow(Offset(w, 0), palette.accent);
+        for (final (x, y, r) in [
+          (0.96, 0.05, 0.1),
+          (0.78, 0.04, 0.07),
+          (0.93, 0.19, 0.06),
+          (0.62, 0.08, 0.05),
+        ]) {
+          paintBlossom(
+            canvas,
+            Offset(w * x, h * y),
+            w * r,
+            palette.accent.withValues(alpha: 0.75),
+            const Color(0xFFFFE7A3),
+            turn: x * 9,
+          );
+        }
+        paintBlossom(
+          canvas,
+          art.center,
+          art.width * 0.58,
+          palette.accent,
+          palette.accent,
+        );
+        paintBlossom(
+          canvas,
+          art.center,
+          art.width * 0.54,
+          Color.lerp(palette.accent, Colors.white, 0.4)!,
+          palette.accent,
+          turn: math.pi / 5,
+        );
+        canvas.drawCircle(art.center, art.width * 0.31, cover);
+      case AppSkin.ocean:
+        canvas.drawRect(
+          bounds,
+          Paint()
+            ..shader = LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.lerp(palette.background, palette.highlight, 0.45)!,
+                palette.background,
+              ],
+            ).createShader(bounds),
+        );
+        canvas.drawCircle(art.center, art.width * 0.44, cover);
+        paintBubble(
+          canvas,
+          art.center,
+          art.width * 0.5,
+          palette.highlight,
+          0.9,
+        );
+        for (final (x, y, r) in [
+          (0.12, 0.3, 4.0),
+          (0.2, 0.56, 6.0),
+          (0.88, 0.16, 5.0),
+          (0.84, 0.62, 3.5),
+          (0.08, 0.78, 3.0),
+        ]) {
+          paintBubble(canvas, Offset(w * x, h * y), r, palette.highlight, 0.9);
+        }
+      case AppSkin.rain:
+        glow(art.center, palette.accent);
+        final drops = math.Random(4);
+        for (var i = 0; i < 26; i++) {
+          final x = drops.nextDouble() * w;
+          final y = drops.nextDouble() * h * 0.8;
+          canvas.drawLine(
+            Offset(x, y),
+            Offset(x - 1, y + 9),
+            Paint()..color = palette.highlight.withValues(alpha: 0.4),
+          );
+        }
         canvas
           ..drawRRect(
-            round(art.inflate(6), 16),
-            Paint()..color = Colors.white.withValues(alpha: 0.16),
+            round(art.inflate(4), 8),
+            Paint()..color = const Color(0xFF91674A),
           )
+          ..drawRRect(round(art, 5), cover)
           ..drawRRect(
-            round(art.inflate(6), 16),
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..color = Colors.white38,
-          )
-          ..drawRRect(round(art, 11), cover);
+            round(
+              Rect.fromLTWH(art.left - 9, art.bottom, art.width + 18, 7),
+              3,
+            ),
+            Paint()..color = const Color(0xFF6B4A35),
+          );
+        paintCat(
+          canvas,
+          Offset(art.right - art.width * 0.2, art.bottom + 1),
+          art.height * 0.34,
+          const Color(0xFF05070D),
+          palette.accent,
+        );
       case AppSkin.vinyl:
         final radius = art.width / 2;
         canvas
@@ -418,6 +499,11 @@ class _SkinPreviewPainter extends CustomPainter {
           ),
           accent,
         );
+      case AppSkin.sakura:
+        canvas.drawPath(
+          const BlossomBorder().getOuterPath(buttonRect.inflate(r * 0.2)),
+          accent,
+        );
       case AppSkin.nimi:
         canvas.drawPath(heartPath(buttonRect.inflate(r * 0.3)), accent);
       case AppSkin.pop:
@@ -428,7 +514,8 @@ class _SkinPreviewPainter extends CustomPainter {
           )
           ..drawRRect(round(buttonRect, 6), accent);
       case AppSkin.dayan ||
-          AppSkin.glass ||
+          AppSkin.ocean ||
+          AppSkin.rain ||
           AppSkin.vinyl ||
           AppSkin.aurora ||
           AppSkin.dusk ||

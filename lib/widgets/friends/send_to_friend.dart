@@ -67,7 +67,7 @@ Future<void> _pickFriend(
           const SizedBox(height: 8),
           for (final friend in friendsService.friends)
             ListTile(
-              leading: FriendAvatar(name: friend.name),
+              leading: FriendAvatar(name: friend.name, picture: friend.picture),
               title: Text(friend.name),
               trailing: const Icon(FluentIcons.send_24_regular),
               onTap: () => Navigator.pop(context, friend),

@@ -24,6 +24,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce/hive_ce.dart';
 import 'package:musify/services/friends/friends_service.dart';
+import 'package:musify/services/native_bridge.dart';
 
 enum Gender { boy, girl }
 
@@ -60,6 +61,8 @@ class Profile {
 }
 
 const _profileKey = 'profile';
+const _pictureKey = 'profilePicture';
+const _sharesPictureKey = 'friendsSeePicture';
 const _hideExplicitKey = 'hideExplicit';
 
 Box? get _settings => Hive.isBoxOpen('settings') ? Hive.box('settings') : null;
@@ -77,6 +80,76 @@ bool _readHideExplicit() {
   final stored = _settings?.get(_hideExplicitKey);
   if (stored is bool) return stored;
   return userProfile.value?.isMinor(DateTime.now()) ?? false;
+}
+
+Uint8List? _readPicture() {
+  final stored = _settings?.get(_pictureKey);
+  return stored is Uint8List && stored.isNotEmpty
+      ? stored
+      : stored is List && stored.isNotEmpty
+      ? Uint8List.fromList(stored.cast<int>())
+      : null;
+}
+
+/// The picture the user chose for themselves. It stays on this phone; friends
+/// get a small copy, unless [friendsSeePicture] is off.
+final profilePicture = ValueNotifier<Uint8List?>(_readPicture());
+
+final friendsSeePicture = ValueNotifier<bool>(
+  _settings?.get(_sharesPictureKey) != false,
+);
+
+const _pictureSide = 400;
+const _smallPictureSide = 112;
+
+/// Takes over a picture file. Returns false when it cannot be read.
+Future<bool> setProfilePicture(Uint8List? file) async {
+  if (file == null) {
+    profilePicture.value = null;
+    await _settings?.delete(_pictureKey);
+    await friendsService.setPicture(null);
+    return true;
+  }
+  final picture = await NativeBridge.shrinkPhoto(file, maxSide: _pictureSide);
+  if (picture == null) return false;
+  profilePicture.value = picture.bytes;
+  await _settings?.put(_pictureKey, picture.bytes);
+  await _sharePicture();
+  return true;
+}
+
+Future<void> _sharePicture() async {
+  final picture = profilePicture.value;
+  if (picture == null || !friendsSeePicture.value) {
+    await friendsService.setPicture(null);
+    return;
+  }
+  final small = await NativeBridge.shrinkPhoto(
+    picture,
+    maxSide: _smallPictureSide,
+  );
+  if (small != null) await friendsService.setPicture(small.bytes);
+}
+
+Future<void> setFriendsSeePicture({required bool isOn}) async {
+  friendsSeePicture.value = isOn;
+  await _settings?.put(_sharesPictureKey, isOn);
+  await _sharePicture();
+}
+
+/// Changes the name everywhere.
+Future<void> renameProfile(String name) async {
+  final trimmed = name.trim();
+  if (trimmed.isEmpty) return;
+  final old = userProfile.value ?? const Profile();
+  final profile = Profile(
+    name: trimmed,
+    birthYear: old.birthYear,
+    gender: old.gender,
+  );
+  userProfile.value = profile;
+  await _settings?.put(_profileKey, profile.toMap());
+  await friendsService.setName(trimmed);
 }
 
 Future<void> saveProfile(Profile profile) async {
@@ -97,4 +170,6 @@ void setHideExplicit({required bool isHidden}) {
 void reloadProfile() {
   userProfile.value = Profile.fromMap(_settings?.get(_profileKey));
   hideExplicit.value = _readHideExplicit();
+  profilePicture.value = _readPicture();
+  friendsSeePicture.value = _settings?.get(_sharesPictureKey) != false;
 }

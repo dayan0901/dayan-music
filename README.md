@@ -16,22 +16,24 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-Dayan is a music app for Android phones and TVs, and for iPhones in the browser, with eleven complete themes, live lyrics, an
+Dayan is a music app for Android phones and TVs, and for iPhones in the browser, with thirteen complete themes, live lyrics, an
 interactive assistant, recommendations from your own taste, and listening
-together with a friend. No account and no tracking, and Dayan adds no ads.
+together with a friend. No account, and Dayan adds no ads.
 
 It is based on [Musify](https://github.com/gokadzev/Musify) by Valeri Gokadze
 and extends it with its own playback engine, design and features.
 
 ## Screenshots
 
-| Home | Player | Friends | Glass |
+| Home | Player | Friends | Sakura |
 |:---:|:---:|:---:|:---:|
-| ![Home screen](docs/images/home.webp) | ![Player](docs/images/player.webp) | ![Chat with a friend](docs/images/friends.webp) | ![Glass theme](docs/images/glass.webp) |
+| ![Home screen](docs/images/home.webp) | ![Player](docs/images/player.webp) | ![Chat with a friend](docs/images/friends.webp) | ![Sakura theme](docs/images/sakura.webp) |
 | **Neon** | **Vinyl** | **Cassette** | **Nimi** |
 | ![Neon theme](docs/images/neon.webp) | ![Vinyl theme](docs/images/vinyl.webp) | ![Cassette theme](docs/images/cassette.webp) | ![Nimi theme](docs/images/nimi.webp) |
 | **Aurora** | **Dusk** | **Galaxy** | **Pop** |
 | ![Aurora theme](docs/images/aurora.webp) | ![Dusk theme](docs/images/dusk.webp) | ![Galaxy theme](docs/images/galaxy.webp) | ![Pop theme](docs/images/pop.webp) |
+| **Ocean** | **Rain** | | |
+| ![Ocean theme](docs/images/ocean.webp) | ![Rain theme](docs/images/rain.webp) | | |
 
 <sub>Covers in the screenshots are samples.</sub>
 
@@ -40,6 +42,8 @@ and extends it with its own playback engine, design and features.
 **Listen**
 - Search and play, with sound quality that follows your connection
 - Offline downloads that continue after the connection drops
+- Podcasts and free audiobooks that go on where you stopped
+- The last song waits in the bar when you come back
 - Swipe to queue, playback speed, smooth fades, skip silence, volume levelling
 - Sleep timer that ends softly with the song, wake up with a song of yours
 - Home screen widget
@@ -51,11 +55,12 @@ and extends it with its own playback engine, design and features.
 - Ask Dayan: find a song from half a line, create a mix or playlist, discover
   artists and podcasts, or look back at your listening. It works on the phone,
   without a paid service.
-- "Not for me" to teach it what you do not like
+- Like and dislike in the player teach it what you want
+- A recap every month, with a small guessing game
 
 **Make it yours**
-- Eleven themes that change shapes, fonts and the whole player, not only colours
-- Fifteen palettes, your own colour, or colours from the current cover
+- Thirteen themes that change shapes, fonts and the whole player, not only colours
+- Seventeen palettes, your own colour, or colours from the current cover
 - Live lyrics, playlist editor, shareable lyric cards
 
 **Together**

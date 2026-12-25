@@ -25,7 +25,6 @@ import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/main.dart';
-import 'package:musify/services/friends/friends_app.dart';
 import 'package:musify/services/web/web_player.dart';
 import 'package:musify/utilities/platform_utils.dart';
 import 'package:musify/utilities/tv.dart';
@@ -35,7 +34,6 @@ import 'package:musify/widgets/friends/listen_banner.dart';
 import 'package:musify/widgets/now_playing/bottom_actions_row.dart';
 import 'package:musify/widgets/now_playing/now_playing_artwork.dart';
 import 'package:musify/widgets/now_playing/now_playing_controls.dart';
-import 'package:musify/widgets/now_playing/playback_speed_button.dart';
 import 'package:musify/widgets/now_playing/song_lyrics.dart';
 import 'package:musify/widgets/now_playing/synced_lyrics_view.dart';
 import 'package:musify/widgets/queue_list_view.dart';
@@ -110,11 +108,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
               final metadata = snapshot.data!;
               return Column(
                 children: [
-                  _buildAppBar(
-                    context,
-                    colorScheme,
-                    isLive: metadata.extras?['isLive'] == true,
-                  ),
+                  _buildAppBar(context, colorScheme),
                   // In the browser the video needs this room.
                   if (!isWeb)
                     const Padding(
@@ -153,11 +147,7 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
     );
   }
 
-  Widget _buildAppBar(
-    BuildContext context,
-    ColorScheme colorScheme, {
-    required bool isLive,
-  }) {
+  Widget _buildAppBar(BuildContext context, ColorScheme colorScheme) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: Stack(
@@ -173,15 +163,6 @@ class _NowPlayingPageState extends State<NowPlayingPage> {
                 color: colorScheme.onSurface,
                 onPressed: () => Navigator.pop(context),
               ),
-              const Spacer(),
-              // Two phones only stay together at the same speed.
-              if (!isLive)
-                ListenableBuilder(
-                  listenable: listenTogether,
-                  builder: (_, _) => listenTogether.isActive
-                      ? const SizedBox.shrink()
-                      : const PlaybackSpeedButton(),
-                ),
             ],
           ),
         ],

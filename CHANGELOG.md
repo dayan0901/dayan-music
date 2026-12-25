@@ -2,6 +2,23 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.6 (10.20.0)
+- Open the app again and the last song waits in the bar, where you left it, with
+  its queue
+- Podcasts and audiobooks have their own place on Home, with recommendations of
+  their own. The app always opens with music. The books are free recordings of
+  LibriVox, kept by the Internet Archive
+- Podcasts and books go on where you stopped, with jumps of 10 and 30 seconds
+- Like and dislike in the player, and both say what they do
+- A profile with a name and a picture, which your friends can see if you like
+- A short tour for new users, with Skip at the top; also in Settings
+- On the first days of a month, a recap of the last one: guess, then see
+- Three new animated themes: Sakura, Ocean and Rain. Glass is gone
+- The queue opens from its own button, and songs move smoothly in it
+- Playback speed moved to Settings; podcasts keep it in the player
+- The app counts how many people use it, without names or a number that
+  recognises you. See the privacy page; it can be switched off in Settings
+
 ## 6.5 (10.19.0)
 - The next songs follow your mood of the moment: skip one kind and it goes away,
   stay with sad songs and more of the same kind come, now and then with one
