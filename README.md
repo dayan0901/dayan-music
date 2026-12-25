@@ -11,9 +11,7 @@
 <p align="center">
   <b><a href="https://dayan0901.github.io/dayan-music/">Website and download</a></b> ·
   <a href="#features">Features</a> ·
-  <a href="docs/ARCHITECTURE.md">How it works</a> ·
-  <a href="PRIVACY.md">Privacy</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="PRIVACY.md">Privacy</a>
 </p>
 
 Dayan is a music app for Android phones and TVs, and for iPhones in the browser, with thirteen complete themes, live lyrics, an
@@ -94,18 +92,6 @@ phone is locked. Downloads and the equalizer are only in the Android app.
 
 New versions install over the old one, and your playlists stay.
 
-## Interesting parts of the code
-
-| Problem | Solution |
-|---|---|
-| Songs took long to start, or never did | [A small engine](lib/services/youtube/song_engine.dart) that needs one light request per song instead of web pages of over a megabyte |
-| On slow internet the screen showed one song while another was heard | [Explicit loading states](lib/services/audio_service.dart), guarded by [tests with a slow server](test/desktop/slow_network_native_test.dart) |
-| A change at the music source would need an app update | [Online repair](lib/services/youtube/engine_repair.dart): the app finds another way by itself, from built-in spares, a small settings file with a valid Ed25519 signature, or [the client list of yt-dlp](lib/services/youtube/community_ways.dart), and takes only what brings whole songs |
-| Friends without accounts or an own server | [Encrypted mailboxes](lib/services/friends/friend_crypto.dart) (X25519, HKDF, AES-GCM) on [several public relays](lib/services/friends/relay_pool.dart) that cannot read them |
-| Two phones playing in step | [Clock offsets](lib/services/friends/listen_together.dart), with a message only when something changes |
-
-More in [How it works](docs/ARCHITECTURE.md).
-
 ## Build it yourself
 
 You need [Flutter 3.50.4](https://docs.flutter.dev/release/archive) and the
@@ -118,8 +104,8 @@ flutter pub get
 flutter build apk --debug --flavor github
 ```
 
-Signed release builds, tests and repairs are explained in
-[Maintaining Dayan](docs/MAINTAINING.md).
+For your own version, use your own application ID, name, logo, signing key and
+website. See [name and logo](NOTICE.md).
 
 ## Please note
 
@@ -154,3 +140,6 @@ Dayan is free software under the [GNU General Public License v3.0](LICENSE).
 You may use, study, share and change it. If you share a changed version, you
 must keep these credits, say what you changed, and share its complete source
 code under the same licence. It comes with no warranty.
+
+The name Dayan, the logo and the website design are not part of that
+permission: see [NOTICE.md](NOTICE.md).
