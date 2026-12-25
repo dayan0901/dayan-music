@@ -1,7 +1,6 @@
 <p align="center"><img src="docs/images/banner.png" alt="Dayan: your music, your mood" width="100%"></p>
 
 <p align="center">
-  <a href="https://github.com/dayan0901/dayan-music/actions/workflows/tests.yml"><img src="https://github.com/dayan0901/dayan-music/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-GPL--3.0-21db63" alt="Licence: GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Android-7.0%2B-21db63?logo=android&logoColor=white" alt="Android 7.0 or newer">
   <a href="https://dayan0901.github.io/dayan-music/iphone/"><img src="https://img.shields.io/badge/iPhone-in%20Safari-21db63?logo=apple&logoColor=white" alt="iPhone, in Safari"></a>
