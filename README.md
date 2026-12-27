@@ -91,20 +91,10 @@ phone is locked. Downloads and the equalizer are only in the Android app.
 
 New versions install over the old one, and your playlists stay.
 
-## Build it yourself
+## Source code
 
-You need [Flutter 3.50.4](https://docs.flutter.dev/release/archive) and the
-Android SDK (platform 36).
-
-```bash
-git clone https://github.com/dayan0901/dayan-music.git
-cd dayan-music
-flutter pub get
-flutter build apk --debug --flavor github
-```
-
-For your own version, use your own application ID, name, logo, signing key and
-website. See [name and logo](NOTICE.md).
+The source code is provided here under the [GPL-3.0 licence](LICENSE).
+See [name and logo](NOTICE.md) for terms covering the Dayan name, logo and website.
 
 ## Please note
 
