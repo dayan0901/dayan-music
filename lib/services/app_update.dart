@@ -143,7 +143,7 @@ class AppUpdater extends ChangeNotifier {
   final DateTime Function() _now;
   final int build;
 
-  static const _checkPause = Duration(hours: 12);
+  static const _checkPause = Duration(hours: 1);
 
   static Box? get _settings =>
       Hive.isBoxOpen('settings') ? Hive.box('settings') : null;
@@ -169,36 +169,39 @@ class AppUpdater extends ChangeNotifier {
     _update = update != null && update.build > build ? update : null;
   }
 
-  /// Asks the website, at most every 12 hours.
-  Future<void> check() async {
+  /// Asks the website, at most every hour, or at once when the user [asked].
+  /// Whether the website answered.
+  Future<bool> check({bool asked = false}) async {
     final last = _settings?.get(_checkedKey);
-    if (last is int) {
+    if (last is int && !asked) {
       final age = _now().difference(DateTime.fromMillisecondsSinceEpoch(last));
       // A clock that was set back must not stop this for good.
-      if (age < _checkPause && !age.isNegative) return;
+      if (age < _checkPause && !age.isNegative) return true;
     }
     final client = _createClient();
     try {
       final response = await client
           .get(_newestVersion)
           .timeout(const Duration(seconds: 15));
-      if (response.statusCode != 200) return;
+      if (response.statusCode != 200) return false;
       final update = AppUpdate.read(
         jsonDecode(utf8.decode(response.bodyBytes)),
       );
-      if (update == null) return;
+      if (update == null) return false;
       await addOrUpdateData<int>(
         'settings',
         _checkedKey,
         _now().millisecondsSinceEpoch,
       );
       await addOrUpdateData<Map>('settings', _storedKey, update.toStorage());
-      if (_step == UpdateStep.loading) return;
+      if (_step == UpdateStep.loading) return true;
       _take(update);
       if (_update == null) await _clean();
       notifyListeners();
+      return true;
     } catch (e, stackTrace) {
       logger.log('Update check failed', error: e, stackTrace: stackTrace);
+      return false;
     } finally {
       client.close();
     }

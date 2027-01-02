@@ -19,11 +19,14 @@
  *     please visit: https://github.com/gokadzev/Musify
  */
 
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:fluentui_system_icons/fluentui_system_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:musify/constants/app_constants.dart';
+import 'package:musify/constants/version.dart';
 import 'package:musify/extensions/l10n.dart';
 import 'package:musify/main.dart';
 import 'package:musify/screens/local_sync_page.dart';
@@ -96,6 +99,13 @@ class SettingsPage extends StatelessWidget {
         const SizedBox(height: 16),
         // The GPL asks for a visible licence notice in apps that are shared.
         const _UsageCountSwitch(),
+        if (isAndroidPlatform)
+          CustomBar(
+            context.l10n!.updateCheck,
+            FluentIcons.arrow_sync_24_regular,
+            description: context.l10n!.updateYouHave(dayanVersion),
+            onTap: () => unawaited(_checkForUpdate(context)),
+          ),
         CustomBar(
           context.l10n!.aboutAndLicence,
           FluentIcons.info_24_regular,
@@ -941,4 +951,17 @@ class _UsageCountSwitchState extends State<_UsageCountSwitch> {
       },
     ),
   );
+}
+
+Future<void> _checkForUpdate(BuildContext context) async {
+  final l10n = context.l10n!;
+  final isAnswered = !offlineMode.value && await appUpdater.check(asked: true);
+  if (!context.mounted) return;
+  if (!isAnswered) {
+    showToast(context, l10n.updateCheckFailed);
+  } else if (appUpdater.update != null) {
+    await showUpdateSheet(context);
+  } else {
+    showToast(context, l10n.updateNewest);
+  }
 }

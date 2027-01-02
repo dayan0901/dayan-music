@@ -2,6 +2,11 @@
 
 Dayan starts from Musify 10.7.2. All versions are from December 2026.
 
+## 6.7 (2027-01-02)
+- Fixed an error when reopening the app after sitting idle for hours
+- Checks for a new version every hour
+- Added a Check for a new version button in Settings
+
 ## 6.6 (10.20.0)
 - Open the app again and the last song waits in the bar, where you left it, with
   its queue

@@ -175,6 +175,15 @@ class SongEngine {
   /// idle connections close by themselves.
   void startFresh() => _openClient = null;
 
+  /// Clears both the connection pool and the cached visitor session, matching
+  /// a fresh app launch after sitting idle for a long time.
+  void clearSession() {
+    _openClient = null;
+    _session = null;
+    _sessionAt = DateTime.fromMillisecondsSinceEpoch(0);
+    _sessionReplacedAt = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
   /// Connects before the first song is chosen.
   Future<void> warmUp() async {
     try {

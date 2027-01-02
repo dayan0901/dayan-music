@@ -245,9 +245,14 @@ class _MusifyState extends State<Musify> with WidgetsBindingObserver {
   void _connectAgain() {
     final leftAt = _leftAt;
     if (leftAt == null || offlineMode.value) return;
-    if (DateTime.now().difference(leftAt) < const Duration(seconds: 30)) return;
+    final idle = DateTime.now().difference(leftAt);
+    if (idle < const Duration(seconds: 30)) return;
     searchConnection.startFresh();
-    songEngine.startFresh();
+    if (idle >= const Duration(minutes: 15)) {
+      songEngine.clearSession();
+    } else {
+      songEngine.startFresh();
+    }
     unawaited(songEngine.warmUp());
   }
 
