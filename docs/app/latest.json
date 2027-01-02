@@ -1,15 +1,12 @@
 {
-  "version": "6.6",
-  "build": 2270,
-  "file": "https://dayan0901.github.io/dayan-music/app/Dayan-6.6.apk",
-  "size": 36517060,
-  "sha256": "0e042208a4523cd08b21432a8c1df0a0c3901517214df641fbca65d0f61165a9",
+  "version": "6.7",
+  "build": 2280,
+  "file": "https://dayan0901.github.io/dayan-music/app/Dayan-6.7.apk",
+  "size": 36543528,
+  "sha256": "943a0b287afbe76c37086aa4cabdf24da106886d9d0528398389101d16a02c4e",
   "notes": [
-    "Your last song waits in the bar, where you left it",
-    "Podcasts and audiobooks",
-    "New themes: Sakura, Ocean and Rain",
-    "A profile with your picture",
-    "Like and dislike in the player",
-    "A monthly recap with a guessing game"
+    "Fixed an error when reopening the app after sitting idle for hours",
+    "Checks for a new version every hour",
+    "Added a Check for a new version button in Settings"
   ]
 }
